@@ -826,15 +826,25 @@ def ki_save():
         conn.close()
 
 
+def _get_local_ips():
+    try:
+        ips = socket.gethostbyname_ex(socket.gethostname())[2]
+        return [ip for ip in ips if not ip.startswith("127.")]
+    except Exception:
+        return []
+
 def _udp_broadcast():
-    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
     msg = b"TUTTI:5000"
     while True:
-        try:
-            sock.sendto(msg, ("255.255.255.255", 5001))
-        except Exception:
-            pass
+        for ip in _get_local_ips():
+            try:
+                sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+                sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+                sock.bind((ip, 0))
+                sock.sendto(msg, ("255.255.255.255", 5001))
+                sock.close()
+            except Exception:
+                pass
         time.sleep(2)
 
 
