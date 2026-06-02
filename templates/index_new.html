@@ -411,18 +411,21 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
       </div>
 
       <!-- Haupt-Bereich: Bild links, Werkzeuge rechts -->
-      <div style="display:flex;gap:16px;align-items:start;width:100%">
+      <div id="editor-main-row" style="display:flex;gap:0;align-items:start;width:100%">
 
         <!-- Bild -->
-        <div class="card" style="padding:12px;flex:1;min-width:0">
+        <div class="card" style="padding:12px;flex:1;min-width:200px;margin-right:0;border-radius:var(--radius-lg) 0 0 var(--radius-lg)">
           <div id="editor-img-wrap" style="background:var(--bg3);border-radius:var(--radius);width:100%;overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:300px">
             <canvas id="editor-canvas" style="display:block;max-width:100%;max-height:500px;cursor:crosshair" aria-label="Notenblatt Vorschau"></canvas>
           </div>
           <p style="font-size:11px;color:var(--text3);margin-top:6px;text-align:center">Klicken &amp; ziehen zum Zuschneiden</p>
         </div>
 
+        <!-- Resize Handle -->
+        <div id="editor-resize-handle" style="width:6px;flex-shrink:0;cursor:col-resize;background:var(--border);position:relative;z-index:1;transition:background .15s;align-self:stretch" title="Breite anpassen"></div>
+
         <!-- Werkzeuge -->
-        <div style="display:flex;flex-direction:column;gap:12px;width:700px;flex-shrink:0">
+        <div id="editor-tools-col" style="display:flex;flex-direction:column;gap:12px;width:700px;flex-shrink:0;min-width:200px;max-width:900px">
 
           <!-- Drehen -->
           <div class="card" style="padding:14px">
@@ -1587,6 +1590,37 @@ hotkeys('escape', function(){
   if(modal){modal.remove();if(_prevFocus)_prevFocus.focus();}
   closeModal();
 });
+
+/* ── Editor Sidebar Resize ── */
+(function(){
+  const handle=document.getElementById('editor-resize-handle');
+  const col=document.getElementById('editor-tools-col');
+  if(!handle||!col) return;
+  let dragging=false, startX=0, startW=0;
+  const saved=localStorage.getItem('editorSidebarW');
+  if(saved) col.style.width=saved+'px';
+  handle.addEventListener('mousedown',e=>{
+    dragging=true; startX=e.clientX; startW=col.offsetWidth;
+    document.body.style.cursor='col-resize';
+    document.body.style.userSelect='none';
+    e.preventDefault();
+  });
+  handle.addEventListener('mouseover',()=>handle.style.background='var(--accent)');
+  handle.addEventListener('mouseout',()=>{ if(!dragging) handle.style.background='var(--border)'; });
+  document.addEventListener('mousemove',e=>{
+    if(!dragging) return;
+    const newW=Math.max(200, Math.min(900, startW-(e.clientX-startX)));
+    col.style.width=newW+'px';
+  });
+  document.addEventListener('mouseup',()=>{
+    if(!dragging) return;
+    dragging=false;
+    document.body.style.cursor='';
+    document.body.style.userSelect='';
+    handle.style.background='var(--border)';
+    localStorage.setItem('editorSidebarW', col.offsetWidth);
+  });
+})();
 
 /* Dark mode: an by default, aus wenn localStorage='0' */
 if(localStorage.getItem('dark')!=='0'){
