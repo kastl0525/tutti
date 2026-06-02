@@ -435,12 +435,12 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
               <div style="display:flex;flex-direction:column;gap:8px">
                 <div style="display:flex;align-items:center;gap:8px">
                   <span style="font-size:12px;color:var(--text2);min-width:80px">Helligkeit</span>
-                  <input type="range" min="50" max="200" value="100" id="brightness-slider" style="flex:1" oninput="document.getElementById('brightness-val').textContent=this.value+'%'">
+                  <input type="range" min="50" max="200" value="100" id="brightness-slider" style="flex:1" oninput="document.getElementById('brightness-val').textContent=this.value+'%';applyLiveFilters()">
                   <span id="brightness-val" style="font-size:11px;color:var(--text3);min-width:35px">100%</span>
                 </div>
                 <div style="display:flex;align-items:center;gap:8px">
                   <span style="font-size:12px;color:var(--text2);min-width:80px">Kontrast</span>
-                  <input type="range" min="50" max="300" value="100" id="contrast-slider" style="flex:1" oninput="document.getElementById('contrast-val').textContent=this.value+'%'">
+                  <input type="range" min="50" max="300" value="100" id="contrast-slider" style="flex:1" oninput="document.getElementById('contrast-val').textContent=this.value+'%';applyLiveFilters()">
                   <span id="contrast-val" style="font-size:11px;color:var(--text3);min-width:35px">100%</span>
                 </div>
               </div>
@@ -452,16 +452,15 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
                   <input type="checkbox" id="sharpen-cb"> Schärfen
                 </label>
                 <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer">
-                  <input type="checkbox" id="bw-cb" onchange="document.getElementById('bw-threshold-wrap').style.display=this.checked?'flex':'none'"> Schwarz/Weiß
+                  <input type="checkbox" id="bw-cb" onchange="document.getElementById('bw-threshold-wrap').style.display=this.checked?'flex':'none';applyLiveFilters()"> Schwarz/Weiß <span style="font-size:10px;color:var(--text3)">(ca.)</span>
                 </label>
               </div>
               <div id="bw-threshold-wrap" style="display:none;align-items:center;gap:8px;margin-top:8px">
                 <span style="font-size:12px;color:var(--text2);min-width:80px">Schwellenwert</span>
-                <input type="range" min="50" max="220" value="128" id="bw-threshold" style="flex:1" oninput="document.getElementById('bw-threshold-val').textContent=this.value">
+                <input type="range" min="50" max="220" value="128" id="bw-threshold" style="flex:1" oninput="document.getElementById('bw-threshold-val').textContent=this.value;applyLiveFilters()">
                 <span id="bw-threshold-val" style="font-size:11px;color:var(--text3);min-width:30px">128</span>
               </div>
             </div>
-            <button class="btn btn-primary" onclick="editorProcess()">Vorschau aktualisieren</button>
             <button class="btn" onclick="editorReset()">Alles zurücksetzen</button>
             <div style="border-top:1px solid var(--border);padding-top:16px">
               <label style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:8px;font-weight:600">Speichern als</label>
@@ -1218,8 +1217,20 @@ function resetCrop(){if(cropper) cropper.reset();}
 function loadPreviewImg(url){
   destroyCropper();
   const img=document.getElementById('editor-preview-img');
+  img.style.filter='';
   img.onload=()=>initCropper();
   img.src=url;
+}
+
+function applyLiveFilters(){
+  const img=document.getElementById('editor-preview-img');
+  if(!img)return;
+  const b=document.getElementById('brightness-slider').value/100;
+  const c=document.getElementById('contrast-slider').value/100;
+  const bw=document.getElementById('bw-cb').checked;
+  let f=`brightness(${b}) contrast(${c})`;
+  if(bw) f+=' grayscale(1)';
+  img.style.filter=f;
 }
 
 async function editorUpload(file){
@@ -1261,6 +1272,8 @@ function resetEditorControls(){
   document.getElementById('sharpen-cb').checked=false;
   document.getElementById('bw-cb').checked=false;
   document.getElementById('bw-threshold-wrap').style.display='none';
+  const img=document.getElementById('editor-preview-img');
+  if(img) img.style.filter='';
 }
 
 function editorRotate(deg){
@@ -1303,6 +1316,7 @@ async function editorSave(){
   if(d.status==='ok'){
     editorSaved[editorIdx]=true;
     showStatus('status-editor',`✓ Seite ${editorIdx+1} gespeichert als ${d.saved_as}`,'ok');
+    resetEditorControls();
     loadPreviewImg(`/api/editor/preview/${editorSession}/${proc.preview}?t=${Date.now()}`);
     buildEditorThumbs();
     if(editorIdx<editorPages.length-1) editorShowPage(editorIdx+1);
