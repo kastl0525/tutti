@@ -698,6 +698,12 @@ static void do_sync(void) {
     g_sync_filename[0]='\0'; g_sync_result[0]='\0';
     g_view=VIEW_SYNC;
     render_current();
+    /* Server automatisch im Netz suchen */
+    char disc_ip[32];
+    if (discover_server(disc_ip, sizeof(disc_ip))) {
+        strncpy(g_server_ip, disc_ip, sizeof(g_server_ip)-1);
+        save_config();
+    }
     SyncResult r=sync_start(
         g_server_ip, g_server_port,
         instr_folder, LOCAL_BASE,

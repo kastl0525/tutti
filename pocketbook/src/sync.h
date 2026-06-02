@@ -33,4 +33,7 @@ SyncResult sync_start(const char *server_ip, int port,
                       SyncProgressCb progress_cb,
                       int *downloaded, int *skipped);
 
+/* Lauscht 3s auf UDP-Broadcast vom Server. Gibt 1 zurück + befüllt ip_out. */
+int discover_server(char *ip_out, int ip_out_len);
+
 #endif

@@ -4,6 +4,10 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <dirent.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <unistd.h>
 #include <curl/curl.h>
 #include "sync.h"
 #include "../include/marsch.h"
@@ -93,6 +97,39 @@ static int parse_file_list(const char *json, SyncFileList *list) {
         p=obj_end;
     }
     return list->count;
+}
+
+int discover_server(char *ip_out, int ip_out_len) {
+    int sock = socket(AF_INET, SOCK_DGRAM, 0);
+    if (sock < 0) return 0;
+
+    struct timeval tv = {3, 0};
+    setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+
+    struct sockaddr_in addr;
+    memset(&addr, 0, sizeof(addr));
+    addr.sin_family      = AF_INET;
+    addr.sin_port        = htons(5001);
+    addr.sin_addr.s_addr = INADDR_ANY;
+    if (bind(sock, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
+        close(sock);
+        return 0;
+    }
+
+    char buf[32];
+    struct sockaddr_in sender;
+    socklen_t slen = sizeof(sender);
+    ssize_t n = recvfrom(sock, buf, sizeof(buf)-1, 0,
+                         (struct sockaddr *)&sender, &slen);
+    close(sock);
+
+    if (n < 6) return 0;
+    buf[n] = '\0';
+    if (strncmp(buf, "TUTTI:", 6) != 0) return 0;
+
+    strncpy(ip_out, inet_ntoa(sender.sin_addr), ip_out_len - 1);
+    ip_out[ip_out_len - 1] = '\0';
+    return 1;
 }
 
 SyncResult sync_start(const char *server_ip, int port,

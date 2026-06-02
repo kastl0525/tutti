@@ -1,5 +1,5 @@
 from flask import Flask, jsonify, send_file, request, render_template
-import os, hashlib, uuid, shutil, re
+import os, hashlib, uuid, shutil, re, socket, threading, time
 from PIL import Image, ImageEnhance, ImageFilter
 import pytesseract
 from database import get_db, init_db, sync_from_filesystem
@@ -826,8 +826,21 @@ def ki_save():
         conn.close()
 
 
+def _udp_broadcast():
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+    msg = b"TUTTI:5000"
+    while True:
+        try:
+            sock.sendto(msg, ("255.255.255.255", 5001))
+        except Exception:
+            pass
+        time.sleep(2)
+
+
 if __name__ == "__main__":
     init_db()
+    threading.Thread(target=_udp_broadcast, daemon=True).start()
     print("Tutti-Server laeuft auf http://0.0.0.0:5000")
     print("Web-Interface: http://localhost:5000")
     app.run(host="0.0.0.0", port=5000, debug=False)
