@@ -399,80 +399,110 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
     </div>
 
     <div id="editor-step2" style="display:none">
-      <div class="grid2">
-        <div class="card">
-          <div class="card-header">
-            <span class="card-title" id="editor-page-title">Seite 1 / 1</span>
-            <div style="display:flex;gap:6px">
-              <button class="btn btn-sm" id="editor-prev-btn" onclick="editorNav(-1)" aria-label="Vorherige Seite">‹</button>
-              <button class="btn btn-sm" id="editor-next-btn" onclick="editorNav(1)" aria-label="Nächste Seite">›</button>
-            </div>
+      <!-- Seiten-Leiste oben -->
+      <div class="card" style="margin-bottom:12px;padding:12px 16px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <button class="btn btn-sm" id="editor-prev-btn" onclick="editorNav(-1)" aria-label="Vorherige Seite">‹ Zurück</button>
+          <span id="editor-page-title" style="font-size:13px;font-weight:600;color:var(--text2);flex:0 0 auto">Seite 1 / 1</span>
+          <button class="btn btn-sm" id="editor-next-btn" onclick="editorNav(1)" aria-label="Nächste Seite">Weiter ›</button>
+          <div id="editor-thumbs" style="display:flex;gap:6px;overflow-x:auto;flex:1;padding:2px 0"></div>
+          <button class="btn btn-sm" style="color:var(--danger);flex-shrink:0" onclick="editorAbort()">✕ Abbrechen</button>
+        </div>
+      </div>
+
+      <!-- Haupt-Bereich: Bild links, Werkzeuge rechts -->
+      <div style="display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start">
+
+        <!-- Bild -->
+        <div class="card" style="padding:12px">
+          <div id="editor-img-wrap" style="background:var(--bg3);border-radius:var(--radius);min-height:560px;display:flex;align-items:center;justify-content:center;overflow:hidden">
+            <img id="editor-preview-img" style="max-width:100%;display:block" src="" alt="Notenblatt Vorschau" role="img">
           </div>
-          <div id="editor-img-wrap" style="background:var(--bg2);border-radius:var(--radius);padding:16px;min-height:400px;display:flex;align-items:center;justify-content:center">
-            <img id="editor-preview-img" style="max-width:100%;max-height:460px;display:block" src="" alt="Notenblatt Vorschau" role="img">
-          </div>
-          <div id="editor-thumbs" style="display:flex;gap:6px;overflow-x:auto;padding:8px 0;margin-top:8px"></div>
         </div>
 
-        <div class="card">
-          <div class="card-header"><span class="card-title">Werkzeuge</span></div>
-          <div style="display:flex;flex-direction:column;gap:16px">
-            <div>
-              <label style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:6px;font-weight:600">Drehen</label>
-              <div style="display:flex;gap:8px">
-                <button class="btn" onclick="editorRotate(-90)" aria-label="90 Grad gegen Uhrzeigersinn drehen">↺ 90°</button>
-                <button class="btn" onclick="editorRotate(90)" aria-label="90 Grad im Uhrzeigersinn drehen">↻ 90°</button>
-                <button class="btn" onclick="editorRotate(180)" aria-label="180 Grad drehen">180°</button>
-              </div>
-            </div>
-            <div>
-              <label style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:6px;font-weight:600">Zuschneiden</label>
-              <p style="font-size:11px;color:var(--text3)">Ziehe den Rahmen direkt im Bild</p>
-              <button class="btn btn-sm" onclick="resetCrop()" style="margin-top:6px">Zuschnitt zurücksetzen</button>
-            </div>
-            <div>
-              <label style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:6px;font-weight:600">Helligkeit &amp; Kontrast</label>
-              <div style="display:flex;flex-direction:column;gap:8px">
-                <div style="display:flex;align-items:center;gap:8px">
-                  <span style="font-size:12px;color:var(--text2);min-width:80px">Helligkeit</span>
-                  <input type="range" min="50" max="200" value="100" id="brightness-slider" style="flex:1" oninput="document.getElementById('brightness-val').textContent=this.value+'%';applyLiveFilters()">
-                  <span id="brightness-val" style="font-size:11px;color:var(--text3);min-width:35px">100%</span>
-                </div>
-                <div style="display:flex;align-items:center;gap:8px">
-                  <span style="font-size:12px;color:var(--text2);min-width:80px">Kontrast</span>
-                  <input type="range" min="50" max="300" value="100" id="contrast-slider" style="flex:1" oninput="document.getElementById('contrast-val').textContent=this.value+'%';applyLiveFilters()">
-                  <span id="contrast-val" style="font-size:11px;color:var(--text3);min-width:35px">100%</span>
-                </div>
-              </div>
-            </div>
-            <div>
-              <label style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:6px;font-weight:600">Optionen</label>
-              <div style="display:flex;gap:12px;flex-wrap:wrap">
-                <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer">
-                  <input type="checkbox" id="sharpen-cb"> Schärfen
-                </label>
-                <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer">
-                  <input type="checkbox" id="bw-cb" onchange="document.getElementById('bw-threshold-wrap').style.display=this.checked?'flex':'none';applyLiveFilters()"> Schwarz/Weiß <span style="font-size:10px;color:var(--text3)">(ca.)</span>
-                </label>
-              </div>
-              <div id="bw-threshold-wrap" style="display:none;align-items:center;gap:8px;margin-top:8px">
-                <span style="font-size:12px;color:var(--text2);min-width:80px">Schwellenwert</span>
-                <input type="range" min="50" max="220" value="128" id="bw-threshold" style="flex:1" oninput="document.getElementById('bw-threshold-val').textContent=this.value;applyLiveFilters()">
-                <span id="bw-threshold-val" style="font-size:11px;color:var(--text3);min-width:30px">128</span>
-              </div>
-            </div>
-            <button class="btn" onclick="editorReset()">Alles zurücksetzen</button>
-            <div style="border-top:1px solid var(--border);padding-top:16px">
-              <label style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:8px;font-weight:600">Speichern als</label>
-              <div style="display:flex;flex-direction:column;gap:8px">
-                <select id="editor-buch" onchange="loadEditorMaersche();updateSaveBtn()" aria-label="Marschbuch auswählen"><option value="">— Marschbuch auswählen —</option></select>
-                <select id="editor-marsch" onchange="updateSaveBtn()" aria-label="Marsch auswählen"><option value="">— Marsch auswählen —</option></select>
-                <div class="instr-grid" id="editor-instr-pills" role="group" aria-label="Instrument auswählen"></div>
-              </div>
-              <button class="btn btn-primary" style="margin-top:12px;width:100%" onclick="editorSave()" id="editor-save-btn" aria-label="Aktuelle Seite speichern" disabled>Diese Seite speichern ✓</button>
-              <button class="btn" style="margin-top:6px;width:100%;color:var(--danger)" onclick="editorAbort()">Abbrechen</button>
+        <!-- Werkzeuge -->
+        <div style="display:flex;flex-direction:column;gap:12px">
+
+          <!-- Drehen -->
+          <div class="card" style="padding:14px">
+            <div class="card-title" style="margin-bottom:10px">Drehen</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
+              <button class="btn btn-sm" onclick="editorRotate(-90)" aria-label="Links drehen" title="90° links">↺ 90°</button>
+              <button class="btn btn-sm" onclick="editorRotate(90)"  aria-label="Rechts drehen" title="90° rechts">↻ 90°</button>
+              <button class="btn btn-sm" onclick="editorRotate(180)" aria-label="180° drehen" title="180°">180°</button>
             </div>
           </div>
+
+          <!-- Zuschneiden -->
+          <div class="card" style="padding:14px">
+            <div class="card-title" style="margin-bottom:6px">Zuschneiden</div>
+            <p style="font-size:11px;color:var(--text3);margin-bottom:8px">Rahmen im Bild ziehen</p>
+            <button class="btn btn-sm" onclick="resetCrop()" style="width:100%">Zuschnitt zurücksetzen</button>
+          </div>
+
+          <!-- Helligkeit & Kontrast -->
+          <div class="card" style="padding:14px">
+            <div class="card-title" style="margin-bottom:12px">Helligkeit &amp; Kontrast</div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div>
+                <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+                  <span style="font-size:12px;color:var(--text2)">Helligkeit</span>
+                  <span id="brightness-val" style="font-size:11px;color:var(--accent);font-weight:600">100%</span>
+                </div>
+                <input type="range" min="50" max="200" value="100" id="brightness-slider" style="width:100%"
+                  oninput="document.getElementById('brightness-val').textContent=this.value+'%';applyLiveFilters()">
+              </div>
+              <div>
+                <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+                  <span style="font-size:12px;color:var(--text2)">Kontrast</span>
+                  <span id="contrast-val" style="font-size:11px;color:var(--accent);font-weight:600">100%</span>
+                </div>
+                <input type="range" min="50" max="300" value="100" id="contrast-slider" style="width:100%"
+                  oninput="document.getElementById('contrast-val').textContent=this.value+'%';applyLiveFilters()">
+              </div>
+            </div>
+          </div>
+
+          <!-- Optionen -->
+          <div class="card" style="padding:14px">
+            <div class="card-title" style="margin-bottom:10px">Optionen</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">
+                <input type="checkbox" id="sharpen-cb"> Schärfen
+              </label>
+              <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">
+                <input type="checkbox" id="bw-cb"
+                  onchange="document.getElementById('bw-threshold-wrap').style.display=this.checked?'block':'none';applyLiveFilters()">
+                Schwarz/Weiß <span style="font-size:10px;color:var(--text3)">(ca.)</span>
+              </label>
+              <div id="bw-threshold-wrap" style="display:none;padding-top:4px">
+                <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+                  <span style="font-size:11px;color:var(--text2)">Schwellenwert</span>
+                  <span id="bw-threshold-val" style="font-size:11px;color:var(--accent);font-weight:600">128</span>
+                </div>
+                <input type="range" min="50" max="220" value="128" id="bw-threshold" style="width:100%"
+                  oninput="document.getElementById('bw-threshold-val').textContent=this.value;applyLiveFilters()">
+              </div>
+            </div>
+          </div>
+
+          <!-- Zurücksetzen -->
+          <button class="btn" style="width:100%" onclick="editorReset()">↺ Alles zurücksetzen</button>
+
+          <!-- Speichern -->
+          <div class="card" style="padding:14px">
+            <div class="card-title" style="margin-bottom:10px">Speichern als</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <select id="editor-buch" onchange="loadEditorMaersche();updateSaveBtn()" aria-label="Marschbuch"><option value="">— Marschbuch —</option></select>
+              <select id="editor-marsch" onchange="updateSaveBtn()" aria-label="Marsch"><option value="">— Marsch —</option></select>
+              <div class="instr-grid" id="editor-instr-pills" role="group" aria-label="Instrument auswählen" style="max-height:160px;overflow-y:auto"></div>
+            </div>
+            <button class="btn btn-primary" style="margin-top:12px;width:100%" onclick="editorSave()"
+              id="editor-save-btn" aria-label="Aktuelle Seite speichern" disabled>
+              ✓ Seite speichern
+            </button>
+          </div>
+
         </div>
       </div>
     </div>
@@ -1206,19 +1236,40 @@ function getCropData(){
   const nw=img.naturalWidth||1, nh=img.naturalHeight||1;
   return {left:d.x/nw, top:d.y/nh, right:(d.x+d.width)/nw, bottom:(d.y+d.height)/nh};
 }
+
 function destroyCropper(){if(cropper){cropper.destroy();cropper=null;}}
+
+function _getCropperImg(){
+  return document.querySelector('#editor-img-wrap .cropper-canvas img');
+}
+
 function initCropper(){
   destroyCropper();
   const img=document.getElementById('editor-preview-img');
   if(!img.src||img.src===window.location.href) return;
-  cropper=new Cropper(img,{viewMode:1,autoCropArea:1.0,movable:false,zoomable:false,rotatable:false,scalable:false,background:false});
+  cropper=new Cropper(img,{
+    viewMode:1,
+    autoCropArea:1.0,
+    movable:false,
+    zoomable:false,
+    rotatable:true,
+    scalable:false,
+    background:false,
+    ready(){
+      // Cropper.js DOM ist jetzt bereit — Filter und Rotation anwenden
+      applyLiveFilters();
+      if(editorRotation!==0) cropper.rotateTo(editorRotation);
+    }
+  });
 }
+
 function resetCrop(){if(cropper) cropper.reset();}
+
 function loadPreviewImg(url){
   destroyCropper();
-  const wrap=document.getElementById('editor-img-wrap');
-  if(wrap) wrap.style.filter='';
   const img=document.getElementById('editor-preview-img');
+  img.style.filter='';
+  img.style.transform='';
   img.onload=()=>initCropper();
   img.src=url;
 }
@@ -1229,9 +1280,12 @@ function applyLiveFilters(){
   const bw=document.getElementById('bw-cb').checked;
   let f=`brightness(${b}) contrast(${c})`;
   if(bw) f+=' grayscale(1)';
-  // Filter auf den gesamten Wrapper — funktioniert unabhängig von Cropper.js Internals
-  const wrap=document.getElementById('editor-img-wrap');
-  if(wrap) wrap.style.filter=f;
+  // Cropper.js interne Bildkopie targetieren (das sichtbare Element)
+  const ci=_getCropperImg();
+  if(ci) ci.style.filter=f;
+  // Fallback: Cropper noch nicht initialisiert
+  const img=document.getElementById('editor-preview-img');
+  if(img) img.style.filter=f;
 }
 
 async function editorUpload(file){
@@ -1273,23 +1327,25 @@ function resetEditorControls(){
   document.getElementById('sharpen-cb').checked=false;
   document.getElementById('bw-cb').checked=false;
   document.getElementById('bw-threshold-wrap').style.display='none';
-  const wrap=document.getElementById('editor-img-wrap');
-  if(wrap) wrap.style.filter='';
+  const ci=_getCropperImg(); if(ci) ci.style.filter='';
+  const img=document.getElementById('editor-preview-img');
+  if(img){img.style.filter='';img.style.transform='';img.style.transition='';}
 }
 
 function editorRotate(deg){
   editorRotation=(editorRotation+deg+360)%360;
-  const img=document.getElementById('editor-preview-img');
-  img.style.transform=`rotate(${editorRotation}deg)`;
-  img.style.transition='transform 0.25s ease';
-  const lbl=document.getElementById('editor-page-title');
-  if(lbl&&editorRotation>0)lbl.title=`Rotation: ${editorRotation}°`;
+  if(cropper){
+    // Cropper.js API für Rotation — korrekt und sichtbar
+    cropper.rotateTo(editorRotation);
+  } else {
+    const img=document.getElementById('editor-preview-img');
+    if(img){img.style.transform=`rotate(${editorRotation}deg)`;img.style.transition='transform 0.25s ease';}
+  }
 }
 
 function editorReset(){
-  resetEditorControls(); editorRotation=0;
-  const img=document.getElementById('editor-preview-img');
-  if(img){img.style.transform='';img.style.transition='';}
+  editorRotation=0;
+  resetEditorControls();
   loadPreviewImg(`/api/editor/preview/${editorSession}/${editorPages[editorIdx]}?t=${Date.now()}`);
 }
 
