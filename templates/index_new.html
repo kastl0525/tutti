@@ -411,17 +411,17 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
       </div>
 
       <!-- Haupt-Bereich: Bild links, Werkzeuge rechts -->
-      <div style="display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px;align-items:start;max-width:1100px">
+      <div style="display:flex;gap:16px;align-items:start;max-width:1100px">
 
         <!-- Bild -->
-        <div class="card" style="padding:12px">
+        <div class="card" style="padding:12px;flex:1;min-width:0">
           <div id="editor-img-wrap" style="background:var(--bg3);border-radius:var(--radius);width:100%;height:460px;position:relative;overflow:hidden">
             <img id="editor-preview-img" style="max-width:100%;max-height:100%;display:block;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)" src="" alt="Notenblatt Vorschau" role="img">
           </div>
         </div>
 
         <!-- Werkzeuge -->
-        <div style="display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;flex-direction:column;gap:12px;width:280px;flex-shrink:0">
 
           <!-- Drehen -->
           <div class="card" style="padding:14px">
@@ -1281,13 +1281,11 @@ function applyLiveFilters(){
   const bw=document.getElementById('bw-cb').checked;
   let f=`brightness(${b}) contrast(${c})`;
   if(bw) f+=' grayscale(1)';
-  // Cropper.js hat zwei img-Elemente: canvas (Hintergrund) + view-box (Crop-Bereich)
-  // Beide müssen den Filter bekommen, sonst sieht man ihn nur außerhalb des Rahmens
-  ['.cropper-canvas img', '.cropper-view-box img'].forEach(sel=>{
-    const el=document.querySelector('#editor-img-wrap '+sel);
-    if(el) el.style.filter=f;
-  });
-  // Fallback wenn Cropper noch nicht initialisiert
+  // .cropper-container enthält alle sichtbaren Elemente (canvas + view-box)
+  // aber NICHT den Hintergrund von editor-img-wrap → kein grauer Rahmen wird gefiltert
+  const cc=document.querySelector('#editor-img-wrap .cropper-container');
+  if(cc){ cc.style.filter=f; return; }
+  // Fallback: Cropper noch nicht bereit
   const img=document.getElementById('editor-preview-img');
   if(img) img.style.filter=f;
 }
@@ -1331,12 +1329,10 @@ function resetEditorControls(){
   document.getElementById('sharpen-cb').checked=false;
   document.getElementById('bw-cb').checked=false;
   document.getElementById('bw-threshold-wrap').style.display='none';
-  ['.cropper-canvas img','.cropper-view-box img'].forEach(sel=>{
-    const el=document.querySelector('#editor-img-wrap '+sel);
-    if(el) el.style.filter='';
-  });
+  const cc=document.querySelector('#editor-img-wrap .cropper-container');
+  if(cc) cc.style.filter='';
   const img=document.getElementById('editor-preview-img');
-  if(img){img.style.filter='';img.style.transform='';img.style.transition='';}
+  if(img){img.style.filter='';img.style.transform='translate(-50%,-50%)';}
 }
 
 function editorRotate(deg){
