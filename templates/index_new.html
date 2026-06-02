@@ -1216,8 +1216,9 @@ function initCropper(){
 function resetCrop(){if(cropper) cropper.reset();}
 function loadPreviewImg(url){
   destroyCropper();
+  const wrap=document.getElementById('editor-img-wrap');
+  if(wrap) wrap.style.filter='';
   const img=document.getElementById('editor-preview-img');
-  img.style.filter='';
   img.onload=()=>initCropper();
   img.src=url;
 }
@@ -1228,13 +1229,9 @@ function applyLiveFilters(){
   const bw=document.getElementById('bw-cb').checked;
   let f=`brightness(${b}) contrast(${c})`;
   if(bw) f+=' grayscale(1)';
-  // Cropper.js versteckt das original <img> — Filter auf den sichtbaren Canvas-Container
-  const canvas=document.querySelector('#editor-img-wrap .cropper-canvas');
-  if(canvas) canvas.style.filter=f;
-  else {
-    const img=document.getElementById('editor-preview-img');
-    if(img) img.style.filter=f;
-  }
+  // Filter auf den gesamten Wrapper — funktioniert unabhängig von Cropper.js Internals
+  const wrap=document.getElementById('editor-img-wrap');
+  if(wrap) wrap.style.filter=f;
 }
 
 async function editorUpload(file){
@@ -1276,10 +1273,8 @@ function resetEditorControls(){
   document.getElementById('sharpen-cb').checked=false;
   document.getElementById('bw-cb').checked=false;
   document.getElementById('bw-threshold-wrap').style.display='none';
-  const canvas=document.querySelector('#editor-img-wrap .cropper-canvas');
-  if(canvas) canvas.style.filter='';
-  const img=document.getElementById('editor-preview-img');
-  if(img) img.style.filter='';
+  const wrap=document.getElementById('editor-img-wrap');
+  if(wrap) wrap.style.filter='';
 }
 
 function editorRotate(deg){
