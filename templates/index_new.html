@@ -411,12 +411,12 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
       </div>
 
       <!-- Haupt-Bereich: Bild links, Werkzeuge rechts -->
-      <div style="display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start">
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px;align-items:start;max-width:1100px">
 
         <!-- Bild -->
         <div class="card" style="padding:12px">
-          <div id="editor-img-wrap" style="background:var(--bg3);border-radius:var(--radius);height:480px;display:flex;align-items:center;justify-content:center;overflow:hidden">
-            <img id="editor-preview-img" style="max-width:100%;max-height:100%;display:block" src="" alt="Notenblatt Vorschau" role="img">
+          <div id="editor-img-wrap" style="background:var(--bg3);border-radius:var(--radius);width:100%;height:460px;position:relative;overflow:hidden">
+            <img id="editor-preview-img" style="max-width:100%;max-height:100%;display:block;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)" src="" alt="Notenblatt Vorschau" role="img">
           </div>
         </div>
 
@@ -1255,8 +1255,9 @@ function initCropper(){
     rotatable:true,
     scalable:false,
     background:false,
+    responsive:true,
+    restore:true,
     ready(){
-      // Cropper.js DOM ist jetzt bereit — Filter und Rotation anwenden
       applyLiveFilters();
       if(editorRotation!==0) cropper.rotateTo(editorRotation);
     }
@@ -1269,8 +1270,8 @@ function loadPreviewImg(url){
   destroyCropper();
   const img=document.getElementById('editor-preview-img');
   img.style.filter='';
-  img.style.transform='';
-  img.onload=()=>initCropper();
+  img.style.transform='translate(-50%,-50%)';
+  img.onload=()=>{ img.style.transform='translate(-50%,-50%)'; initCropper(); };
   img.src=url;
 }
 
