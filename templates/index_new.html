@@ -415,8 +415,8 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
 
         <!-- Bild -->
         <div class="card" style="padding:12px">
-          <div id="editor-img-wrap" style="background:var(--bg3);border-radius:var(--radius);min-height:560px;display:flex;align-items:center;justify-content:center;overflow:hidden">
-            <img id="editor-preview-img" style="max-width:100%;display:block" src="" alt="Notenblatt Vorschau" role="img">
+          <div id="editor-img-wrap" style="background:var(--bg3);border-radius:var(--radius);height:480px;display:flex;align-items:center;justify-content:center;overflow:hidden">
+            <img id="editor-preview-img" style="max-width:100%;max-height:100%;display:block" src="" alt="Notenblatt Vorschau" role="img">
           </div>
         </div>
 
@@ -468,7 +468,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
             <div class="card-title" style="margin-bottom:10px">Optionen</div>
             <div style="display:flex;flex-direction:column;gap:8px">
               <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">
-                <input type="checkbox" id="sharpen-cb"> Schärfen
+                <input type="checkbox" id="sharpen-cb"> Schärfen <span style="font-size:10px;color:var(--text3)">(beim Speichern)</span>
               </label>
               <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">
                 <input type="checkbox" id="bw-cb"
@@ -1280,10 +1280,13 @@ function applyLiveFilters(){
   const bw=document.getElementById('bw-cb').checked;
   let f=`brightness(${b}) contrast(${c})`;
   if(bw) f+=' grayscale(1)';
-  // Cropper.js interne Bildkopie targetieren (das sichtbare Element)
-  const ci=_getCropperImg();
-  if(ci) ci.style.filter=f;
-  // Fallback: Cropper noch nicht initialisiert
+  // Cropper.js hat zwei img-Elemente: canvas (Hintergrund) + view-box (Crop-Bereich)
+  // Beide müssen den Filter bekommen, sonst sieht man ihn nur außerhalb des Rahmens
+  ['.cropper-canvas img', '.cropper-view-box img'].forEach(sel=>{
+    const el=document.querySelector('#editor-img-wrap '+sel);
+    if(el) el.style.filter=f;
+  });
+  // Fallback wenn Cropper noch nicht initialisiert
   const img=document.getElementById('editor-preview-img');
   if(img) img.style.filter=f;
 }
@@ -1327,7 +1330,10 @@ function resetEditorControls(){
   document.getElementById('sharpen-cb').checked=false;
   document.getElementById('bw-cb').checked=false;
   document.getElementById('bw-threshold-wrap').style.display='none';
-  const ci=_getCropperImg(); if(ci) ci.style.filter='';
+  ['.cropper-canvas img','.cropper-view-box img'].forEach(sel=>{
+    const el=document.querySelector('#editor-img-wrap '+sel);
+    if(el) el.style.filter='';
+  });
   const img=document.getElementById('editor-preview-img');
   if(img){img.style.filter='';img.style.transform='';img.style.transition='';}
 }
