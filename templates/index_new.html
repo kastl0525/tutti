@@ -415,9 +415,10 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
 
         <!-- Bild -->
         <div class="card" style="padding:12px;flex:1;min-width:0">
-          <div id="editor-img-wrap" style="background:var(--bg3);border-radius:var(--radius);width:100%;height:460px;position:relative;overflow:hidden">
-            <img id="editor-preview-img" style="max-width:100%;max-height:100%;display:block;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)" src="" alt="Notenblatt Vorschau" role="img">
+          <div id="editor-img-wrap" style="background:var(--bg3);border-radius:var(--radius);width:100%;overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:300px">
+            <canvas id="editor-canvas" style="display:block;max-width:100%;max-height:500px;cursor:crosshair" aria-label="Notenblatt Vorschau"></canvas>
           </div>
+          <p style="font-size:11px;color:var(--text3);margin-top:6px;text-align:center">Klicken &amp; ziehen zum Zuschneiden</p>
         </div>
 
         <!-- Werkzeuge -->
@@ -468,12 +469,12 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
             <div class="card-title" style="margin-bottom:10px">Optionen</div>
             <div style="display:flex;flex-direction:column;gap:8px">
               <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">
-                <input type="checkbox" id="sharpen-cb"> Schärfen <span style="font-size:10px;color:var(--text3)">(beim Speichern)</span>
+                <input type="checkbox" id="sharpen-cb" onchange="applyLiveFilters()"> Schärfen
               </label>
               <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">
                 <input type="checkbox" id="bw-cb"
                   onchange="document.getElementById('bw-threshold-wrap').style.display=this.checked?'block':'none';applyLiveFilters()">
-                Schwarz/Weiß <span style="font-size:10px;color:var(--text3)">(ca.)</span>
+                Schwarz/Weiß
               </label>
               <div id="bw-threshold-wrap" style="display:none;padding-top:4px">
                 <div style="display:flex;justify-content:space-between;margin-bottom:4px">
@@ -1227,68 +1228,160 @@ kiDrop.addEventListener('dragleave',()=>kiDrop.classList.remove('over'));
 kiDrop.addEventListener('drop',e=>{e.preventDefault();kiDrop.classList.remove('over');if(e.dataTransfer.files[0])kiUpload(e.dataTransfer.files[0]);});
 
 let editorSession=null, editorPages=[], editorIdx=0, editorRotation=0, editorInstr=null, editorSaved=[];
-let cropper=null;
+
+/* ── Canvas-Editor State ── */
+let _eSrcImg=null;      // geladenes Image-Objekt (Original)
+let _eCrop=null;        // {x,y,w,h} in Canvas-Pixeln, null = kein Crop
+let _eDrag=null;        // {startX,startY} während Drag
 
 function getCropData(){
-  if(!cropper) return null;
-  const d=cropper.getData(true);
-  const img=document.getElementById('editor-preview-img');
-  const nw=img.naturalWidth||1, nh=img.naturalHeight||1;
-  return {left:d.x/nw, top:d.y/nh, right:(d.x+d.width)/nw, bottom:(d.y+d.height)/nh};
+  if(!_eCrop) return null;
+  const cv=document.getElementById('editor-canvas');
+  if(!cv) return null;
+  return {
+    left:  _eCrop.x/cv.width,
+    top:   _eCrop.y/cv.height,
+    right: (_eCrop.x+_eCrop.w)/cv.width,
+    bottom:(_eCrop.y+_eCrop.h)/cv.height
+  };
 }
 
-function destroyCropper(){if(cropper){cropper.destroy();cropper=null;}}
+function resetCrop(){_eCrop=null; renderCanvas();}
 
-function _getCropperImg(){
-  return document.querySelector('#editor-img-wrap .cropper-canvas img');
-}
+/* Rendert alles auf den Canvas: Rotation → Helligkeit/Kontrast → S&W → Schärfen → Crop-Overlay */
+function renderCanvas(){
+  const cv=document.getElementById('editor-canvas');
+  if(!cv||!_eSrcImg) return;
+  const ctx=cv.getContext('2d');
 
-function initCropper(){
-  destroyCropper();
-  const img=document.getElementById('editor-preview-img');
-  if(!img.src||img.src===window.location.href) return;
-  cropper=new Cropper(img,{
-    viewMode:1,
-    autoCropArea:1.0,
-    movable:false,
-    zoomable:false,
-    rotatable:true,
-    scalable:false,
-    background:false,
-    responsive:true,
-    restore:true,
-    ready(){
-      applyLiveFilters();
-      if(editorRotation!==0) cropper.rotateTo(editorRotation);
-    }
-  });
-}
+  /* Dimensionen nach Rotation */
+  const rot=editorRotation;
+  const rad=rot*Math.PI/180;
+  const sin=Math.abs(Math.sin(rad)), cos=Math.abs(Math.cos(rad));
+  const rW=Math.round(_eSrcImg.width*cos+_eSrcImg.height*sin);
+  const rH=Math.round(_eSrcImg.width*sin+_eSrcImg.height*cos);
 
-function resetCrop(){if(cropper) cropper.reset();}
+  /* Canvas skaliert auf max 900px Breite für Performance */
+  const scale=Math.min(1, 900/rW);
+  cv.width=Math.round(rW*scale);
+  cv.height=Math.round(rH*scale);
 
-function loadPreviewImg(url){
-  destroyCropper();
-  const img=document.getElementById('editor-preview-img');
-  img.style.filter='';
-  img.style.transform='translate(-50%,-50%)';
-  img.onload=()=>{ img.style.transform='translate(-50%,-50%)'; initCropper(); };
-  img.src=url;
-}
-
-function applyLiveFilters(){
+  /* 1. Bild rotiert zeichnen + Helligkeit/Kontrast via ctx.filter */
   const b=document.getElementById('brightness-slider').value/100;
   const c=document.getElementById('contrast-slider').value/100;
+  ctx.save();
+  ctx.filter=`brightness(${b}) contrast(${c})`;
+  ctx.translate(cv.width/2, cv.height/2);
+  ctx.rotate(rad);
+  ctx.drawImage(_eSrcImg, -_eSrcImg.width*scale/2, -_eSrcImg.height*scale/2,
+                _eSrcImg.width*scale, _eSrcImg.height*scale);
+  ctx.restore();
+  ctx.filter='none';
+
+  /* 2. Pixel-Operationen (S&W Threshold + Schärfen) */
   const bw=document.getElementById('bw-cb').checked;
-  let f=`brightness(${b}) contrast(${c})`;
-  if(bw) f+=' grayscale(1)';
-  // .cropper-container enthält alle sichtbaren Elemente (canvas + view-box)
-  // aber NICHT den Hintergrund von editor-img-wrap → kein grauer Rahmen wird gefiltert
-  const cc=document.querySelector('#editor-img-wrap .cropper-container');
-  if(cc){ cc.style.filter=f; return; }
-  // Fallback: Cropper noch nicht bereit
-  const img=document.getElementById('editor-preview-img');
-  if(img) img.style.filter=f;
+  const sharpen=document.getElementById('sharpen-cb').checked;
+  if(bw||sharpen){
+    let imgData=ctx.getImageData(0,0,cv.width,cv.height);
+    if(bw){
+      const thr=parseInt(document.getElementById('bw-threshold').value);
+      const d=imgData.data;
+      for(let i=0;i<d.length;i+=4){
+        const g=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
+        const v=g>=thr?255:0;
+        d[i]=d[i+1]=d[i+2]=v;
+      }
+    }
+    if(sharpen){
+      const src=new Uint8ClampedArray(imgData.data);
+      const d=imgData.data;
+      const W=cv.width, H=cv.height;
+      const k=[0,-1,0,-1,5,-1,0,-1,0];
+      for(let y=1;y<H-1;y++){
+        for(let x=1;x<W-1;x++){
+          for(let c=0;c<3;c++){
+            let s=0;
+            for(let ky=-1;ky<=1;ky++)
+              for(let kx=-1;kx<=1;kx++)
+                s+=src[((y+ky)*W+(x+kx))*4+c]*k[(ky+1)*3+(kx+1)];
+            d[(y*W+x)*4+c]=Math.max(0,Math.min(255,s));
+          }
+        }
+      }
+    }
+    ctx.putImageData(imgData,0,0);
+  }
+
+  /* 3. Crop-Overlay */
+  if(_eCrop){
+    const {x,y,w,h}=_eCrop;
+    ctx.fillStyle='rgba(0,0,0,0.5)';
+    ctx.fillRect(0,0,cv.width,y);
+    ctx.fillRect(0,y+h,cv.width,cv.height-(y+h));
+    ctx.fillRect(0,y,x,h);
+    ctx.fillRect(x+w,y,cv.width-(x+w),h);
+    ctx.strokeStyle='white'; ctx.lineWidth=2; ctx.strokeRect(x,y,w,h);
+    ctx.strokeStyle='rgba(255,255,255,0.35)'; ctx.lineWidth=1;
+    ctx.beginPath();
+    [1/3,2/3].forEach(f=>{
+      ctx.moveTo(x+w*f,y); ctx.lineTo(x+w*f,y+h);
+      ctx.moveTo(x,y+h*f); ctx.lineTo(x+w,y+h*f);
+    });
+    ctx.stroke();
+  }
 }
+
+function applyLiveFilters(){ renderCanvas(); }
+
+/* Lädt Vorschau-URL in _eSrcImg und rendert */
+function loadPreviewImg(url){
+  _eCrop=null; _eDrag=null;
+  const cv=document.getElementById('editor-canvas');
+  if(!cv) return;
+  _eSrcImg=new Image();
+  _eSrcImg.crossOrigin='anonymous';
+  _eSrcImg.onload=()=>{
+    setupCropEvents(cv);
+    renderCanvas();
+  };
+  _eSrcImg.src=url;
+}
+
+/* Maus-Events für Crop */
+function setupCropEvents(cv){
+  cv.onmousedown=e=>{
+    const r=cv.getBoundingClientRect();
+    const sx=(e.clientX-r.left)*(cv.width/r.width);
+    const sy=(e.clientY-r.top)*(cv.height/r.height);
+    _eDrag={sx,sy}; _eCrop=null;
+  };
+  cv.onmousemove=e=>{
+    if(!_eDrag) return;
+    const r=cv.getBoundingClientRect();
+    const cx=(e.clientX-r.left)*(cv.width/r.width);
+    const cy=(e.clientY-r.top)*(cv.height/r.height);
+    _eCrop={
+      x:Math.min(_eDrag.sx,cx), y:Math.min(_eDrag.sy,cy),
+      w:Math.abs(cx-_eDrag.sx),  h:Math.abs(cy-_eDrag.sy)
+    };
+    renderCanvas();
+  };
+  cv.onmouseup=()=>{
+    if(_eCrop&&(_eCrop.w<5||_eCrop.h<5)) _eCrop=null;
+    _eDrag=null; renderCanvas();
+  };
+  cv.onmouseleave=()=>{ if(_eDrag){_eDrag=null;} };
+}
+
+/* Touch-Support */
+function _touchCoord(e,cv){
+  const r=cv.getBoundingClientRect(), t=e.touches[0];
+  return {x:(t.clientX-r.left)*(cv.width/r.width), y:(t.clientY-r.top)*(cv.height/r.height)};
+}
+
+/* Stub — Cropper.js nicht mehr verwendet */
+function destroyCropper(){}
+function initCropper(){ renderCanvas(); }
 
 async function editorUpload(file){
   if(!file)return;
@@ -1329,27 +1422,20 @@ function resetEditorControls(){
   document.getElementById('sharpen-cb').checked=false;
   document.getElementById('bw-cb').checked=false;
   document.getElementById('bw-threshold-wrap').style.display='none';
-  const cc=document.querySelector('#editor-img-wrap .cropper-container');
-  if(cc) cc.style.filter='';
-  const img=document.getElementById('editor-preview-img');
-  if(img){img.style.filter='';img.style.transform='translate(-50%,-50%)';}
+  _eCrop=null;
 }
 
 function editorRotate(deg){
   editorRotation=(editorRotation+deg+360)%360;
-  if(cropper){
-    // Cropper.js API für Rotation — korrekt und sichtbar
-    cropper.rotateTo(editorRotation);
-  } else {
-    const img=document.getElementById('editor-preview-img');
-    if(img){img.style.transform=`rotate(${editorRotation}deg)`;img.style.transition='transform 0.25s ease';}
-  }
+  _eCrop=null; // Crop nach Rotation zurücksetzen (Koordinaten wären ungültig)
+  renderCanvas();
 }
 
 function editorReset(){
   editorRotation=0;
   resetEditorControls();
   loadPreviewImg(`/api/editor/preview/${editorSession}/${editorPages[editorIdx]}?t=${Date.now()}`);
+  renderCanvas();
 }
 
 async function editorProcess(){
