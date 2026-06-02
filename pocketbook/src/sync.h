@@ -1,0 +1,36 @@
+#ifndef SYNC_H
+#define SYNC_H
+
+#define SYNC_MAX_FILES 1024
+#define SYNC_MAX_PATH  512
+
+typedef enum {
+    SYNC_OK,
+    SYNC_NO_NETWORK,
+    SYNC_SERVER_ERROR,
+    SYNC_DOWNLOAD_ERROR
+} SyncResult;
+
+typedef struct {
+    char buch[256];
+    char marsch[256];
+    char datei[256];
+    char hash[64];
+    int  seite;
+} SyncFile;
+
+typedef struct {
+    SyncFile files[SYNC_MAX_FILES];
+    int      count;
+} SyncFileList;
+
+/* Callback für Fortschritt: current, total, filename */
+typedef void (*SyncProgressCb)(int current, int total, const char *filename);
+
+SyncResult sync_start(const char *server_ip, int port,
+                      const char *instrument,
+                      const char *local_base,
+                      SyncProgressCb progress_cb,
+                      int *downloaded, int *skipped);
+
+#endif
