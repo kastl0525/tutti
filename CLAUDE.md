@@ -11,7 +11,6 @@ Kapellmeister verwaltet Noten im Web, Musiker syncen auf PocketBook Era (U700).
 server.py          # Flask API + Bildeditor
 database.py        # SQLite Setup
 noten.db           # SQLite DB
-migrate_anzeigenummer.py
 templates/index.html   # Web-Interface (Single Page App)
 static/tutti_logo_small.svg
 static/tutti_logo.png
@@ -27,7 +26,7 @@ temp/              # Editor temporär
 .config                                  # register=0, stimme=0, server=IP, port=5000, brightness=50
 ```
 
-### PocketBook App: `~/marschnoten/` (WSL)
+### PocketBook App: `C:\tutti\pocketbook\` (Git) + `/home/flori/marschnoten/` (WSL)
 ```
 src/main.c    # Haupt-App (C99, inkview.h)
 src/marsch.c  # Buch/Marsch laden
@@ -37,12 +36,15 @@ src/loadimg.h # PNG/JPG laden
 include/marsch.h
 Makefile
 ```
+Nach Änderungen: Dateien von `C:\tutti\pocketbook\` nach `\\wsl$\Ubuntu\home\flori\marschnoten\` kopieren.
 
 ## Kompilieren (WSL)
-```bash
-cd ~/marschnoten && make clean && make && cp ~/marschnoten/marschnoten.app "/mnt/c/Users/flori/Desktop/marschnoten_neu.app"
+```powershell
+# NICHT bash verwenden — Windows-PATH hat Klammern die bash-Parsing brechen
+wsl -d Ubuntu -- /bin/sh -c 'cd /home/flori/marschnoten && make clean && make'
+Copy-Item "\\wsl$\Ubuntu\home\flori\marschnoten\marschnoten.app" "$env:USERPROFILE\Desktop\marschnoten_neu.app"
 ```
-Compiler: `arm-obreey-linux-gnueabi-gcc 4.8.1`
+Compiler: `arm-obreey-linux-gnueabi-gcc 4.8.1` (voller Pfad im Makefile: `$(HOME)/pocketbook-sdk/SDK_481/bin/...` — nicht im PATH)
 SDK: `~/pocketbook-sdk/SDK_481/`
 
 ## PocketBook Hardware
@@ -132,6 +134,8 @@ POST /api/ki/save
 - **Marschnamen** überall mit `.replace(/_/g,' ')` anzeigen
 - **KI**: Tesseract + normalize_ocr_text() + llava:7b (http://localhost:11434)
 - **SVG Logo**: referenziert PNG extern — NICHT base64 einbetten (231KB Problem!)
+- **UDP Broadcast**: Server sendet auf ALLEN Interfaces (pro Interface binden + senden) — 255.255.255.255 mit einem Socket reicht nicht, da Windows mehrere Interfaces hat (WLAN, Ethernet, WSL, WARP)
+- **UDP Discovery Reihenfolge**: In `do_sync()` zuerst WLAN verbinden (`GetNetState`/`NetConnect`), DANN `discover_server()` — ohne aktives WLAN kein UDP-Empfang möglich
 
 ## Web-Interface (index.html)
 **Stack**: Vanilla JS, Notyf (Toasts), SortableJS (Drag&Drop), Cropper.js (Bildeditor), hotkeys-js
@@ -167,5 +171,8 @@ Läuft auf `http://0.0.0.0:5000`
 - Tesseract: `C:\Program Files\Tesseract-OCR\tesseract.exe` (Deutsch)
 - Ollama: llava:7b + llama3.2:3b
 
+## GitHub
+Repository: `https://github.com/kastl0525/tutti` (privat, geplante Open-Source-Veröffentlichung)
+
 ## Offene Features (TODO)
-- UDP Broadcast Discovery (PB findet Server ohne IP-Konfiguration)
+(keine — alle Features implementiert)
