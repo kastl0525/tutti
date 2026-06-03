@@ -345,39 +345,23 @@ button:focus-visible,a:focus-visible{
 </head>
 <body>
 <a href="#main-content" class="skip-link">Zum Inhalt springen</a>
-<div class="shell">
-
-<aside class="sidebar" role="complementary" aria-label="Navigation">
-  <nav class="nav" role="navigation" aria-label="Hauptnavigation">
-  <div style="padding:16px 12px 12px;border-bottom:0.5px solid var(--border);margin-bottom:8px">
-    <img src="/static/tutti_logo_small.svg" alt="Tutti Notenserver" style="width:100%;max-width:176px;height:auto">
-  </div>
-    <button class="nav-item active" aria-label="Dashboard aufrufen" onclick="showPage('dashboard',this)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-      Dashboard
-    </button>
-    <button class="nav-item" aria-label="Marschbücher verwalten" onclick="showPage('buecher',this)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-      Marschbücher
-    </button>
-    <button class="nav-item" aria-label="Noten hochladen" onclick="showPage('upload',this)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
-      Noten hochladen
-    </button>
-    <button class="nav-item" aria-label="Verbundene Geräte anzeigen" onclick="showPage('geraete',this)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-      Geräte
-    </button>
-  </nav>
-  <div class="sidebar-footer">
-    <button class="nav-item" onclick="toggleDark()" aria-label="Dark Mode umschalten" aria-pressed="false" id="darkmode-btn">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-      <span id="darkmode-label">Dark Mode</span>
-    </button>
-  </div>
-</aside>
-
-<main class="main" id="main-content" role="main" aria-label="Hauptinhalt">
+<nav class="topbar-nav" role="navigation" aria-label="Hauptnavigation">
+  <a class="tb-logo" href="#" onclick="showPage('buecher',this);return false" aria-label="Tutti Notenserver — Startseite">
+    <div class="tb-logo-icon" aria-hidden="true">
+      <svg viewBox="0 0 15 15"><path d="M2 4h11v2H9.5v6h-4V6H2z"/></svg>
+    </div>
+    <span class="tb-logo-text">tutti</span>
+  </a>
+  <button class="tb-tab active" data-page="buecher" onclick="showPage('buecher',this)" aria-label="Marschbücher verwalten">Marschbücher</button>
+  <button class="tb-tab" data-page="upload" onclick="showPage('upload',this)" aria-label="Noten hochladen">Noten hochladen</button>
+  <button class="tb-tab" data-page="editor" onclick="showPage('editor',this)" aria-label="Bildeditor öffnen">Bildeditor</button>
+  <button class="tb-tab" data-page="geraete" onclick="showPage('geraete',this)" aria-label="Verbundene Geräte anzeigen">Geräte</button>
+  <div class="tb-space"></div>
+  <button class="tb-ghost" onclick="toggleDark()" id="darkmode-btn" aria-label="Dark Mode umschalten" aria-pressed="false">
+    <span id="darkmode-label">Dark Mode</span>
+  </button>
+</nav>
+<main id="main-content" role="main" aria-label="Hauptinhalt">
 
   <!-- DASHBOARD -->
   <div class="page active" id="page-dashboard">
@@ -388,7 +372,7 @@ button:focus-visible,a:focus-visible{
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.13"/></svg>
           DB sync
         </button>
-        <button class="btn btn-primary" aria-label="Noten hochladen" onclick="showPage('upload',document.querySelectorAll('.nav-item')[2])" aria-label="Noten hochladen">
+        <button class="btn btn-primary" aria-label="Noten hochladen" onclick="showPage('upload',document.querySelector('.tb-tab[data-page=\"upload\"]'))" aria-label="Noten hochladen">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           Noten hochladen
         </button>
@@ -403,7 +387,7 @@ button:focus-visible,a:focus-visible{
     </div>
     <div class="grid2">
       <div class="card">
-        <div class="card-header"><span class="card-title">Marschbücher</span><button class="btn btn-sm" aria-label="Marschbücher verwalten" onclick="showPage('buecher',document.querySelectorAll('.nav-item')[1])">Alle</button></div>
+        <div class="card-header"><span class="card-title">Marschbücher</span><button class="btn btn-sm" aria-label="Marschbücher verwalten" onclick="showPage('buecher',document.querySelector('.tb-tab[data-page=\"buecher\"]'))">Alle</button></div>
         <div id="dash-buecher"><p style="color:var(--text3);font-size:13px">Lade...</p></div>
       </div>
       <div class="card">
@@ -646,7 +630,6 @@ button:focus-visible,a:focus-visible{
   </div>
 
 </main>
-</div>
 
 <!-- Modal -->
 <div class="modal-bg" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-text">
@@ -693,16 +676,18 @@ function showPage(id,btn){
 
 function _doShowPage(id,btn){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-  document.querySelectorAll('.nav-item').forEach(b=>{b.classList.remove('active');b.removeAttribute('aria-current');});
-  document.getElementById('page-'+id).classList.add('active');
-  if(btn){btn.classList.add('active');btn.setAttribute('aria-current','page');}
-  const titles={dashboard:'Dashboard',buecher:'Marschbücher',upload:'Noten hochladen',geraete:'Geräte',editor:'Bildeditor'};
+  document.querySelectorAll('.tb-tab').forEach(b=>{b.classList.remove('active');b.removeAttribute('aria-current');});
+  const page=document.getElementById('page-'+id);
+  if(page)page.classList.add('active');
+  const activeTab=btn&&btn.classList&&btn.classList.contains('tb-tab')
+    ? btn
+    : document.querySelector(`.tb-tab[data-page="${id}"]`);
+  if(activeTab){activeTab.classList.add('active');activeTab.setAttribute('aria-current','page');}
+  const titles={buecher:'Marschbücher',upload:'Noten hochladen',geraete:'Geräte',editor:'Bildeditor'};
   document.title=(titles[id]||id)+' — Tutti Notenserver';
-  if(id==='dashboard')loadDashboard();
   if(id==='buecher')loadBuecher();
-  if(id==='upload'){loadUploadBuecher();}
+  if(id==='upload')loadUploadBuecher();
   if(id==='geraete')loadGeraetePage();
-
 }
 
 function toggleDark(){
@@ -805,9 +790,9 @@ async function loadDashboard(){
     tm+=od.marsche.length; od.marsche.forEach(m=>ts+=m.datei_count);
     const ok=od.marsche.length>0;
     bhtml+=`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:0.5px solid var(--border);cursor:pointer;border-radius:4px;padding:8px"
-      onclick="showPage('buecher',document.querySelectorAll('.nav-item')[1]);setTimeout(()=>openBuch('${b.replace(/'/g,"\'")}'),150)"
+      onclick="showPage('buecher',document.querySelector('.tb-tab[data-page=\"buecher\"]'));setTimeout(()=>openBuch('${b.replace(/'/g,"\'")}'),150)"
       role="button" tabindex="0" aria-label="${b.replace(/_/g,' ')} öffnen"
-      onkeydown="if(event.key==='Enter'||event.key===' '){showPage('buecher',document.querySelectorAll('.nav-item')[1]);setTimeout(()=>openBuch('${b.replace(/'/g,"\'")}'),150)}"
+      onkeydown="if(event.key==='Enter'||event.key===' '){showPage('buecher',document.querySelector('.tb-tab[data-page=\"buecher\"]'));setTimeout(()=>openBuch('${b.replace(/'/g,"\'")}'),150)}"
       onmouseover="this.style.background='var(--bg2)'" onmouseout="this.style.background=''">
       <span style="flex:1;font-size:13px;font-weight:500">${b.replace(/_/g,' ')}</span>
       <span style="font-size:11px;color:var(--text3)">${od.marsche.length} Märsche</span>
@@ -837,7 +822,7 @@ async function loadDashGeraete(data=null){
 
 async function dbSync(){
   const d=await(await fetch('/api/db_sync')).json();
-  showStatus('status-dashboard',d.message,'ok');loadDashboard();
+  showStatus('status-buecher',d.message,'ok');loadBuecher();
 }
 
 /* ── Marschbücher ── */
