@@ -487,7 +487,6 @@ button:focus-visible,a:focus-visible{
       </div>
     </div>
   </div>
-  </div><!-- /.main-content -->
   </div><!-- /#page-upload -->
 
   <!-- BILDEDITOR -->
@@ -605,7 +604,6 @@ button:focus-visible,a:focus-visible{
       </div>
     </div>
   </div>
-  </div><!-- /.main-content -->
   </div><!-- /#page-editor -->
 
   <!-- GERÄTE -->
@@ -1023,7 +1021,7 @@ function filterMaersche(q){
 }
 
 async function autoNummerieren(buch){
-  const rows=[...document.querySelectorAll('#maersche-tbody tr')];
+  const rows=[...document.querySelectorAll('#maersche-tbody [data-marsch]')];
   let num=1;
   for(const row of rows){
     if(row.style.display==='none')continue;
@@ -1068,6 +1066,7 @@ function deleteMarsch(buch,marsch){
   });
 }
 
+function openStimmenDetail(buch, marsch){ openMarsch(marsch); }
 function openMarsch(marsch){
   curMarsch=marsch;
   document.getElementById('detail-marsch-title').textContent=marsch.replace(/_/g,' ');
