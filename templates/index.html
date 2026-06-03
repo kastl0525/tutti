@@ -835,22 +835,53 @@ async function loadBuecherStats(){
   if(el_m)el_m.textContent=tm;
   if(el_s)el_s.textContent=ts;
 }
+const BUCH_GRADIENTS=[
+  'linear-gradient(140deg,#fde68a 0%,#f97316 60%,#c2410c 100%)',
+  'linear-gradient(140deg,#bbf7d0 0%,#4ade80 60%,#16a34a 100%)',
+  'linear-gradient(140deg,#bfdbfe 0%,#60a5fa 60%,#2563eb 100%)',
+  'linear-gradient(140deg,#e9d5ff 0%,#c084fc 60%,#9333ea 100%)',
+  'linear-gradient(140deg,#fecdd3 0%,#fb7185 60%,#e11d48 100%)',
+  'linear-gradient(140deg,#fed7aa 0%,#fb923c 60%,#ea580c 100%)',
+  'linear-gradient(140deg,#cffafe 0%,#22d3ee 60%,#0891b2 100%)',
+];
+
 async function loadBuecher(){
   loadBuecherStats();
   const data=await(await fetch('/api/buecher')).json();
-  if(!data.buecher.length){document.getElementById('buecher-list').innerHTML='<p style="color:var(--text3)">Keine Marschbücher vorhanden.</p>';return;}
-  let html='<table class="tbl"><thead><tr><th>Name</th><th>Märsche</th><th></th></tr></thead><tbody>';
-  for(const b of data.buecher){
-    const od=await(await fetch('/api/overview/'+encodeURIComponent(b))).json();
-    const esc=b.replace(/'/g,"\\'");
-    html+=`<tr><td style="font-weight:500">${b}</td><td><span class="badge badge-info">${od.marsche.length}</span></td>
-    <td class="actions">
-      <button class="btn btn-sm" onclick="openBuch('${esc}')">Öffnen</button>
-      <button class="btn btn-sm btn-danger" onclick="deleteBuch('${esc}')">Löschen</button>
-    </td></tr>`;
+  const container=document.getElementById('buecher-list');
+  if(!data.buecher.length){
+    container.innerHTML='<div class="empty-state"><div class="empty-state-icon" aria-hidden="true">📚</div><div class="empty-state-title">Noch keine Marschbücher</div><div class="empty-state-desc">Lege dein erstes Marschbuch oben an.</div></div>';
+    return;
   }
-  html+='</tbody></table>';
-  document.getElementById('buecher-list').innerHTML=html;
+  const overviews=await Promise.all(
+    data.buecher.map(b=>fetch('/api/overview/'+encodeURIComponent(b)).then(r=>r.json()).then(d=>({b,d})))
+  );
+  let html='<div class="buch-grid">';
+  overviews.forEach(({b,d:od},i)=>{
+    const total=od.marsche.length;
+    const complete=od.marsche.filter(m=>m.datei_count>0).length;
+    const pct=total>0?Math.round(complete/total*100):0;
+    const grad=BUCH_GRADIENTS[i%BUCH_GRADIENTS.length];
+    const esc=b.replace(/'/g,"\\'");
+    html+=`<div class="buch-kachel" onclick="openBuch('${esc}')" role="button" tabindex="0"
+      aria-label="${b.replace(/_/g,' ')} öffnen"
+      onkeydown="if(event.key==='Enter'||event.key===' ')openBuch('${esc}')">
+      <div class="buch-cover" style="background:${grad}">
+        <span class="buch-badge-sm">${total} Märsche</span>
+      </div>
+      <div class="buch-body">
+        <div class="buch-kachel-name">${b.replace(/_/g,' ')}</div>
+        <div class="buch-kachel-sub">${pct===100?'Vollständig ✓':pct+'% vollständig'}</div>
+        <div class="prog-wrap"><div class="prog-fill" style="width:${pct}%;${pct===100?'background:linear-gradient(90deg,#4ade80,#16a34a)':''}"></div></div>
+      </div>
+    </div>`;
+  });
+  html+=`<div class="buch-add" onclick="document.getElementById('new-buch-name').focus()" role="button" tabindex="0" aria-label="Neues Marschbuch anlegen">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
+    <span style="font-size:12px;font-weight:600">Buch hinzufügen</span>
+  </div>`;
+  html+='</div>';
+  container.innerHTML=html;
 }
 
 async function createBuch(){
@@ -893,10 +924,35 @@ function updateBreadcrumb(){
   el.innerHTML=h;
 }
 
-function openBuch(buch){
+async function openBuch(buch){
   curBuch=buch; curMarsch=null;
-  document.getElementById('detail-buch-title').textContent=buch.replace(/_/g,' ');
   document.getElementById('marsch-detail').style.display='block';
+  /* Buch-Header rendern */
+  const ov=await(await fetch('/api/overview/'+encodeURIComponent(buch))).json();
+  const total=ov.marsche.length;
+  const complete=ov.marsche.filter(m=>m.datei_count>0).length;
+  const pct=total>0?Math.round(complete/total*100):0;
+  const buchIdx=[...document.querySelectorAll('.buch-kachel')].findIndex(el=>el.getAttribute('aria-label').startsWith(buch.replace(/_/g,' ')));
+  const grad=BUCH_GRADIENTS[(buchIdx>=0?buchIdx:0)%BUCH_GRADIENTS.length];
+  document.getElementById('buch-detail-header').innerHTML=`
+    <div style="background:var(--bg);border:1.5px solid var(--border);border-radius:14px;padding:16px 20px;display:flex;align-items:center;gap:18px;margin-bottom:16px">
+      <div style="width:60px;height:60px;border-radius:10px;background:${grad};flex-shrink:0"></div>
+      <div style="flex:1">
+        <div style="font-size:18px;font-weight:800;color:var(--text);margin-bottom:2px">${buch.replace(/_/g,' ')}</div>
+        <div style="font-size:12px;color:var(--text3)">${total} Märsche</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+          <div style="flex:1;max-width:200px;height:5px;background:var(--border);border-radius:3px;overflow:hidden">
+            <div style="height:100%;width:${pct}%;background:${pct===100?'linear-gradient(90deg,#4ade80,#16a34a)':'linear-gradient(90deg,var(--orange),var(--accent))'};border-radius:3px"></div>
+          </div>
+          <span style="font-size:11px;color:var(--text2);font-weight:600">${complete} / ${total} vollständig</span>
+        </div>
+      </div>
+    </div>`;
+  const missing=total-complete;
+  const mb=document.getElementById('missing-banner-wrap');
+  if(mb) mb.innerHTML=missing>0
+    ? `<div class="missing-banner">⚠️ <div style="flex:1;color:var(--text2)"><strong style="color:var(--accent)">${missing} ${missing===1?'Marsch hat':'Märsche haben'}</strong> fehlende Stimmen.</div></div>`
+    : '';
   document.getElementById('stimmen-detail').style.display='none';
   updateBreadcrumb();
   loadMaersche(buch);
@@ -905,33 +961,67 @@ function openBuch(buch){
 function closeDetail(){document.getElementById('marsch-detail').style.display='none';curBuch=null;curMarsch=null;updateBreadcrumb();}
 
 async function loadMaersche(buch){
-  const data=await(await fetch('/api/marsche/'+encodeURIComponent(buch))).json();
-  if(!data.marsche.length){document.getElementById('maersche-list').innerHTML='<p style="color:var(--text3)">Keine Märsche.</p>';return;}
-  const od=await(await fetch('/api/overview/'+encodeURIComponent(buch))).json();
+  const [data,od]=await Promise.all([
+    fetch('/api/marsche/'+encodeURIComponent(buch)).then(r=>r.json()),
+    fetch('/api/overview/'+encodeURIComponent(buch)).then(r=>r.json())
+  ]);
+  const container=document.getElementById('maersche-list');
+  if(!data.marsche.length){container.innerHTML='<p style="color:var(--text3)">Keine Märsche.</p>';return;}
   const anzeigenummern=data.anzeigenummern||{};
-  let html='<table class="tbl"><thead><tr><th style="width:24px"></th><th style="width:90px">Nr.</th><th>Marsch</th><th>Stimmen</th><th></th></tr></thead><tbody id="maersche-tbody">';
+  const allInstrs=[...new Set(od.marsche.flatMap(m=>m.instrumente||[]))].slice(0,10);
+  let html='<div id="maersche-tbody">';
   for(const m of data.marsche){
     const md=od.marsche.find(x=>x.marsch===m)||{instrumente:[],datei_count:0};
+    const vorhanden=md.instrumente||[];
+    const pct=allInstrs.length>0?Math.round(vorhanden.length/allInstrs.length*100):0;
+    const pctClass=pct===100?'full':pct<50?'low':'';
+    const isLow=pct<50&&allInstrs.length>0;
     const esc=m.replace(/'/g,"\\'");const besc=buch.replace(/'/g,"\\'");
     const nr=(anzeigenummern[m]||'').replace(/"/g,'&quot;');
-    html+=`<tr data-marsch="${m}">
-      <td style="color:var(--text3);cursor:grab;font-size:16px;padding:0 8px" title="Ziehen zum Sortieren">⇅</td>
-      <td><input type="text" value="${nr}" placeholder="31a"
-        style="width:72px;font-size:12px;padding:3px 6px"
+    const dots=allInstrs.slice(0,8).map(i=>{
+      const has=vorhanden.includes(i);
+      return `<div class="idot ${has?'idot-ok':'idot-miss'}" title="${i.replace(/_/g,' ')}"></div>`;
+    }).join('');
+    html+=`<div class="march-row-new ${isLow?'incomplete':''}" data-marsch="${m}">
+      <span style="color:var(--text3);cursor:grab;font-size:16px;padding:0 2px" title="Ziehen zum Sortieren" aria-hidden="true">⠿</span>
+      <div class="march-num-badge">${nr||'–'}</div>
+      <input type="text" value="${nr}" placeholder="Nr."
+        style="width:50px;font-size:11px;padding:2px 5px;display:none"
         onchange="saveAnzeigenummer('${besc}','${esc}',this.value)"
-        title="Anzeigenummer am PocketBook"></td>
-      <td style="font-weight:500">${m.replace(/_/g,' ')}</td>
-      <td><span class="badge badge-info">${md.datei_count} Dateien</span></td>
-      <td class="actions">
-        <button class="btn btn-sm" onclick="openMarsch('${esc}')">Details</button>
-        <button class="btn btn-sm btn-danger" onclick="deleteMarsch('${besc}','${esc}')">Löschen</button>
-      </td>
-    </tr>`;
+        aria-label="Anzeigenummer für ${m.replace(/_/g,' ')}">
+      <div class="march-name-cell">${m.replace(/_/g,' ')}</div>
+      <div class="instr-dots" title="${vorhanden.length} von ${allInstrs.length} Instrumenten">${dots}</div>
+      <div class="march-pct ${pctClass}">${allInstrs.length>0?pct+'%':md.datei_count+' Dateien'}</div>
+      <div class="march-hover-acts">
+        <button class="btn btn-sm" onclick="openStimmenDetail('${besc}','${esc}');event.stopPropagation()">Noten</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteMarsch('${besc}','${esc}');event.stopPropagation()">Löschen</button>
+      </div>
+    </div>`;
   }
-  html+='</tbody></table>';
-  html+=`<button class="btn btn-sm" style="margin-top:10px" onclick="saveMaerscheOrder('${buch.replace(/'/g,"\\'")}')">Reihenfolge speichern ✓</button>`;
-  document.getElementById('maersche-list').innerHTML='<input type="text" id="marsch-search" placeholder="Märsche durchsuchen..." style="margin-bottom:10px" oninput="filterMaersche(this.value)">'+html;
-  setupDragSort('maersche-tbody');
+  html+='</div>';
+  container.innerHTML=html;
+  container.querySelectorAll('.march-num-badge').forEach((badge)=>{
+    const row=badge.closest('.march-row-new');
+    const input=row.querySelector('input[type=text]');
+    badge.style.cursor='pointer';
+    badge.title='Klicken zum Bearbeiten';
+    badge.onclick=e=>{
+      e.stopPropagation();
+      badge.style.display='none';
+      input.style.display='';
+      input.focus();
+      input.onblur=()=>{badge.textContent=input.value||'–';badge.style.display='';input.style.display='none';};
+    };
+  });
+  const tbody=document.getElementById('maersche-tbody');
+  if(tbody) new Sortable(tbody,{
+    animation:150,
+    ghostClass:'sortable-ghost',
+    handle:'[title="Ziehen zum Sortieren"]',
+    onEnd:()=>{
+      if(curBuch){saveMaerscheOrder(curBuch).then(()=>showAutosaveIndicator());}
+    }
+  });
 }
 
 function setupDragSort(tbodyId){
@@ -969,17 +1059,12 @@ function showAutosaveIndicator(){
 
 
 function filterMaersche(q){
-  const rows=document.querySelectorAll('#maersche-tbody tr');
+  const rows=document.querySelectorAll('#maersche-tbody [data-marsch]');
   const ql=q.toLowerCase().trim();
   rows.forEach(r=>{
-    const name=r.querySelector('td:nth-child(3)');
+    const name=r.querySelector('.march-name-cell');
     const visible=!ql||!name||(name.textContent.toLowerCase().includes(ql));
     r.style.display=visible?'':'none';
-    r.classList.toggle('search-hidden',!visible);
-    /* Drag-Handle deaktivieren wenn gefiltert */
-    const handle=r.querySelector('td:first-child');
-    if(handle)handle.style.opacity=ql?'0.2':'1';
-    if(handle)handle.style.pointerEvents=ql?'none':'auto';
   });
 }
 
@@ -1004,7 +1089,7 @@ async function saveAnzeigenummer(buch,marsch,nr){
 async function saveMaerscheOrder(buch){
   const tbody=document.getElementById('maersche-tbody');
   if(!tbody)return;
-  const reihenfolge=[...tbody.querySelectorAll('tr')].map(r=>r.dataset.marsch);
+  const reihenfolge=[...tbody.querySelectorAll('[data-marsch]')].map(r=>r.dataset.marsch);
   const d=await(await fetch('/api/marsche_reihenfolge',{method:'POST',
     headers:{'Content-Type':'application/json'},
     body:JSON.stringify({buch,reihenfolge})})).json();
