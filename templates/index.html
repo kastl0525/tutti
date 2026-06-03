@@ -21,7 +21,7 @@
 }
 [data-dark]{
   --bg:#1a1209;--bg2:#231810;--bg3:#2a1e12;
-  --text:#f5ede1;--text2:#c9a882;--text3:#8a6040;
+  --text:#f5ede1;--text2:#c9a882;--text3:#a07850;
   --border:rgba(255,200,150,0.1);--border2:rgba(255,200,150,0.2);
   --accent:#fb923c;--accent-text:#1a1209;
   --accent-lt:rgba(251,146,60,0.15);
@@ -424,7 +424,7 @@ button:focus-visible,a:focus-visible{
 
   <!-- NOTEN HOCHLADEN -->
   <div class="page" id="page-upload" role="region" aria-label="Noten hochladen">
-    <div class="topbar"><h1>Noten hochladen</h1></div>
+  <div class="main-content">
     <div id="status-upload" class="status-msg" role="status" aria-live="polite"></div>
     <div id="status-ki" class="status-msg" role="status" aria-live="polite"></div>
 
@@ -487,10 +487,12 @@ button:focus-visible,a:focus-visible{
       </div>
     </div>
   </div>
+  </div><!-- /.main-content -->
+  </div><!-- /#page-upload -->
 
   <!-- BILDEDITOR -->
   <div class="page" id="page-editor">
-    <div class="topbar"><h1>Bildeditor</h1></div>
+  <div class="main-content">
     <div id="status-editor" class="status-msg" role="status" aria-live="polite"></div>
 
     <!-- Schritt 1: Datei hochladen -->
@@ -603,20 +605,20 @@ button:focus-visible,a:focus-visible{
       </div>
     </div>
   </div>
+  </div><!-- /.main-content -->
+  </div><!-- /#page-editor -->
 
   <!-- GERÄTE -->
   <div class="page" id="page-geraete">
-    <div class="topbar">
-      <h1>Geräte</h1>
-      <button class="btn" onclick="loadGeraetePage()">↻ Aktualisieren</button>
-    </div>
+  <div class="main-content">
     <div class="card">
       <table class="tbl">
         <thead><tr><th>Seriennummer</th><th>Name</th><th>Instrumente</th><th>Letzter Sync</th><th></th></tr></thead>
         <tbody id="geraete-table"><tr><td colspan="5" style="color:var(--text3)">Lade...</td></tr></tbody>
       </table>
     </div>
-  </div>
+  </div><!-- /.main-content -->
+  </div><!-- /#page-geraete -->
 
 </main>
 
@@ -759,54 +761,6 @@ function closeModal(){
   if(m&&m._trap)m._trap();
   document.getElementById('confirm-modal').classList.remove('open');
   if(_prevFocus)_prevFocus.focus();
-}
-
-/* ── Dashboard ── */
-async function loadDashboard(){
-  const [rb,rg]=await Promise.all([fetch('/api/buecher'),fetch('/api/geraete')]);
-  const bdata=await rb.json(); const gdata=await rg.json();
-  document.getElementById('m-buecher').textContent=bdata.buecher.length;
-  document.getElementById('m-geraete').textContent=gdata.geraete.length;
-  /* Onboarding anzeigen wenn keine Bücher */
-  const onb=document.getElementById('onboarding-banner');
-  if(onb) onb.style.display=bdata.buecher.length===0?'flex':'none';
-  /* Alle Overviews parallel */
-  const overviews=await Promise.all(
-    bdata.buecher.map(b=>fetch('/api/overview/'+encodeURIComponent(b)).then(r=>r.json()).then(d=>({b,d})))
-  );
-  let tm=0,ts=0,bhtml='';
-  overviews.forEach(({b,d:od})=>{
-    tm+=od.marsche.length; od.marsche.forEach(m=>ts+=m.datei_count);
-    const ok=od.marsche.length>0;
-    bhtml+=`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:0.5px solid var(--border);cursor:pointer;border-radius:4px;padding:8px"
-      onclick="showPage('buecher',document.querySelector('.tb-tab[data-page=\"buecher\"]'));setTimeout(()=>openBuch('${b.replace(/'/g,"\'")}'),150)"
-      role="button" tabindex="0" aria-label="${b.replace(/_/g,' ')} öffnen"
-      onkeydown="if(event.key==='Enter'||event.key===' '){showPage('buecher',document.querySelector('.tb-tab[data-page=\"buecher\"]'));setTimeout(()=>openBuch('${b.replace(/'/g,"\'")}'),150)}"
-      onmouseover="this.style.background='var(--bg2)'" onmouseout="this.style.background=''">
-      <span style="flex:1;font-size:13px;font-weight:500">${b.replace(/_/g,' ')}</span>
-      <span style="font-size:11px;color:var(--text3)">${od.marsche.length} Märsche</span>
-      <span class="badge ${ok?'badge-success':'badge-warn'}" aria-label="${ok?'aktiv':'leer'}">${ok?'aktiv':'leer'}</span>
-    </div>`;
-  });
-  document.getElementById('m-maersche').textContent=tm;
-  document.getElementById('m-stimmen').textContent=ts;
-  document.getElementById('dash-buecher').innerHTML=bhtml||
-    '<div class="empty-state"><div class="empty-state-icon" aria-hidden="true">📚</div><div class="empty-state-title">Noch keine Marschbücher</div><div class="empty-state-desc">Lege dein erstes Marschbuch im Tab "Marschbücher" an.</div></div>';
-  loadDashGeraete(gdata);
-}
-
-async function loadDashGeraete(data=null){
-  if(!data){const r=await fetch('/api/geraete');data=await r.json();}
-  let html='';
-  data.geraete.slice(0,5).forEach(g=>{
-    const recent=g.letzter_sync&&(Date.now()-new Date(g.letzter_sync))<86400000;
-    html+=`<div class="device-row">
-      <div class="dot ${recent?'dot-ok':'dot-old'}"></div>
-      <div style="flex:1"><div style="font-size:13px;font-weight:500">${g.name||g.seriennummer||'?'}</div><div style="font-size:11px;color:var(--text3)">${(g.instrumente||'').replace(/_/g,' ')}</div></div>
-      <div style="font-size:11px;color:var(--text3)">${g.letzter_sync?new Date(g.letzter_sync).toLocaleString('de'):'nie'}</div>
-    </div>`;
-  });
-  document.getElementById('dash-geraete').innerHTML=html||'<p style="color:var(--text3);font-size:13px">Keine Geräte</p>';
 }
 
 async function dbSync(){
@@ -1756,7 +1710,7 @@ edropEl.addEventListener('dragover',e=>{e.preventDefault();edropEl.classList.add
 edropEl.addEventListener('dragleave',()=>edropEl.classList.remove('over'));
 edropEl.addEventListener('drop',e=>{e.preventDefault();edropEl.classList.remove('over');if(e.dataTransfer.files[0])editorUpload(e.dataTransfer.files[0]);});
 
-loadDashboard();loadUploadBuecher();
+loadBuecherStats();loadUploadBuecher();
 
 /* ── Keyboard Shortcuts ── */
 /* WCAG 2.4.3: Warnung bei ungespeicherten Änderungen */
