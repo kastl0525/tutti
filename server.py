@@ -98,7 +98,7 @@ def fit_to_pocketbook(img):
 
 @app.route("/")
 def index():
-    return render_template("index_new.html")
+    return render_template("index.html")
 
 @app.route("/api/buecher")
 def api_buecher():
