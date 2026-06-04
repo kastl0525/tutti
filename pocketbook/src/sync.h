@@ -36,4 +36,12 @@ SyncResult sync_start(const char *server_ip, int port,
 /* Lauscht 3s auf UDP-Broadcast vom Server. Gibt 1 zurück + befüllt ip_out. */
 int discover_server(char *ip_out, int ip_out_len);
 
+/* Gerät ohne Instrument registrieren (POST /api/sync_log mit leerem Instrument) */
+SyncResult register_device(const char *server_ip, int port);
+
+/* Zugewiesene Instrumente vom Server laden. Gibt Anzahl zurück (0 = keine/Fehler).
+   assigned[][64] wird mit Ordnernamen wie "Horn_1" befüllt. */
+int fetch_assigned_instruments(const char *server_ip, int port,
+                               char assigned[][64], int max_count);
+
 #endif

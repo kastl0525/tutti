@@ -442,3 +442,83 @@ SyncResult sync_start(const char *server_ip, int port,
     curl_easy_cleanup(curl);
     return SYNC_OK;
 }
+
+static void build_device_id(char *out, int size) {
+    char *serial    = GetSerialNumber();
+    char *model     = GetDeviceModel();
+    char *devicekey = GetDeviceKey();
+    if (serial && strlen(serial) > 0)
+        snprintf(out, size, "%s", serial);
+    else if (devicekey && strlen(devicekey) > 0)
+        snprintf(out, size, "%s", devicekey);
+    else if (model && strlen(model) > 0)
+        snprintf(out, size, "%s_reg", model);
+    else
+        snprintf(out, size, "PB_unknown");
+}
+
+SyncResult register_device(const char *server_ip, int port) {
+    CURL *curl = curl_easy_init();
+    if (!curl) return SYNC_SERVER_ERROR;
+    char device_id[64];
+    build_device_id(device_id, sizeof(device_id));
+    char url[512];
+    snprintf(url, sizeof(url), "http://%s:%d/api/sync_log", server_ip, port);
+    char post_data[256];
+    snprintf(post_data, sizeof(post_data), "{\"geraet\":\"%s\",\"instrument\":\"\"}", device_id);
+    struct curl_slist *headers = NULL;
+    headers = curl_slist_append(headers, "Content-Type: application/json");
+    curl_easy_setopt(curl, CURLOPT_URL, url);
+    curl_easy_setopt(curl, CURLOPT_POSTFIELDS, post_data);
+    curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 10L);
+    HttpBuffer buf = {malloc(1), 0};
+    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, write_buffer);
+    curl_easy_setopt(curl, CURLOPT_WRITEDATA, &buf);
+    CURLcode res = curl_easy_perform(curl);
+    free(buf.data);
+    curl_slist_free_all(headers);
+    curl_easy_cleanup(curl);
+    return (res == CURLE_OK) ? SYNC_OK : SYNC_SERVER_ERROR;
+}
+
+int fetch_assigned_instruments(const char *server_ip, int port,
+                               char assigned[][64], int max_count) {
+    CURL *curl = curl_easy_init();
+    if (!curl) return 0;
+    char device_id[64];
+    build_device_id(device_id, sizeof(device_id));
+    char url[512];
+    snprintf(url, sizeof(url), "http://%s:%d/api/geraete/%s/instrumente",
+             server_ip, port, device_id);
+    HttpBuffer buf = {malloc(1), 0};
+    curl_easy_setopt(curl, CURLOPT_URL, url);
+    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, write_buffer);
+    curl_easy_setopt(curl, CURLOPT_WRITEDATA, &buf);
+    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 10L);
+    CURLcode res = curl_easy_perform(curl);
+    curl_easy_cleanup(curl);
+    if (res != CURLE_OK || !buf.data) { free(buf.data); return 0; }
+    /* Parse JSON: {"instrumente": ["Horn_1", ...]} */
+    int count = 0;
+    const char *arr = strstr(buf.data, "[");
+    if (arr) {
+        arr++;
+        while (*arr && *arr != ']' && count < max_count) {
+            const char *q = strchr(arr, '"');
+            if (!q) break;
+            q++;
+            const char *end = strchr(q, '"');
+            if (!end) break;
+            int len = (int)(end - q);
+            if (len > 0 && len < 64) {
+                strncpy(assigned[count], q, len);
+                assigned[count][len] = '\0';
+                count++;
+            }
+            arr = end + 1;
+        }
+    }
+    free(buf.data);
+    return count;
+}

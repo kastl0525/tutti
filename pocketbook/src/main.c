@@ -62,8 +62,17 @@ static const Register g_register[] = {
 };
 #define REGISTER_COUNT 10
 
-static int  g_sel_register  = 0;
+static int  g_sel_register  = -1;  /* -1 = noch nicht konfiguriert */
 static int  g_sel_stimme    = 0;
+
+/* Zugewiesene Instrumente (vom Server) */
+static char g_assigned_instrs[32][64];
+static int  g_assigned_count       = 0;
+static int  g_filtered_regs[10];
+static int  g_filtered_reg_count   = 0;
+static int  g_filtered_stimmen[8];
+static int  g_filtered_stimme_count= 0;
+static int  g_setup_sync_pending   = 0;
 static char g_server_ip[32] = "10.117.192.200";
 static int  g_server_port   = 5000;
 
@@ -126,23 +135,63 @@ static void load_config(void) {
         }
     }
     fclose(f);
-    if (g_sel_register<0||g_sel_register>=REGISTER_COUNT) g_sel_register=0;
-    if (g_sel_stimme<0||g_sel_stimme>=g_register[g_sel_register].stimmen_count) g_sel_stimme=0;
+    if (g_sel_register < -1 || g_sel_register >= REGISTER_COUNT) g_sel_register = -1;
+    if (g_sel_register >= 0) {
+        if (g_sel_stimme < 0 || g_sel_stimme >= g_register[g_sel_register].stimmen_count) g_sel_stimme = 0;
+    }
 }
 
 static void get_instrument_folder(char *out, int size) {
+    if (g_sel_register < 0) { out[0] = '\0'; return; }
     snprintf(out, size, "%s_%s",
              g_register[g_sel_register].name,
              g_register[g_sel_register].stimmen[g_sel_stimme]);
     int i;
     for (i=0; out[i]; i++) {
         if (out[i]==' ') out[i]='_';
-        /* Punkt entfernen durch Verschieben */
         if (out[i]=='.') {
             int j;
             for (j=i; out[j]; j++) out[j]=out[j+1];
             i--;
         }
+    }
+}
+
+static void build_filtered_regs(void) {
+    int i, j, k;
+    g_filtered_reg_count = 0;
+    if (g_assigned_count == 0) {
+        for (i = 0; i < REGISTER_COUNT; i++) g_filtered_regs[g_filtered_reg_count++] = i;
+        return;
+    }
+    for (i = 0; i < REGISTER_COUNT; i++) {
+        int has = 0;
+        for (j = 0; j < g_register[i].stimmen_count && !has; j++) {
+            char folder[64];
+            snprintf(folder, sizeof(folder), "%s_%s", g_register[i].name, g_register[i].stimmen[j]);
+            for (k = 0; k < g_assigned_count && !has; k++)
+                if (strcmp(folder, g_assigned_instrs[k]) == 0) has = 1;
+        }
+        if (has) g_filtered_regs[g_filtered_reg_count++] = i;
+    }
+}
+
+static void build_filtered_stimmen(int reg_idx) {
+    int j, k;
+    const Register *reg = &g_register[reg_idx];
+    g_filtered_stimme_count = 0;
+    if (g_assigned_count == 0) {
+        for (j = 0; j < reg->stimmen_count; j++) g_filtered_stimmen[g_filtered_stimme_count++] = j;
+        return;
+    }
+    for (j = 0; j < reg->stimmen_count; j++) {
+        char folder[64];
+        snprintf(folder, sizeof(folder), "%s_%s", reg->name, reg->stimmen[j]);
+        for (k = 0; k < g_assigned_count; k++)
+            if (strcmp(folder, g_assigned_instrs[k]) == 0) {
+                g_filtered_stimmen[g_filtered_stimme_count++] = j;
+                break;
+            }
     }
 }
 
@@ -438,7 +487,10 @@ static void render_score(void) {
 
 static void render_settings(void) {
     char instr[64];
-    get_instrument_folder(instr,sizeof(instr));
+    if (g_sel_register < 0)
+        snprintf(instr, sizeof(instr), "Nicht konfiguriert");
+    else
+        get_instrument_folder(instr, sizeof(instr));
     ClearScreen(); FillArea(0,0,SW,SH,WHITE);
     draw_header("Einstellungen",1,0,0);
 
@@ -555,10 +607,11 @@ static void render_instr_register(void) {
     int i;
     ClearScreen(); FillArea(0,0,SW,SH,WHITE);
     draw_header("Register waehlen",1,0,0);
-    for (i=0;i<VROWS&&(i+g_list_offset)<REGISTER_COUNT;i++) {
-        int idx=i+g_list_offset;
-        char num[8]; snprintf(num,sizeof(num),"%02d",idx+1);
-        draw_row(LIST_TOP+i*ROW_H,num,g_register[idx].name,idx==g_instr_sel);
+    for (i=0; i<VROWS && (i+g_list_offset)<g_filtered_reg_count; i++) {
+        int row = i + g_list_offset;
+        int idx = g_filtered_regs[row];
+        char num[8]; snprintf(num, sizeof(num), "%02d", row+1);
+        draw_row(LIST_TOP+i*ROW_H, num, g_register[idx].name, row==g_instr_sel);
     }
     draw_footer("Hoch / Runter   |   Antippen: Waehlen");
     FullUpdate();
@@ -566,13 +619,17 @@ static void render_instr_register(void) {
 
 static void render_instr_stimme(void) {
     int i;
-    const Register *reg=&g_register[g_instr_sel];
+    int reg_idx = (g_instr_sel >= 0 && g_instr_sel < g_filtered_reg_count)
+                  ? g_filtered_regs[g_instr_sel] : 0;
+    const Register *reg = &g_register[reg_idx];
+    build_filtered_stimmen(reg_idx);
     ClearScreen(); FillArea(0,0,SW,SH,WHITE);
     draw_header(reg->name,1,0,0);
-    for (i=0;i<VROWS&&(i+g_list_offset)<reg->stimmen_count;i++) {
-        int idx=i+g_list_offset;
-        char num[8]; snprintf(num,sizeof(num),"%02d",idx+1);
-        draw_row(LIST_TOP+i*ROW_H,num,reg->stimmen[idx],idx==g_sel_stimme);
+    for (i=0; i<VROWS && (i+g_list_offset)<g_filtered_stimme_count; i++) {
+        int row = i + g_list_offset;
+        int s = g_filtered_stimmen[row];
+        char num[8]; snprintf(num, sizeof(num), "%02d", row+1);
+        draw_row(LIST_TOP+i*ROW_H, num, reg->stimmen[s], row==g_sel_stimme);
     }
     draw_footer("Hoch / Runter   |   Antippen: Waehlen");
     FullUpdate();
@@ -690,14 +747,13 @@ static void handle_numpad_touch(int x, int y) {
 }
 
 static void do_sync(void) {
-    char instr_folder[64];
-    get_instrument_folder(instr_folder,sizeof(instr_folder));
     g_sync_running=1;
     g_sync_current=0; g_sync_total=0;
     g_sync_downloaded=0; g_sync_skipped=0;
     g_sync_filename[0]='\0'; g_sync_result[0]='\0';
     g_view=VIEW_SYNC;
     render_current();
+
     /* WLAN zuerst verbinden, dann Server suchen */
     if (GetNetState()!=NET_CONNECTED) NetConnect(NULL);
     char disc_ip[32];
@@ -705,6 +761,33 @@ static void do_sync(void) {
         strncpy(g_server_ip, disc_ip, sizeof(g_server_ip)-1);
         save_config();
     }
+
+    if (g_sel_register < 0) {
+        /* Erstregistrierung: Gerät anmelden, zugewiesene Instrumente abfragen */
+        register_device(g_server_ip, g_server_port);
+        g_assigned_count = fetch_assigned_instruments(g_server_ip, g_server_port,
+                                                       g_assigned_instrs, 32);
+        build_filtered_regs();
+        g_sync_running = 0;
+        if (g_filtered_reg_count > 0) {
+            g_setup_sync_pending = 1;
+            g_instr_sel = 0; g_list_offset = 0;
+            g_view = VIEW_INSTR_REGISTER;
+        } else {
+            snprintf(g_sync_result, sizeof(g_sync_result),
+                     "Geraet registriert. Bitte im Web Instrumente zuweisen.");
+        }
+        render_current();
+        return;
+    }
+
+    /* Normaler Sync: zugewiesene Instrumente aktualisieren */
+    g_assigned_count = fetch_assigned_instruments(g_server_ip, g_server_port,
+                                                   g_assigned_instrs, 32);
+    build_filtered_regs();
+
+    char instr_folder[64];
+    get_instrument_folder(instr_folder, sizeof(instr_folder));
     SyncResult r=sync_start(
         g_server_ip, g_server_port,
         instr_folder, LOCAL_BASE,
@@ -718,7 +801,6 @@ static void do_sync(void) {
         snprintf(g_sync_result,sizeof(g_sync_result),"Kein Netzwerk!");
     else
         snprintf(g_sync_result,sizeof(g_sync_result),"Server nicht erreichbar!");
-    /* Buecher neu laden */
     reload_books();
     render_current();
 }
@@ -875,7 +957,7 @@ static void handle_touch(int x, int y) {
                 int chg_x=row_x+row_w-chg_w-20;
                 int chg_y2=row_y+(row_h-gap-64)/2;
                 if (x>=chg_x&&x<=chg_x+chg_w&&y>=chg_y2&&y<=chg_y2+64) {
-                    g_instr_sel=g_sel_register; g_list_offset=0;
+                    g_instr_sel=(g_sel_register>=0)?g_sel_register:0; g_list_offset=0;
                     g_view=VIEW_INSTR_REGISTER; render_current(); return;
                 }
             }
@@ -896,13 +978,15 @@ static void handle_touch(int x, int y) {
 
         case VIEW_INSTR_REGISTER:
             if (x>=btn_x(1)&&x<=btn_x(1)+BTN_R&&y>=by&&y<=by+BTN_R) {
-                g_view=VIEW_SETTINGS; render_current(); return;
+                if (!g_setup_sync_pending) { g_view=VIEW_SETTINGS; render_current(); }
+                return;
             }
             if (y>=LIST_TOP&&y<SH-FOOTER_H) {
                 int idx=(y-LIST_TOP)/ROW_H+g_list_offset;
-                if (idx>=0&&idx<REGISTER_COUNT) {
+                if (idx>=0&&idx<g_filtered_reg_count) {
                     g_instr_sel=idx; g_sel_stimme=0;
                     g_list_offset=0;
+                    build_filtered_stimmen(g_filtered_regs[idx]);
                     g_view=VIEW_INSTR_STIMME; render_current();
                 }
             }
@@ -914,14 +998,18 @@ static void handle_touch(int x, int y) {
             }
             if (y>=LIST_TOP&&y<SH-FOOTER_H) {
                 int idx=(y-LIST_TOP)/ROW_H+g_list_offset;
-                const Register *reg=&g_register[g_instr_sel];
-                if (idx>=0&&idx<reg->stimmen_count) {
-                    g_sel_register=g_instr_sel;
-                    g_sel_stimme=idx;
+                if (idx>=0&&idx<g_filtered_stimme_count) {
+                    g_sel_register=g_filtered_regs[g_instr_sel];
+                    g_sel_stimme=g_filtered_stimmen[idx];
                     save_config();
                     cache_invalidate();
-                    reload_books();
-                    g_view=VIEW_BOOK_SELECT; render_current();
+                    if (g_setup_sync_pending) {
+                        g_setup_sync_pending=0;
+                        do_sync();
+                    } else {
+                        reload_books();
+                        g_view=VIEW_BOOK_SELECT; render_current();
+                    }
                 }
             }
             break;
@@ -989,13 +1077,12 @@ static void handle_key(int key) {
             break;
         case VIEW_INSTR_REGISTER:
             if (key==24&&g_instr_sel>0) { g_instr_sel--; ensure_visible(g_instr_sel); render_current(); }
-            else if (key==25&&g_instr_sel<REGISTER_COUNT-1) { g_instr_sel++; ensure_visible(g_instr_sel); render_current(); }
-            else if (key==IV_KEY_HOME) { g_view=VIEW_SETTINGS; render_current(); }
+            else if (key==25&&g_instr_sel<g_filtered_reg_count-1) { g_instr_sel++; ensure_visible(g_instr_sel); render_current(); }
+            else if (key==IV_KEY_HOME&&!g_setup_sync_pending) { g_view=VIEW_SETTINGS; render_current(); }
             break;
         case VIEW_INSTR_STIMME: {
-            const Register *reg=&g_register[g_instr_sel];
             if (key==24&&g_sel_stimme>0) { g_sel_stimme--; render_current(); }
-            else if (key==25&&g_sel_stimme<reg->stimmen_count-1) { g_sel_stimme++; render_current(); }
+            else if (key==25&&g_sel_stimme<g_filtered_stimme_count-1) { g_sel_stimme++; render_current(); }
             else if (key==IV_KEY_HOME) { g_view=VIEW_INSTR_REGISTER; render_current(); }
             break;
         }
@@ -1018,6 +1105,7 @@ static int app_handler(int event, int param1, int param2) {
             g_font_hd=OpenFont("Sans",52,1); g_font_md=OpenFont("Sans",42,1);
             g_font_sm=OpenFont("Sans",36,0); g_font_xs=OpenFont("Sans",28,0);
             load_config();
+            build_filtered_regs();
             reload_books();
             render_current(); break;
 
