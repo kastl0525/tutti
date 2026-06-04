@@ -338,9 +338,21 @@ button:focus-visible,a:focus-visible{
 .autosave-dot{width:6px;height:6px;background:var(--success);border-radius:50%;}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/notyf@3/notyf.min.css">
+<style>
+#toast-container{position:fixed;top:16px;right:16px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none;}
+.toast{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:14px;font-size:14px;font-weight:500;
+  box-shadow:0 4px 20px rgba(0,0,0,0.12);pointer-events:auto;cursor:pointer;max-width:320px;
+  animation:toast-in .22s cubic-bezier(.34,1.56,.64,1) both;}
+.toast.out{animation:toast-out .18s ease-in both;}
+.toast.ok{background:#fff7ed;border:1.5px solid #fed7aa;color:#9a3412;}
+.toast.err{background:#fef2f2;border:1.5px solid #fecaca;color:#991b1b;}
+[data-dark] .toast.ok{background:#3a1f0a;border-color:#7c3415;color:#fdba74;}
+[data-dark] .toast.err{background:#3a0a0a;border-color:#7f1d1d;color:#fca5a5;}
+.toast-icon{font-size:16px;flex-shrink:0;}
+@keyframes toast-in{from{opacity:0;transform:translateX(20px) scale(.95)}to{opacity:1;transform:none}}
+@keyframes toast-out{from{opacity:1;transform:none}to{opacity:0;transform:translateX(20px) scale(.95)}}
+</style>
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/notyf@3/notyf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/hotkeys-js@3.13.7/dist/hotkeys.min.js"></script>
 </head>
 <body>
@@ -705,8 +717,24 @@ function toggleDark(){
   if(lbl)lbl.textContent=on?'Hell-Modus':'Dark Mode';
 }
 
-const notyf = new Notyf({duration:4000, position:{x:'right',y:'top'}, ripple:false,
-  types:[{type:'ok',background:'var(--success)',icon:false},{type:'err',background:'var(--danger)',icon:false}]});
+const _toastC=(()=>{const d=document.createElement('div');d.id='toast-container';document.body.appendChild(d);return d;})();
+const notyf={
+  success(msg){_toast(msg,'ok');},
+  error(msg){_toast(msg,'err');}
+};
+function _toast(msg,type){
+  const t=document.createElement('div');
+  t.className='toast '+type;
+  t.innerHTML=`<span class="toast-icon">${type==='ok'?'✓':'✕'}</span><span>${msg}</span>`;
+  _toastC.appendChild(t);
+  t.onclick=()=>_dismissToast(t);
+  setTimeout(()=>_dismissToast(t),4000);
+}
+function _dismissToast(t){
+  if(!t.parentNode)return;
+  t.classList.add('out');
+  t.addEventListener('animationend',()=>t.remove(),{once:true});
+}
 
 function showStatus(id,msg,type){
   /* SR: live region für Screenreader */
