@@ -370,6 +370,47 @@ button:focus-visible,a:focus-visible{
 .upload-method-btn.active{border-color:var(--accent);background:var(--bg2);box-shadow:0 0 0 3px rgba(26,26,26,0.08);}
 [data-dark] .upload-method-btn.active{box-shadow:0 0 0 3px rgba(240,240,240,0.1);}
 .autosave-dot{width:6px;height:6px;background:var(--success);border-radius:50%;}
+
+/* ── Geräte-Karten ── */
+.devices-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media(max-width:900px){.devices-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:580px){.devices-grid{grid-template-columns:1fr}}
+.device-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;display:flex;flex-direction:column;gap:14px}
+.dev-top{display:flex;align-items:center;gap:13px}
+.ereader{width:46px;height:62px;border-radius:6px;background:var(--bg3);border:1.5px solid var(--border2);flex:none;position:relative}
+.ereader::after{content:"";position:absolute;inset:5px 5px 11px;border-radius:2px;background:linear-gradient(160deg,#eee7da,#ddd4c2)}
+.ereader i{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:12px;height:3px;border-radius:2px;background:var(--border2)}
+[data-dark] .ereader::after{background:linear-gradient(160deg,#3a342b,#2c271f)}
+.dev-name{font-family:var(--font-display);font-weight:600;font-size:15px;color:var(--text)}
+.dev-sn{font-size:11px;color:var(--text3);font-family:var(--font-mono);margin-top:2px}
+.dev-status{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px}
+.dev-status.online{color:var(--success);background:var(--success-bg)}
+.dev-status.offline{color:var(--text3);background:var(--bg3)}
+.dev-status .sd{width:7px;height:7px;border-radius:50%;background:currentColor}
+.dev-instr{border-top:1px solid var(--border);padding-top:14px}
+.dev-instr .lbl{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:10px}
+.ichips{display:flex;flex-wrap:wrap;gap:7px;position:relative}
+.ichip{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;padding:6px 7px 6px 11px;border-radius:999px;border:1px solid var(--border2);background:var(--bg3)}
+.ichip .d{width:9px;height:9px;border-radius:50%;flex:none}
+.ichip .x{width:17px;height:17px;border-radius:50%;border:none;background:transparent;color:var(--text3);cursor:pointer;font-size:14px;line-height:1;display:grid;place-items:center;padding:0}
+.ichip .x:hover{background:var(--accent-lt);color:var(--accent)}
+.add-instr-btn{display:inline-flex;align-items:center;gap:5px;font-family:inherit;font-size:12.5px;font-weight:600;color:var(--accent);padding:6px 12px;border-radius:999px;border:1px dashed var(--accent);background:transparent;cursor:pointer}
+.add-instr-btn:hover{background:var(--accent-lt)}
+.dev-empty-note{font-size:12.5px;color:var(--text3);margin:0 0 10px;line-height:1.5}
+.instr-pop{position:absolute;top:calc(100% + 6px);left:0;z-index:30;min-width:195px;background:var(--bg2);border:1px solid var(--border2);border-radius:11px;box-shadow:0 16px 40px -14px rgba(0,0,0,.4);padding:6px}
+.instr-pop button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;font-family:inherit;font-size:13px;color:var(--text);padding:8px 10px;border:none;background:none;border-radius:7px;cursor:pointer}
+.instr-pop button:hover{background:var(--bg3)}
+.instr-pop button .d{width:10px;height:10px;border-radius:50%;flex:none}
+.instr-pop .none{font-size:12.5px;color:var(--text3);padding:9px 10px}
+.dev-rows{display:flex;flex-direction:column;gap:1px;border-top:1px solid var(--border);padding-top:13px}
+.dev-r{display:flex;align-items:center;justify-content:space-between;padding:5px 0;font-size:13px}
+.dev-r .k{color:var(--text3)}
+.dev-r .v{font-weight:600}
+.dev-r .v.sync-ok{color:var(--success)}
+.dev-r .v.sync-wait{color:#c98a3a}
+[data-dark] .dev-r .v.sync-wait{color:#e0a558}
+.dev-name-input{font-family:var(--font-display);font-size:14px;background:transparent;border:none;border-bottom:1px solid transparent;padding:1px 2px;color:var(--text);width:100%}
+.dev-name-input:hover,.dev-name-input:focus{border-bottom-color:var(--border2);outline:none;background:var(--bg3)}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
 <style>
@@ -669,12 +710,7 @@ button:focus-visible,a:focus-visible{
   <!-- GERÄTE -->
   <div class="page" id="page-geraete">
   <div class="main-content">
-    <div class="card">
-      <table class="tbl">
-        <thead><tr><th>Seriennummer</th><th>Name</th><th>Instrumente</th><th>Letzter Sync</th><th></th></tr></thead>
-        <tbody id="geraete-table"><tr><td colspan="5" style="color:var(--text3)">Lade...</td></tr></tbody>
-      </table>
-    </div>
+    <div class="devices-grid" id="devices-grid"><p style="color:var(--text3);grid-column:1/-1">Lade…</p></div>
   </div><!-- /.main-content -->
   </div><!-- /#page-geraete -->
 
@@ -1419,28 +1455,120 @@ async function handleFiles(files){
 }
 
 /* ── Geräte ── */
+const ALL_INSTRUMENTS=[
+  {id:'Floete_1',name:'Flöte 1',c:'var(--i-floete)'},
+  {id:'Floete_2',name:'Flöte 2',c:'var(--i-floete)'},
+  {id:'Floete_Pikolo',name:'Pikolo',c:'var(--i-floete)'},
+  {id:'Klarinette_Es',name:'Klar. Es',c:'var(--i-klar)'},
+  {id:'Klarinette_1',name:'Klar. 1',c:'var(--i-klar)'},
+  {id:'Klarinette_2',name:'Klar. 2',c:'var(--i-klar)'},
+  {id:'Klarinette_3',name:'Klar. 3',c:'var(--i-klar)'},
+  {id:'Fagott_1',name:'Fagott',c:'var(--i-klar)'},
+  {id:'Fluegelhorn_1',name:'Flügelh. 1',c:'var(--i-trp)'},
+  {id:'Fluegelhorn_2',name:'Flügelh. 2',c:'var(--i-trp)'},
+  {id:'Fluegelhorn_3',name:'Flügelh. 3',c:'var(--i-trp)'},
+  {id:'Trompete_1',name:'Trp. 1',c:'var(--i-trp)'},
+  {id:'Trompete_2',name:'Trp. 2',c:'var(--i-trp)'},
+  {id:'Trompete_3',name:'Trp. 3',c:'var(--i-trp)'},
+  {id:'Horn_1',name:'Horn 1',c:'var(--i-horn)'},
+  {id:'Horn_2',name:'Horn 2',c:'var(--i-horn)'},
+  {id:'Horn_3',name:'Horn 3',c:'var(--i-horn)'},
+  {id:'Horn_4',name:'Horn 4',c:'var(--i-horn)'},
+  {id:'Tenorhorn_1',name:'Tenor 1',c:'var(--i-horn)'},
+  {id:'Tenorhorn_2',name:'Tenor 2',c:'var(--i-horn)'},
+  {id:'Tenorhorn_3',name:'Tenor 3',c:'var(--i-horn)'},
+  {id:'Tenorhorn_Bariton',name:'Bariton',c:'var(--i-horn)'},
+  {id:'Posaune_1',name:'Pos. 1',c:'var(--i-pos)'},
+  {id:'Posaune_2',name:'Pos. 2',c:'var(--i-pos)'},
+  {id:'Posaune_3',name:'Pos. 3',c:'var(--i-pos)'},
+  {id:'Bass_1',name:'Bass 1',c:'var(--i-bass)'},
+  {id:'Bass_2',name:'Bass 2',c:'var(--i-bass)'},
+  {id:'Schlagwerk_Grosse_Trommel',name:'Gr. Trommel',c:'var(--i-perc)'},
+  {id:'Schlagwerk_Kleine_Trommel',name:'Kl. Trommel',c:'var(--i-perc)'},
+  {id:'Schlagwerk_Becken',name:'Becken',c:'var(--i-perc)'},
+];
+const INSTR_MAP=Object.fromEntries(ALL_INSTRUMENTS.map(i=>[i.id,i]));
+let _openInstrPop=null;
+
+function _instrColor(id){
+  return INSTR_MAP[id]?INSTR_MAP[id].c:'var(--text3)';
+}
+function _instrName(id){
+  return INSTR_MAP[id]?INSTR_MAP[id].name:id.replace(/_/g,' ');
+}
+
 async function loadGeraetePage(){
   const data=await(await fetch('/api/geraete')).json();
-  let html='';
-  data.geraete.forEach(g=>{
-    const recent=g.letzter_sync&&(Date.now()-new Date(g.letzter_sync))<86400000;
-    const sn=g.seriennummer||'';const snId=sn.replace(/[^a-z0-9]/gi,'_');
-    html+=`<tr>
-      <td style="font-size:11px;color:var(--text3);font-family:monospace">${sn}</td>
-      <td><input type="text" value="${g.name||''}" placeholder="Name..." id="gn_${snId}" style="width:150px;font-size:12px;padding:4px 8px"></td>
-      <td style="font-size:12px">${(g.instrumente||'').replace(/_/g,' ')}</td>
-      <td><span class="badge ${recent?'badge-success':'badge-warn'}">${g.letzter_sync?new Date(g.letzter_sync).toLocaleString('de'):'nie'}</span></td>
-      <td class="actions"><button class="btn btn-sm" onclick="renameGeraet('${sn}','${snId}')">Speichern</button></td>
-    </tr>`;
-  });
-  document.getElementById('geraete-table').innerHTML=html||'<tr><td colspan="5" style="color:var(--text3)">Keine Geräte.</td></tr>';
+  const grid=document.getElementById('devices-grid');
+  if(!data.geraete.length){grid.innerHTML='<p style="color:var(--text3);grid-column:1/-1">Noch keine Geräte. Starte die Synchronisation auf einem PocketBook.</p>';return;}
+  grid.innerHTML=data.geraete.map(g=>_renderDeviceCard(g)).join('');
+}
+
+function _renderDeviceCard(g){
+  const sn=g.seriennummer||'';
+  const snId=sn.replace(/[^a-z0-9]/gi,'_');
+  const recent=g.letzter_sync&&(Date.now()-new Date(g.letzter_sync+'Z'))<300000;
+  const lastSync=g.letzter_sync?new Date(g.letzter_sync+'Z').toLocaleString('de'):'nie';
+  const instrs=g.instrumente||[];
+  const isFresh=instrs.length===0;
+  const chips=instrs.map(id=>`<span class="ichip"><span class="d" style="background:${_instrColor(id)}"></span>${_instrName(id)}<button class="x" onclick="removeInstr('${sn}','${id}')" aria-label="${_instrName(id)} entfernen">×</button></span>`).join('');
+  const emptyNote=isFresh?`<p class="dev-empty-note">Gerät aufgenommen. Weise Instrumente zu — beim nächsten Sync lädt es die passenden Stimmen.</p>`:'';
+  const statusCls=recent?'online':'offline';
+  const statusLabel=recent?'Online':'Offline';
+  return `<div class="device-card" data-sn="${sn}">
+    <div class="dev-top">
+      <div class="ereader"><i></i></div>
+      <div style="flex:1;min-width:0">
+        <input class="dev-name-input" type="text" value="${(g.name||'').replace(/"/g,'&quot;')}" placeholder="Name vergeben…" id="gn_${snId}" onblur="renameGeraet('${sn}','${snId}')" onkeydown="if(event.key==='Enter')this.blur()">
+        <div class="dev-sn">${sn}</div>
+      </div>
+      <span class="dev-status ${statusCls}"><span class="sd"></span>${statusLabel}</span>
+    </div>
+    <div class="dev-instr">
+      <div class="lbl">Instrumente</div>
+      ${emptyNote}
+      <div class="ichips" id="chips_${snId}">${chips}<button class="add-instr-btn" onclick="openInstrPop(this,'${sn}','${snId}')">+ Instrument</button></div>
+    </div>
+    <div class="dev-rows">
+      <div class="dev-r"><span class="k">Letzter Sync</span><span class="v">${lastSync}</span></div>
+    </div>
+  </div>`;
+}
+
+function openInstrPop(btn,sn,snId){
+  if(_openInstrPop){_openInstrPop.remove();_openInstrPop=null;}
+  const card=document.querySelector(`[data-sn="${sn}"]`);
+  const assigned=(card?Array.from(card.querySelectorAll('.ichip')):[] ).map(c=>c.querySelector('.x').getAttribute('onclick').match(/'([^']+)'\)$/)?.[1]||'').filter(Boolean);
+  const avail=ALL_INSTRUMENTS.filter(i=>!assigned.includes(i.id));
+  const pop=document.createElement('div');
+  pop.className='instr-pop';
+  pop.innerHTML=avail.length?avail.map(i=>`<button onclick="addInstr('${sn}','${i.id}','${snId}')"><span class="d" style="background:${i.c}"></span>${i.name}</button>`).join(''):`<div class="none">Alle Instrumente zugewiesen</div>`;
+  btn.parentElement.appendChild(pop);
+  _openInstrPop=pop;
+}
+
+async function addInstr(sn,instrId,snId){
+  if(_openInstrPop){_openInstrPop.remove();_openInstrPop=null;}
+  await fetch('/api/geraete/instrumente',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({seriennummer:sn,instrument:instrId})});
+  _toast(_instrName(instrId)+' zugewiesen');
+  loadGeraetePage();
+}
+
+async function removeInstr(sn,instrId){
+  await fetch('/api/geraete/instrumente',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({seriennummer:sn,instrument:instrId})});
+  _toast(_instrName(instrId)+' entfernt');
+  loadGeraetePage();
 }
 
 async function renameGeraet(sn,snId){
   const name=document.getElementById('gn_'+snId).value;
   await fetch('/api/geraete/rename',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({seriennummer:sn,name})});
-  loadGeraetePage();
 }
+
+document.addEventListener('click',e=>{
+  if(_openInstrPop&&!e.target.closest('.instr-pop')&&!e.target.closest('.add-instr-btn'))
+    {_openInstrPop.remove();_openInstrPop=null;}
+});
 
 /* ── KI-Upload ── */
 let kiSession=null, kiBuch='', kiMarsch='', kiPages=[];

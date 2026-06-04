@@ -408,13 +408,15 @@ def api_file(instrument, buch, marsch, datei):
 def api_sync_log():
     data       = request.json
     serial     = data.get("geraet", "unbekannt")
-    instrument = data.get("instrument", "unbekannt")
+    instrument = data.get("instrument", "")
     if not serial or serial == "undefined":
-        serial = f"PB_{instrument}"
+        serial = f"PB_{instrument}" if instrument else "PB_unbekannt"
     conn = get_db()
+    # Register device (upsert); instrument may be empty for initial registration
     conn.execute("""
-        INSERT OR REPLACE INTO geraete (seriennummer, instrument, letzter_sync)
+        INSERT INTO geraete (seriennummer, instrument, letzter_sync)
         VALUES (?, ?, datetime('now'))
+        ON CONFLICT(seriennummer, instrument) DO UPDATE SET letzter_sync=datetime('now')
     """, (serial, instrument))
     conn.commit()
     conn.close()
@@ -424,13 +426,66 @@ def api_sync_log():
 def api_geraete():
     conn = get_db()
     rows = conn.execute("""
-        SELECT seriennummer, MAX(name) as name,
-               GROUP_CONCAT(instrument, ', ') as instrumente,
-               MAX(letzter_sync) as letzter_sync
-        FROM geraete GROUP BY seriennummer ORDER BY seriennummer
+        SELECT g.seriennummer, MAX(g.name) as name, MAX(g.letzter_sync) as letzter_sync
+        FROM geraete g GROUP BY g.seriennummer ORDER BY g.seriennummer
     """).fetchall()
+    result = []
+    for r in rows:
+        serial = r["seriennummer"]
+        instrs = conn.execute(
+            "SELECT instrument FROM geraete_instrumente WHERE seriennummer=? ORDER BY instrument",
+            (serial,)
+        ).fetchall()
+        result.append({
+            "seriennummer": serial,
+            "name": r["name"],
+            "letzter_sync": r["letzter_sync"],
+            "instrumente": [i["instrument"] for i in instrs],
+        })
     conn.close()
-    return jsonify({"geraete": [dict(r) for r in rows]})
+    return jsonify({"geraete": result})
+
+@app.route("/api/geraete/<serial>/instrumente")
+def api_geraete_instrumente(serial):
+    conn = get_db()
+    rows = conn.execute(
+        "SELECT instrument FROM geraete_instrumente WHERE seriennummer=? ORDER BY instrument",
+        (serial,)
+    ).fetchall()
+    conn.close()
+    return jsonify({"instrumente": [r["instrument"] for r in rows]})
+
+@app.route("/api/geraete/instrumente", methods=["POST"])
+def api_geraete_instrumente_add():
+    data   = request.json
+    serial = data.get("seriennummer", "")
+    instr  = data.get("instrument", "")
+    if not serial or not instr:
+        return jsonify({"status": "error", "message": "seriennummer und instrument erforderlich"}), 400
+    conn = get_db()
+    conn.execute(
+        "INSERT OR IGNORE INTO geraete_instrumente (seriennummer, instrument) VALUES (?,?)",
+        (serial, instr)
+    )
+    conn.commit()
+    conn.close()
+    return jsonify({"status": "ok"})
+
+@app.route("/api/geraete/instrumente", methods=["DELETE"])
+def api_geraete_instrumente_remove():
+    data   = request.json
+    serial = data.get("seriennummer", "")
+    instr  = data.get("instrument", "")
+    if not serial or not instr:
+        return jsonify({"status": "error", "message": "seriennummer und instrument erforderlich"}), 400
+    conn = get_db()
+    conn.execute(
+        "DELETE FROM geraete_instrumente WHERE seriennummer=? AND instrument=?",
+        (serial, instr)
+    )
+    conn.commit()
+    conn.close()
+    return jsonify({"status": "ok"})
 
 @app.route("/api/geraete/rename", methods=["POST"])
 def api_geraete_rename():
