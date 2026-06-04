@@ -4,80 +4,119 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Tutti — Notenserver</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@400;500;600;700&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --bg:#faf7f3;--bg2:#fff5eb;--bg3:#f5ede1;
-  --text:#1c1007;--text2:#78523a;--text3:#b5866a;
-  --border:#f0e6d6;--border2:#e5d0b8;
-  --accent:#c2410c;--accent-text:#fff;
-  --accent-lt:#fff7ed;
-  --orange:#f97316;
-  --success:#16a34a;--success-bg:#dcfce7;
-  --warn:#854F0B;--warn-bg:#FAEEDA;
-  --danger:#A32D2D;--danger-bg:#FCEBEB;
-  --info:#185FA5;--info-bg:#E6F1FB;
-  --radius:8px;--radius-lg:12px;
+  /* Notenpapier — Bordeaux */
+  --bg:#ece9e2;--bg2:#f1ede4;--bg3:#ece9e2;
+  --text:#26211c;--text2:#827a6e;--text3:#9a8f80;
+  --border:#ddd8cd;--border2:#cfc8b9;
+  --accent:#8a3a3a;--accent-text:#fbf4e8;
+  --accent-ink:#6f2a2a;--accent-lt:#f0e2da;
+  --orange:#b07a3e;
+  --success:#4a9a6a;--success-bg:#d1f0de;
+  --warn:#7a5a1a;--warn-bg:#f5e9cc;
+  --danger:#8a3a3a;--danger-bg:#f5e0e0;
+  --info:#2a5a8a;--info-bg:#dceaf5;
+  --radius:9px;--radius-lg:13px;
+  /* Instrument-Identitätsfarben */
+  --i-floete:#4a7a8c;--i-klar:#6a73a8;--i-trp:#b07a3e;
+  --i-horn:#5f8a7a;--i-pos:#9a5a6a;--i-bass:#5a6470;--i-perc:#7a6a8c;
+  /* Typografie */
+  --font-display:"Spectral",Georgia,serif;
+  --font-ui:"Public Sans",system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",monospace;
 }
 [data-dark]{
-  --bg:#1a1209;--bg2:#231810;--bg3:#2a1e12;
-  --text:#f5ede1;--text2:#c9a882;--text3:#a07850;
-  --border:rgba(255,200,150,0.1);--border2:rgba(255,200,150,0.2);
-  --accent:#fb923c;--accent-text:#1a1209;
-  --accent-lt:rgba(251,146,60,0.15);
+  --bg:#241f19;--bg2:#2b251e;--bg3:#1b1814;
+  --text:#ece5da;--text2:#9a8f80;--text3:#7a6e62;
+  --border:rgba(255,255,255,.085);--border2:rgba(255,255,255,.16);
+  --accent:#d18a8a;--accent-text:#241510;
+  --accent-ink:#e3a9a9;--accent-lt:rgba(209,138,138,.15);
+  --orange:#c89a5e;
+  --success:#6cc28e;
 }
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg3);color:var(--text);font-size:14px;line-height:1.5}
+body{font-family:var(--font-ui);background:var(--bg3);color:var(--text);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
 /* ── Topbar ── */
-.topbar-nav{height:52px;background:var(--bg);border-bottom:1.5px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:0;position:sticky;top:0;z-index:10}
-.tb-logo{display:flex;align-items:center;gap:8px;margin-right:28px;text-decoration:none}
-.tb-logo-icon{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--orange),var(--accent));display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.tb-logo-icon svg{width:15px;height:15px;fill:#fff}
-.tb-logo-text{font-size:16px;font-weight:800;color:var(--accent);letter-spacing:-.4px}
-.tb-tab{padding:0 14px;height:52px;display:flex;align-items:center;font-size:13px;color:var(--text3);border-bottom:2.5px solid transparent;font-weight:500;cursor:pointer;white-space:nowrap;background:none;border-left:none;border-right:none;border-top:none;transition:color .15s}
-.tb-tab:hover{color:var(--text2)}
-.tb-tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
+.topbar-nav{height:54px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 22px;gap:4px;position:sticky;top:0;z-index:10}
+.tb-logo{display:flex;align-items:center;gap:10px;margin-right:22px;text-decoration:none}
+.tb-mark{width:32px;height:32px;border-radius:9px;background:var(--accent);color:var(--accent-text);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:700;font-size:18px;flex-shrink:0}
+.tb-name{font-family:var(--font-display);font-size:20px;font-weight:600;color:var(--text);letter-spacing:-.01em}
+.tb-tab{padding:7px 13px;height:auto;display:flex;align-items:center;font-size:13.5px;color:var(--text2);border:none;border-radius:8px;font-weight:500;cursor:pointer;white-space:nowrap;background:none;transition:background .15s,color .15s}
+.tb-tab:hover{color:var(--text);background:var(--bg3)}
+.tb-tab.active{color:var(--accent-ink);background:var(--accent-lt);font-weight:600}
+[data-dark] .tb-tab.active{color:var(--accent-ink)}
 .tb-space{flex:1}
-.tb-action{padding:7px 14px;background:var(--accent);color:var(--accent-text);border:none;border-radius:var(--radius);font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px}
-.tb-action:hover{opacity:.9}
-.tb-ghost{padding:7px 14px;background:var(--accent-lt);color:var(--accent);border:1.5px solid #fed7aa;border-radius:var(--radius);font-size:12px;font-weight:600;cursor:pointer}
-.main-content{padding:24px;max-width:1400px;margin:0 auto}
+.tb-action{padding:8px 15px;background:var(--accent);color:var(--accent-text);border:none;border-radius:var(--radius);font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px;font-family:var(--font-ui)}
+.tb-action:hover{filter:brightness(1.06)}
+.tb-ghost{padding:7px 13px;background:var(--bg2);color:var(--text2);border:1px solid var(--border2);border-radius:999px;font-size:12.5px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-family:var(--font-ui)}
+.tb-online-pill{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:500;color:var(--text2);padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:var(--bg3);margin-right:4px}
+.tb-live{width:7px;height:7px;border-radius:50%;background:var(--success)}
+.tb-darkswitch{width:28px;height:17px;border-radius:999px;background:var(--border2);position:relative;display:inline-block;transition:background .2s;flex-shrink:0}
+.tb-darkswitch::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:var(--bg2);box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .2s}
+[data-dark] .tb-darkswitch{background:var(--accent)}
+[data-dark] .tb-darkswitch::after{transform:translateX(11px)}
+.main-content{padding:24px 26px;max-width:1180px;margin:0 auto}
 
-/* ── Kacheln ── */
+/* ── Stats ── */
 .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:28px}
-.stat-card{background:var(--bg);border:1.5px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px}
-.stat-val{font-size:26px;font-weight:800;color:var(--text);line-height:1}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px}
+.stat-val{font-size:26px;font-weight:700;color:var(--text);line-height:1;font-family:var(--font-mono)}
 .stat-lbl{font-size:11px;color:var(--text3);margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
-.buch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
-.buch-kachel{background:var(--bg);border:1.5px solid var(--border);border-radius:14px;overflow:hidden;cursor:pointer;transition:box-shadow .15s,transform .15s}
-.buch-kachel:hover{box-shadow:0 6px 20px rgba(194,65,12,.12);transform:translateY(-2px)}
-.buch-cover{height:90px;position:relative}
-.buch-badge-sm{position:absolute;bottom:8px;left:8px;background:rgba(0,0,0,.35);backdrop-filter:blur(4px);color:#fff;font-size:9px;font-weight:600;padding:2px 7px;border-radius:20px}
-.buch-body{padding:10px 12px 12px}
-.buch-kachel-name{font-size:13px;font-weight:700;color:var(--text);margin-bottom:2px}
-.buch-kachel-sub{font-size:11px;color:var(--text3);margin-bottom:8px}
-.prog-wrap{height:4px;background:var(--border);border-radius:2px;overflow:hidden}
-.prog-fill{height:100%;background:linear-gradient(90deg,var(--orange),var(--accent));border-radius:2px}
+
+/* ── Buchkacheln (Buchcover-Stil) ── */
+.buch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.buch-kachel{cursor:pointer}
+.buch-kachel.selected .buch-cover-wrap{outline:2px solid var(--accent);outline-offset:2px}
+.buch-kachel.selected .buch-kachel-name{color:var(--accent-ink)}
+.buch-cover-wrap{aspect-ratio:3/4;border-radius:var(--radius);position:relative;overflow:hidden;background:var(--cv,#6b5a44);
+  display:flex;flex-direction:column;justify-content:flex-end;padding:13px 13px 13px 19px;
+  box-shadow:-3px 5px 14px -8px rgba(40,28,16,.55);transition:transform .15s,box-shadow .15s}
+.buch-kachel:hover .buch-cover-wrap{transform:translateY(-3px);box-shadow:-5px 10px 20px -10px rgba(40,28,16,.6)}
+.buch-cover-wrap::before{content:"";position:absolute;left:0;top:0;bottom:0;width:12px;background:var(--spine,#50412e);border-right:1px solid rgba(0,0,0,.22);z-index:1}
+.buch-tag{position:absolute;top:10px;right:10px;z-index:2;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 7px;border-radius:5px;background:rgba(255,255,255,.2);color:#fff;font-family:var(--font-mono)}
+.buch-cover-label{font-family:var(--font-display);font-size:14px;font-weight:600;line-height:1.2;color:#fbf4e8;position:relative;z-index:2;text-shadow:0 1px 5px rgba(0,0,0,.3)}
+.buch-kachel-name{font-size:13.5px;font-weight:600;margin-top:10px;color:var(--text)}
+.buch-kachel-sub{font-size:11.5px;color:var(--text2);margin-top:2px;font-family:var(--font-mono)}
+.prog-wrap{height:3px;background:var(--border);border-radius:2px;overflow:hidden;margin-top:8px}
+.prog-fill{height:100%;background:var(--accent);border-radius:2px}
 .prog-lbl{font-size:9px;color:var(--text3);margin-top:4px}
-.buch-add{background:var(--bg);border:2px dashed var(--border2);border-radius:14px;min-height:152px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;color:var(--border2);transition:border-color .15s,color .15s}
+.buch-add{background:var(--bg2);border:1.5px dashed var(--border2);border-radius:var(--radius-lg);min-height:152px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;color:var(--border2);transition:border-color .15s,color .15s}
 .buch-add:hover{border-color:var(--accent);color:var(--accent)}
 
-/* ── Märsche-Liste ── */
-.march-row-new{background:var(--bg);border:1.5px solid var(--border);border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:border-color .15s,box-shadow .15s;margin-bottom:4px}
-.march-row-new:hover{border-color:var(--accent);box-shadow:0 2px 8px rgba(194,65,12,.08)}
-.march-row-new.incomplete{border-color:#fed7aa;background:#fffbf5}
-.march-num-badge{width:26px;height:26px;border-radius:8px;background:var(--accent-lt);border:1.5px solid #fed7aa;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--accent);flex-shrink:0}
-.march-name-cell{flex:1;font-size:13px;font-weight:600;color:var(--text)}
-.instr-dots{display:flex;gap:3px;align-items:center}
-.idot{width:7px;height:7px;border-radius:50%}
-.idot-ok{background:#16a34a}
-.idot-miss{background:#fca5a5}
-.idot-empty{background:var(--border2)}
-.march-pct{font-size:11px;color:var(--text3);min-width:32px;text-align:right}
-.march-pct.full{color:#16a34a;font-weight:700}
-.march-pct.low{color:var(--accent);font-weight:700}
+/* ── Märsche-Panel ── */
+.march-panel{border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;background:var(--bg2)}
+.march-panel-head{display:flex;align-items:center;gap:10px;padding:13px 18px;border-bottom:1px solid var(--border);background:var(--bg3)}
+.march-panel-title{font-family:var(--font-display);font-weight:600;font-size:16px;color:var(--text)}
+.march-panel-sub{font-size:12px;color:var(--text2);font-family:var(--font-mono);margin-left:4px}
+.march-search{margin-left:auto;display:inline-flex;align-items:center;gap:7px;background:var(--bg2);border:1px solid var(--border2);border-radius:999px;padding:7px 13px;min-width:210px}
+.march-search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-lt)}
+.march-search-icon{color:var(--text3);font-size:13px}
+.march-search input{border:none;background:none;outline:none;font-family:var(--font-ui);font-size:13px;color:var(--text);width:100%}
+.march-search input::placeholder{color:var(--text3)}
+/* ── Märsche-Zeilen ── */
+.march-row-new{background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 18px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:background .12s}
+.march-row-new:last-child{border-bottom:none}
+.march-row-new:hover{background:var(--bg3)}
+.march-row-new.incomplete{background:#fdf5ee;border-bottom-color:var(--border)}
+[data-dark] .march-row-new.incomplete{background:rgba(138,58,58,.06)}
+.march-num-badge{font-family:var(--font-mono);font-size:12px;color:var(--text2);width:22px;flex-shrink:0}
+.march-name-cell{flex:1;font-size:14px;font-weight:500;color:var(--text)}
+.march-comp{font-size:12.5px;color:var(--text2)}
+.instr-dots{display:flex;gap:5px;align-items:center}
+.idot{width:10px;height:10px;border-radius:50%}
+.idot-ok{background:var(--i-floete)}
+.idot-miss{background:var(--border2)}
+.idot-empty{background:var(--border)}
+.march-pct{font-size:11.5px;color:var(--text3);min-width:34px;text-align:right;font-family:var(--font-mono)}
+.march-pct.full{color:var(--success);font-weight:600}
+.march-pct.low{color:var(--accent);font-weight:600}
 .march-hover-acts{display:flex;gap:4px;opacity:0;transition:opacity .15s}
 .march-row-new:hover .march-hover-acts{opacity:1}
-.missing-banner{background:var(--accent-lt);border:1.5px solid #fed7aa;border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:10px;font-size:12px;margin-bottom:16px}
+.missing-banner{background:var(--accent-lt);border:1px solid var(--border2);border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:10px;font-size:12px;margin-bottom:16px}
 
 /* ── Aktivitätsliste ── */
 .activity-list{display:flex;flex-direction:column;gap:1px}
@@ -96,17 +135,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px}
 .topbar h1{font-size:18px;font-weight:600}
 .topbar-actions{display:flex;gap:8px;flex-wrap:wrap}
-.btn{padding:7px 14px;border-radius:var(--radius);border:0.5px solid var(--border2);background:var(--bg);color:var(--text);font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background 0.1s;white-space:nowrap}
-.btn:hover{background:var(--bg2)}
+.btn{padding:7px 14px;border-radius:var(--radius);border:1px solid var(--border2);background:var(--bg2);color:var(--text);font-size:13px;font-family:var(--font-ui);cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .12s;white-space:nowrap}
+.btn:hover{background:var(--bg3)}
 .btn-primary{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
-.btn-danger{background:var(--danger-bg);color:var(--danger);border-color:rgba(163,45,45,0.3)}
-.btn-sm{padding:4px 10px;font-size:12px}
-.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
-.metric{background:var(--bg2);border-radius:var(--radius);padding:14px 16px}
-.metric-label{font-size:11px;color:var(--text3);margin-bottom:4px;text-transform:uppercase;letter-spacing:0.5px}
-.metric-value{font-size:24px;font-weight:600}
-.metric-sub{font-size:11px;color:var(--text3);margin-top:2px}
-.card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:16px;margin-bottom:16px}
+.btn-danger{background:var(--danger-bg);color:var(--danger);border-color:rgba(138,58,58,0.25)}
+.btn-sm{padding:5px 11px;font-size:12px}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;margin-bottom:16px}
 .card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 .card-title{font-size:14px;font-weight:600}
 .tbl{width:100%;border-collapse:collapse;font-size:13px}
@@ -188,11 +222,11 @@ button:focus-visible,a:focus-visible{
 
 /* ── Informationsgestaltung: Visuelle Hierarchie ── */
 .section-title{
-  font-size:11px;
+  font-size:22px;
   font-weight:600;
-  color:var(--text3);
-  text-transform:uppercase;
-  letter-spacing:0.8px;
+  font-family:var(--font-display);
+  color:var(--text);
+  letter-spacing:-.01em;
   margin-bottom:8px;
   display:block;
 }
@@ -339,18 +373,17 @@ button:focus-visible,a:focus-visible{
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
 <style>
-#toast-container{position:fixed;top:16px;right:16px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none;}
-.toast{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:14px;font-size:14px;font-weight:500;
-  box-shadow:0 4px 20px rgba(0,0,0,0.12);pointer-events:auto;cursor:pointer;max-width:320px;
+#toast-container{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;}
+.toast{display:inline-flex;align-items:center;gap:9px;padding:11px 18px;border-radius:999px;font-size:13.5px;font-weight:600;font-family:var(--font-ui);
+  background:var(--text);color:var(--bg3);
+  box-shadow:0 10px 30px -10px rgba(0,0,0,.45);pointer-events:auto;cursor:pointer;
   animation:toast-in .22s cubic-bezier(.34,1.56,.64,1) both;}
 .toast.out{animation:toast-out .18s ease-in both;}
-.toast.ok{background:#fff7ed;border:1.5px solid #fed7aa;color:#9a3412;}
-.toast.err{background:#fef2f2;border:1.5px solid #fecaca;color:#991b1b;}
-[data-dark] .toast.ok{background:#3a1f0a;border-color:#7c3415;color:#fdba74;}
-[data-dark] .toast.err{background:#3a0a0a;border-color:#7f1d1d;color:#fca5a5;}
-.toast-icon{font-size:16px;flex-shrink:0;}
-@keyframes toast-in{from{opacity:0;transform:translateX(20px) scale(.95)}to{opacity:1;transform:none}}
-@keyframes toast-out{from{opacity:1;transform:none}to{opacity:0;transform:translateX(20px) scale(.95)}}
+.toast.err{background:#6f2a2a;color:#fbf4e8;}
+.toast-dot{width:8px;height:8px;border-radius:50%;background:var(--success);flex-shrink:0}
+.toast.err .toast-dot{background:#fca5a5}
+@keyframes toast-in{from{opacity:0;transform:translateY(10px) scale(.95)}to{opacity:1;transform:none}}
+@keyframes toast-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(8px) scale(.95)}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/hotkeys-js@3.13.7/dist/hotkeys.min.js"></script>
@@ -359,18 +392,18 @@ button:focus-visible,a:focus-visible{
 <a href="#main-content" class="skip-link">Zum Inhalt springen</a>
 <nav class="topbar-nav" role="navigation" aria-label="Hauptnavigation">
   <a class="tb-logo" href="#" onclick="showPage('buecher',this);return false" aria-label="Tutti Notenserver — Startseite">
-    <div class="tb-logo-icon" aria-hidden="true">
-      <svg viewBox="0 0 15 15"><path d="M2 4h11v2H9.5v6h-4V6H2z"/></svg>
-    </div>
-    <span class="tb-logo-text">tutti</span>
+    <div class="tb-mark" aria-hidden="true">T</div>
+    <span class="tb-name">tutti</span>
   </a>
   <button class="tb-tab active" data-page="buecher" onclick="showPage('buecher',this)" aria-label="Marschbücher verwalten">Marschbücher</button>
   <button class="tb-tab" data-page="upload" onclick="showPage('upload',this)" aria-label="Noten hochladen">Noten hochladen</button>
   <button class="tb-tab" data-page="editor" onclick="showPage('editor',this)" aria-label="Bildeditor öffnen">Bildeditor</button>
   <button class="tb-tab" data-page="geraete" onclick="showPage('geraete',this)" aria-label="Verbundene Geräte anzeigen">Geräte</button>
   <div class="tb-space"></div>
+  <span class="tb-online-pill" id="online-pill" style="display:none"><span class="tb-live"></span><span id="geraete-online-count">0</span> online</span>
   <button class="tb-ghost" onclick="toggleDark()" id="darkmode-btn" aria-label="Dark Mode umschalten" aria-pressed="false">
-    <span id="darkmode-label">Dark Mode</span>
+    <span id="darkmode-label">Hell</span>
+    <span class="tb-darkswitch"></span>
   </button>
 </nav>
 <main id="main-content" role="main" aria-label="Hauptinhalt">
@@ -389,10 +422,10 @@ button:focus-visible,a:focus-visible{
       </div>
 
       <!-- Bücher-Kacheln -->
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-        <span class="section-title" style="margin:0">Marschbücher</span>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+        <h1 style="font-family:var(--font-display);font-size:24px;font-weight:600;letter-spacing:-.01em">Marschbücher</h1>
         <div style="display:flex;gap:8px">
-          <input type="text" id="new-buch-name" placeholder="Neues Marschbuch..." style="width:220px" aria-label="Name des neuen Marschbuchs">
+          <input type="text" id="new-buch-name" placeholder="Neues Marschbuch..." style="width:200px;padding:8px 12px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);font-family:var(--font-ui);font-size:13px;color:var(--text)" aria-label="Name des neuen Marschbuchs">
           <button class="tb-action" onclick="createBuch()">+ Anlegen</button>
         </div>
       </div>
@@ -404,11 +437,10 @@ button:focus-visible,a:focus-visible{
         <div id="status-maersche" class="status-msg" role="status" aria-live="polite"></div>
         <div id="buch-detail-header"></div>
         <div id="missing-banner-wrap"></div>
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-          <span class="section-title" style="margin:0">Märsche</span>
-          <div style="display:flex;gap:8px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="tb-ghost" onclick="autoNummerieren(curBuch)">Auto-nummerieren</button>
-            <input type="text" id="new-marsch-name" placeholder="Neuer Marsch..." style="width:180px" aria-label="Name des neuen Marsches">
+            <input type="text" id="new-marsch-name" placeholder="Neuer Marsch..." style="width:170px;padding:7px 11px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);font-family:var(--font-ui);font-size:13px;color:var(--text)" aria-label="Name des neuen Marsches">
             <button class="tb-action" onclick="createMarsch()">+ Anlegen</button>
             <button class="btn btn-sm" onclick="closeDetail()">Schliessen</button>
           </div>
@@ -714,7 +746,7 @@ function toggleDark(){
   const btn=document.getElementById('darkmode-btn');
   if(btn)btn.setAttribute('aria-pressed',on?'true':'false');
   const lbl=document.getElementById('darkmode-label');
-  if(lbl)lbl.textContent=on?'Hell-Modus':'Dark Mode';
+  if(lbl)lbl.textContent=on?'Dunkel':'Hell';
 }
 
 const _toastC=(()=>{const d=document.createElement('div');d.id='toast-container';document.body.appendChild(d);return d;})();
@@ -724,11 +756,11 @@ const notyf={
 };
 function _toast(msg,type){
   const t=document.createElement('div');
-  t.className='toast '+type;
-  t.innerHTML=`<span class="toast-icon">${type==='ok'?'✓':'✕'}</span><span>${msg}</span>`;
+  t.className='toast '+(type==='err'?'err':'ok');
+  t.innerHTML=`<span class="toast-dot"></span><span>${msg}</span>`;
   _toastC.appendChild(t);
   t.onclick=()=>_dismissToast(t);
-  setTimeout(()=>_dismissToast(t),4000);
+  setTimeout(()=>_dismissToast(t),3500);
 }
 function _dismissToast(t){
   if(!t.parentNode)return;
@@ -818,6 +850,10 @@ async function loadBuecherStats(){
   const el_g=document.getElementById('m-geraete');
   if(el_b)el_b.textContent=bdata.buecher.length;
   if(el_g)el_g.textContent=gdata.geraete.length;
+  const onlineCount=gdata.geraete.length;
+  const pill=document.getElementById('online-pill');
+  const countEl=document.getElementById('geraete-online-count');
+  if(pill&&countEl){countEl.textContent=onlineCount;pill.style.display=onlineCount>0?'':'none';}
   let tm=0,ts=0;
   const overviews=await Promise.all(
     bdata.buecher.map(b=>fetch('/api/overview/'+encodeURIComponent(b)).then(r=>r.json()))
@@ -831,14 +867,14 @@ async function loadBuecherStats(){
   if(el_m)el_m.textContent=tm;
   if(el_s)el_s.textContent=ts;
 }
-const BUCH_GRADIENTS=[
-  'linear-gradient(140deg,#fde68a 0%,#f97316 60%,#c2410c 100%)',
-  'linear-gradient(140deg,#bbf7d0 0%,#4ade80 60%,#16a34a 100%)',
-  'linear-gradient(140deg,#bfdbfe 0%,#60a5fa 60%,#2563eb 100%)',
-  'linear-gradient(140deg,#e9d5ff 0%,#c084fc 60%,#9333ea 100%)',
-  'linear-gradient(140deg,#fecdd3 0%,#fb7185 60%,#e11d48 100%)',
-  'linear-gradient(140deg,#fed7aa 0%,#fb923c 60%,#ea580c 100%)',
-  'linear-gradient(140deg,#cffafe 0%,#22d3ee 60%,#0891b2 100%)',
+const BUCH_COLORS=[
+  {cv:'#6b5a44',spine:'#50412e'},
+  {cv:'#5a6450',spine:'#404a38'},
+  {cv:'#4e5560',spine:'#383e48'},
+  {cv:'#6a5450',spine:'#4e3c38'},
+  {cv:'#5c5848',spine:'#444032'},
+  {cv:'#574e58',spine:'#3f3840'},
+  {cv:'#4a5e6a',spine:'#344450'},
 ];
 
 async function loadBuecher(){
@@ -857,19 +893,19 @@ async function loadBuecher(){
     const total=od.marsche.length;
     const complete=od.marsche.filter(m=>m.datei_count>0).length;
     const pct=total>0?Math.round(complete/total*100):0;
-    const grad=BUCH_GRADIENTS[i%BUCH_GRADIENTS.length];
+    const col=BUCH_COLORS[i%BUCH_COLORS.length];
     const esc=b.replace(/'/g,"\\'");
+    const name=b.replace(/_/g,' ');
     html+=`<div class="buch-kachel" onclick="openBuch('${esc}')" role="button" tabindex="0"
-      aria-label="${b.replace(/_/g,' ')} öffnen"
+      aria-label="${name} öffnen"
       onkeydown="if(event.key==='Enter'||event.key===' ')openBuch('${esc}')">
-      <div class="buch-cover" style="background:${grad}">
-        <span class="buch-badge-sm">${total} Märsche</span>
+      <div class="buch-cover-wrap" style="--cv:${col.cv};--spine:${col.spine}">
+        <span class="buch-tag">${total}</span>
+        <span class="buch-cover-label">${name}</span>
       </div>
-      <div class="buch-body">
-        <div class="buch-kachel-name">${b.replace(/_/g,' ')}</div>
-        <div class="buch-kachel-sub">${pct===100?'Vollständig ✓':pct+'% vollständig'}</div>
-        <div class="prog-wrap"><div class="prog-fill" style="width:${pct}%;${pct===100?'background:linear-gradient(90deg,#4ade80,#16a34a)':''}"></div></div>
-      </div>
+      <div class="buch-kachel-name">${name}</div>
+      <div class="buch-kachel-sub">${total} Märsche · ${pct===100?'vollständig ✓':pct+'%'}</div>
+      <div class="prog-wrap"><div class="prog-fill" style="width:${pct}%;${pct===100?'background:var(--success)':''}"></div></div>
     </div>`;
   });
   html+=`<div class="buch-add" onclick="document.getElementById('new-buch-name').focus()" role="button" tabindex="0" aria-label="Neues Marschbuch anlegen">
@@ -929,18 +965,18 @@ async function openBuch(buch){
   const complete=ov.marsche.filter(m=>m.datei_count>0).length;
   const pct=total>0?Math.round(complete/total*100):0;
   const buchIdx=[...document.querySelectorAll('.buch-kachel')].findIndex(el=>el.getAttribute('aria-label').startsWith(buch.replace(/_/g,' ')));
-  const grad=BUCH_GRADIENTS[(buchIdx>=0?buchIdx:0)%BUCH_GRADIENTS.length];
+  const col=BUCH_COLORS[(buchIdx>=0?buchIdx:0)%BUCH_COLORS.length];
   document.getElementById('buch-detail-header').innerHTML=`
-    <div style="background:var(--bg);border:1.5px solid var(--border);border-radius:14px;padding:16px 20px;display:flex;align-items:center;gap:18px;margin-bottom:16px">
-      <div style="width:60px;height:60px;border-radius:10px;background:${grad};flex-shrink:0"></div>
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px 20px;display:flex;align-items:center;gap:18px;margin-bottom:16px">
+      <div style="width:52px;height:70px;border-radius:7px;background:${col.cv};flex-shrink:0;position:relative;overflow:hidden;box-shadow:-3px 4px 10px -6px rgba(0,0,0,.4)"><div style="position:absolute;left:0;top:0;bottom:0;width:10px;background:${col.spine};border-right:1px solid rgba(0,0,0,.2)"></div></div>
       <div style="flex:1">
-        <div style="font-size:18px;font-weight:800;color:var(--text);margin-bottom:2px">${buch.replace(/_/g,' ')}</div>
-        <div style="font-size:12px;color:var(--text3)">${total} Märsche</div>
-        <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
-          <div style="flex:1;max-width:200px;height:5px;background:var(--border);border-radius:3px;overflow:hidden">
-            <div style="height:100%;width:${pct}%;background:${pct===100?'linear-gradient(90deg,#4ade80,#16a34a)':'linear-gradient(90deg,var(--orange),var(--accent))'};border-radius:3px"></div>
+        <div style="font-size:18px;font-weight:600;font-family:var(--font-display);color:var(--text);margin-bottom:2px">${buch.replace(/_/g,' ')}</div>
+        <div style="font-size:12px;color:var(--text2);font-family:var(--font-mono)">${total} Märsche</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+          <div style="flex:1;max-width:200px;height:4px;background:var(--border);border-radius:2px;overflow:hidden">
+            <div style="height:100%;width:${pct}%;background:${pct===100?'var(--success)':'var(--accent)'};border-radius:2px"></div>
           </div>
-          <span style="font-size:11px;color:var(--text2);font-weight:600">${complete} / ${total} vollständig</span>
+          <span style="font-size:11.5px;color:var(--text2);font-family:var(--font-mono)">${complete} / ${total}</span>
         </div>
       </div>
     </div>`;
@@ -956,16 +992,28 @@ async function openBuch(buch){
 }
 function closeDetail(){document.getElementById('marsch-detail').style.display='none';curBuch=null;curMarsch=null;updateBreadcrumb();}
 
+function instrColor(name){
+  const n=name.toLowerCase();
+  if(n.startsWith('floete')||n.startsWith('flöte'))return'var(--i-floete)';
+  if(n.startsWith('klarinette')||n.startsWith('fagott'))return'var(--i-klar)';
+  if(n.startsWith('trompete')||n.startsWith('fluegelhorn'))return'var(--i-trp)';
+  if(n.startsWith('horn')||n.startsWith('tenorhorn'))return'var(--i-horn)';
+  if(n.startsWith('posaune'))return'var(--i-pos)';
+  if(n.startsWith('bass'))return'var(--i-bass)';
+  if(n.startsWith('schlagwerk'))return'var(--i-perc)';
+  return'var(--text3)';
+}
+
 async function loadMaersche(buch){
   const [data,od]=await Promise.all([
     fetch('/api/marsche/'+encodeURIComponent(buch)).then(r=>r.json()),
     fetch('/api/overview/'+encodeURIComponent(buch)).then(r=>r.json())
   ]);
   const container=document.getElementById('maersche-list');
-  if(!data.marsche.length){container.innerHTML='<p style="color:var(--text3)">Keine Märsche.</p>';return;}
+  if(!data.marsche.length){container.innerHTML='<div style="padding:20px;text-align:center;color:var(--text3)">Keine Märsche.</div>';return;}
   const anzeigenummern=data.anzeigenummern||{};
   const allInstrs=[...new Set(od.marsche.flatMap(m=>(m.instrumente||[]).map(i=>i.name)))].slice(0,10);
-  let html='<div id="maersche-tbody">';
+  let html='<div class="march-panel"><div class="march-panel-head"><span class="march-panel-title">Märsche</span><span class="march-panel-sub" id="march-count-sub">'+(data.marsche.length)+' Märsche</span><label class="march-search"><span class="march-search-icon">⌕</span><input type="text" id="march-search-inp" placeholder="Suchen…" oninput="filterMaersche(this.value)" aria-label="Märsche suchen"></label></div><div id="maersche-tbody">';
   for(const m of data.marsche){
     const md=od.marsche.find(x=>x.marsch===m)||{instrumente:[],datei_count:0};
     const vorhanden=(md.instrumente||[]).map(i=>i.name);
@@ -974,27 +1022,28 @@ async function loadMaersche(buch){
     const isLow=pct<50&&allInstrs.length>0;
     const esc=m.replace(/'/g,"\\'");const besc=buch.replace(/'/g,"\\'");
     const nr=(anzeigenummern[m]||'').replace(/"/g,'&quot;');
-    const dots=allInstrs.slice(0,8).map(i=>{
+    const dots=allInstrs.slice(0,10).map(i=>{
       const has=vorhanden.includes(i);
-      return `<div class="idot ${has?'idot-ok':'idot-miss'}" title="${i.replace(/_/g,' ')}"></div>`;
+      const c=instrColor(i);
+      return `<div class="idot" style="background:${has?c:'var(--border2)'}" title="${i.replace(/_/g,' ')}"></div>`;
     }).join('');
     html+=`<div class="march-row-new ${isLow?'incomplete':''}" data-marsch="${m}">
-      <span style="color:var(--text3);cursor:grab;font-size:16px;padding:0 2px" title="Ziehen zum Sortieren" aria-hidden="true">⠿</span>
-      <div class="march-num-badge">${nr||'–'}</div>
+      <span style="color:var(--border2);cursor:grab;font-size:16px;padding:0 2px" title="Ziehen zum Sortieren" aria-hidden="true">⠿</span>
+      <span class="march-num-badge" title="Klicken zum Bearbeiten">${nr||'–'}</span>
       <input type="text" value="${nr}" placeholder="Nr."
-        style="width:50px;font-size:11px;padding:2px 5px;display:none"
+        style="width:44px;font-size:11px;padding:2px 5px;border:1px solid var(--border2);border-radius:5px;background:var(--bg2);font-family:var(--font-mono);display:none"
         onchange="saveAnzeigenummer('${besc}','${esc}',this.value)"
         aria-label="Anzeigenummer für ${m.replace(/_/g,' ')}">
       <div class="march-name-cell">${m.replace(/_/g,' ')}</div>
       <div class="instr-dots" title="${vorhanden.length} von ${allInstrs.length} Instrumenten">${dots}</div>
-      <div class="march-pct ${pctClass}">${allInstrs.length>0?pct+'%':md.datei_count+' Dateien'}</div>
+      <div class="march-pct ${pctClass}">${allInstrs.length>0?pct+'%':md.datei_count+' Seiten'}</div>
       <div class="march-hover-acts">
         <button class="btn btn-sm" onclick="openStimmenDetail('${besc}','${esc}');event.stopPropagation()">Noten</button>
         <button class="btn btn-sm btn-danger" onclick="deleteMarsch('${besc}','${esc}');event.stopPropagation()">Löschen</button>
       </div>
     </div>`;
   }
-  html+='</div>';
+  html+='</div></div>';
   container.innerHTML=html;
   container.querySelectorAll('.march-num-badge').forEach((badge)=>{
     const row=badge.closest('.march-row-new');
