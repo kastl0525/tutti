@@ -11,7 +11,8 @@ Kapellmeister verwaltet Noten im Web, Musiker syncen auf PocketBook Era (U700).
 server.py          # Flask API + Bildeditor
 database.py        # SQLite Setup
 noten.db           # SQLite DB
-templates/index.html   # Web-Interface (Single Page App)
+templates/index.html   # Web-Interface (Single Page App) — Bordeaux/Notenpapier Theme
+templates/Tutti - Notenpapier final.html  # Design-Referenz (statisches Mockup, nicht live)
 static/tutti_logo_small.svg
 static/tutti_logo.png
 marschmusik/       # Noten: [Instrument_Stimme]/[Buch]/[Marsch]/seite_01.png
@@ -23,14 +24,15 @@ temp/              # Editor temporär
 [Instrument_Stimme]/[Buch]/[Marsch]/seite_01.png
 [Instrument_Stimme]/[Buch]/order.txt    # Marsch-Reihenfolge
 [Instrument_Stimme]/[Buch]/labels.txt   # Anzeigenummern
-.config                                  # register=0, stimme=0, server=IP, port=5000, brightness=50
+.config                                  # register=-1/0..9, stimme=0, server=IP, port=5000, brightness=50
 ```
+**Wichtig**: `register=-1` bedeutet "noch nicht konfiguriert" (Erstregistrierung).
 
 ### PocketBook App: `C:\tutti\pocketbook\` (Git) + `/home/flori/marschnoten/` (WSL)
 ```
 src/main.c    # Haupt-App (C99, inkview.h)
 src/marsch.c  # Buch/Marsch laden
-src/sync.c    # HTTP Sync via libcurl
+src/sync.c    # HTTP Sync via libcurl + register_device() + fetch_assigned_instruments()
 src/sync.h
 src/loadimg.h # PNG/JPG laden
 include/marsch.h
@@ -41,7 +43,14 @@ Nach Änderungen: Dateien von `C:\tutti\pocketbook\` nach `\\wsl$\Ubuntu\home\fl
 ## Kompilieren (WSL)
 ```powershell
 # NICHT bash verwenden — Windows-PATH hat Klammern die bash-Parsing brechen
-wsl -d Ubuntu -- /bin/sh -c 'cd /home/flori/marschnoten && make clean && make'
+# Korrekte Syntax (wsl -e statt wsl --):
+wsl -d Ubuntu -e /bin/sh -c 'cd /home/flori/marschnoten && make clean && make'
+# ODER einfacher:
+wsl -d Ubuntu make -C /home/flori/marschnoten clean
+wsl -d Ubuntu make -C /home/flori/marschnoten
+
+# Dateien nach WSL kopieren (PowerShell):
+Copy-Item "C:\tutti\pocketbook\src\main.c" "\\wsl$\Ubuntu\home\flori\marschnoten\src\main.c"
 Copy-Item "\\wsl$\Ubuntu\home\flori\marschnoten\marschnoten.app" "$env:USERPROFILE\Desktop\marschnoten_neu.app"
 ```
 Compiler: `arm-obreey-linux-gnueabi-gcc 4.8.1` (voller Pfad im Makefile: `$(HOME)/pocketbook-sdk/SDK_481/bin/...` — nicht im PATH)
@@ -72,6 +81,30 @@ SDK: `~/pocketbook-sdk/SDK_481/`
 `VIEW_SETTINGS` → `VIEW_INSTR_REGISTER` → `VIEW_INSTR_STIMME`
 `VIEW_NUMPAD`, `VIEW_SYNC`
 
+## Geräte-Workflow (neu)
+**Erstregistrierung** (kein Instrument konfiguriert, `g_sel_register = -1`):
+1. User drückt Sync → PocketBook ruft `POST /api/sync_log` mit leerem Instrument auf
+2. Gerät erscheint im Web-Interface (Geräte-Tab)
+3. Admin weist Instrumente zu (Chip-UI im Web)
+4. Nächster Sync: PocketBook fragt `GET /api/geraete/<serial>/instrumente` ab
+5. Zeigt nur zugewiesene Register/Stimmen zur Auswahl → Instrument wählen → Sync startet
+
+**Normaler Sync** (Instrument bereits konfiguriert):
+- Aktualisiert Instrumentenliste vom Server (falls Admin etwas geändert hat)
+- Synchronisiert Noten für das konfigurierte Instrument
+
+**Wichtige Globals in main.c**:
+```c
+static int  g_sel_register  = -1;   // -1 = nicht konfiguriert
+static char g_assigned_instrs[32][64]; // Ordnernamen wie "Horn_1"
+static int  g_assigned_count = 0;
+static int  g_filtered_regs[10];    // Indizes in g_register[] (nur zugewiesene)
+static int  g_filtered_reg_count = 0;
+static int  g_filtered_stimmen[8]; // Stimmen-Indizes für aktuelles Register
+static int  g_filtered_stimme_count = 0;
+static int  g_setup_sync_pending = 0; // 1 = nach Instrument-Auswahl sofort syncen
+```
+
 ## Instrument-Besetzung (10 Register)
 ```
 Klarinette/Es,1,2,3 | Floete/1,2,Pikolo | Fagott/1
@@ -88,37 +121,76 @@ maersche (id, buch_id, name, reihenfolge INTEGER DEFAULT 0,
           anzeigenummer TEXT DEFAULT '', erstellt_am, UNIQUE(buch_id,name))
 stimmen (id, marsch_id, instrument, datei_name, datei_pfad,
          seite, hash, ki_konfidenz, erstellt_am)
-geraete (id, seriennummer, instrument, name, letzter_sync, UNIQUE(seriennummer,instrument))
+geraete (id, seriennummer, instrument TEXT NOT NULL DEFAULT '', name, letzter_sync,
+         UNIQUE(seriennummer,instrument))
+geraete_instrumente (id, seriennummer, instrument, UNIQUE(seriennummer,instrument))
 ```
+**geraete.instrument** kann leer sein (Erstregistrierung ohne Instrument).
+**geraete_instrumente** speichert die vom Admin zugewiesenen Instrumente.
 
 ## Flask API-Routen (server.py)
 ```
-GET  /api/buecher                          # Alle Bücher
-GET  /api/marsche/<buch>                   # Märsche + anzeigenummern
-POST /api/marsche_reihenfolge              # Drag&Drop Reihenfolge
-POST /api/marsch_anzeigenummer             # Nr. speichern
-GET  /api/overview/<buch>                  # LEFT JOIN Übersicht
-GET  /api/order/<instrument>/<buch>        # Reihenfolge+Labels für PB
-GET  /api/stimmen/<buch>/<marsch>          # Instrumente eines Marsches
-GET  /api/seiten/<buch>/<marsch>/<instr>   # Seiten mit mtime-Cache-Buster
+GET  /api/buecher                              # Alle Bücher
+GET  /api/marsche/<buch>                       # Märsche + anzeigenummern
+POST /api/marsche_reihenfolge                  # Drag&Drop Reihenfolge
+POST /api/marsch_anzeigenummer                 # Nr. speichern
+GET  /api/overview/<buch>                      # LEFT JOIN Übersicht
+GET  /api/order/<instrument>/<buch>            # Reihenfolge+Labels für PB
+GET  /api/stimmen/<buch>/<marsch>              # Instrumente eines Marsches
+GET  /api/seiten/<buch>/<marsch>/<instr>       # Seiten mit mtime-Cache-Buster
 GET  /api/noten_bild/<instr>/<buch>/<marsch>/<datei>  # Cache-Control: no-cache
-POST /api/delete                           # buch/marsch/stimme
-POST /api/delete_seite                     # einzelne Seite
-GET  /api/list/<instrument>                # PB Sync (mit hash)
+POST /api/delete                               # buch/marsch/stimme
+POST /api/delete_seite                         # einzelne Seite
+GET  /api/list/<instrument>                    # PB Sync (mit hash)
 GET  /api/file/<instr>/<buch>/<marsch>/<datei>
-POST /api/sync_log
-GET  /api/geraete
-POST /api/geraete/rename
+POST /api/sync_log                             # Gerät registrieren (instrument="" erlaubt)
+GET  /api/geraete                              # Alle Geräte mit zugewiesenen Instrumenten
+GET  /api/geraete/<serial>/instrumente         # Zugewiesene Instrumente eines Geräts
+POST /api/geraete/instrumente                  # Instrument zuweisen {seriennummer, instrument}
+DELETE /api/geraete/instrumente                # Instrument entfernen {seriennummer, instrument}
+POST /api/geraete/rename                       # Gerät umbenennen
 GET  /api/db_sync
-POST /api/editor/upload                    # Datei → Session
+POST /api/editor/upload                        # Datei → Session
 GET  /api/editor/preview/<sid>/<filename>
-POST /api/editor/process                   # Bearbeiten (immer auf Original)
-POST /api/editor/save                      # Speichern (Preview→Original im Temp)
-POST /api/editor/upload_existing           # Bestehende Noten bearbeiten
+POST /api/editor/process                       # Bearbeiten (immer auf Original)
+POST /api/editor/save                          # Speichern (Preview→Original im Temp)
+POST /api/editor/upload_existing               # Bestehende Noten bearbeiten
 POST /api/editor/cleanup
-POST /api/ki/analyze                       # Tesseract + llava:7b
+POST /api/ki/analyze                           # Tesseract + llava:7b
 POST /api/ki/save
 ```
+
+## Web-Interface Design (Bordeaux/Notenpapier-Theme)
+**Stack**: Vanilla JS, SortableJS (Drag&Drop), hotkeys-js (Notyf entfernt — eigene Toasts)
+**Fonts**: Spectral (Display/Serif), Public Sans (UI), IBM Plex Mono (Mono) — Google Fonts CDN
+
+**CSS-Variablen**:
+```css
+--bg:#ece9e2; --surface:#f7f4ee; --accent:#8a3a3a; --accent-ink:#6f2a2a;
+--i-floete:#4a7a8c; --i-klar:#6a73a8; --i-trp:#b07a3e;
+--i-horn:#5f8a7a; --i-pos:#9a5a6a; --i-bass:#5a6470; --i-perc:#7a6a8c;
+/* Dark Mode via [data-dark] auf body */
+```
+
+**Tabs**: Marschbücher | Noten hochladen | Geräte | Bildeditor
+
+**Wichtige JS-Funktionen**:
+- `showPage(id, btn)` → `_doShowPage(id, btn)` (getrennt wegen async-Problem)
+- `loadMaersche(buch)` — lädt order+overview parallel
+- `instrColor(name)` — mappt Instrument-Ordnername auf CSS-Farbvariable
+- `loadGeraetePage()` — Geräte-Karten-Grid mit Instrument-Chips
+- `addInstr(sn, instrId, snId)` / `removeInstr(sn, instrId)` — Instrument zuweisen/entfernen
+- `openInstrPop(btn, sn, snId)` — Dropdown zum Zuweisen (schließt bei Klick außerhalb)
+- `ALL_INSTRUMENTS` — Array mit allen 30 Instrument-IDs und Farben
+- `buildInstrPills()` / `buildEditorInstrPills()` — gruppiert (Holz/Blech/Schlagwerk)
+- `_toast(msg, isErr)` — eigene Toast-Implementierung (Pill-Style, bottom-center)
+- `trapFocus(el)` — WCAG Focus-Trap in Modals
+- `offerUndo(label, fn)` — Undo-Toast nach Löschen
+
+**Buchkacheln**: `BUCH_COLORS` Array mit `{cv, spine}` für Buchrücken-Effekt via CSS `--cv`/`--spine`
+**Geräte-Tab**: Karten-Grid `.devices-grid`, Karte `.device-card`, Chips `.ichip`, Popup `.instr-pop`
+
+**WCAG AA**: skip-link, aria-labels, focus-visible, role=dialog
 
 ## Wichtige Fixes / Entscheidungen
 - **Whitescreen nach Standby**: EVT_FOREGROUND + EVT_SHOW + EVT_REPAINT → render_current()
@@ -136,29 +208,10 @@ POST /api/ki/save
 - **SVG Logo**: referenziert PNG extern — NICHT base64 einbetten (231KB Problem!)
 - **UDP Broadcast**: Server sendet auf ALLEN Interfaces (pro Interface binden + senden) — 255.255.255.255 mit einem Socket reicht nicht, da Windows mehrere Interfaces hat (WLAN, Ethernet, WSL, WARP)
 - **UDP Discovery Reihenfolge**: In `do_sync()` zuerst WLAN verbinden (`GetNetState`/`NetConnect`), DANN `discover_server()` — ohne aktives WLAN kein UDP-Empfang möglich
-
-## Web-Interface (index.html)
-**Stack**: Vanilla JS, Notyf (Toasts), SortableJS (Drag&Drop), Cropper.js (Bildeditor), hotkeys-js
-
-**Tabs**: Dashboard | Marschbücher | Noten hochladen | Geräte | Bildeditor
-
-**Upload**: 2 Methoden — ⚡ Hochladen & Bearbeiten (→ Editor) | 🤖 KI-Upload
-
-**Wichtige JS-Funktionen**:
-- `showPage(id, btn)` → `_doShowPage(id, btn)` (getrennt wegen async-Problem)
-- `loadMaersche(buch)` — lädt order+overview parallel
-- `saveMaerscheOrder(buch)` — auto nach Drag&Drop
-- `saveAnzeigenummer(buch, marsch, nr)` — onchange
-- `autoNummerieren(buch)` — 1,2,3... vergeben
-- `handleFiles(files)` — öffnet Editor statt direktem Upload
-- `kiUpload(file)` — liest buch/marsch aus upload-Feldern
-- `buildInstrPills()` / `buildEditorInstrPills()` — gruppiert (Holz/Blech/Schlagwerk)
-- `updateSaveBtn()` — Editor Speichern-Button enable/disable
-- `trapFocus(el)` — WCAG Focus-Trap in Modals
-- `offerUndo(label, fn)` — Undo-Toast nach Löschen
-- `switchUploadMethod(method)` — entfernt (nicht mehr verwendet)
-
-**WCAG AA**: skip-link, aria-labels, focus-visible, text3=#767676 (4.54:1), role=dialog
+- **WSL kompilieren**: `wsl -d Ubuntu make -C /home/flori/marschnoten` statt `wsl -- /bin/sh` (PATH-Problem mit Klammern)
+- **Notyf entfernt**: Eigene Toast-Implementierung mit `.toast`/`#toast-container`, Pill-Style, `_toast(msg, isErr)`
+- **instrumente API**: `/api/geraete` gibt `instrumente` jetzt als Array zurück (nicht mehr als String)
+- **g_sel_register = -1**: Erlaubter Wert in load_config() und save_config(); bedeutet "nicht konfiguriert"
 
 ## Server starten
 ```cmd
