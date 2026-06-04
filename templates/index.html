@@ -936,11 +936,11 @@ async function loadMaersche(buch){
   const container=document.getElementById('maersche-list');
   if(!data.marsche.length){container.innerHTML='<p style="color:var(--text3)">Keine Märsche.</p>';return;}
   const anzeigenummern=data.anzeigenummern||{};
-  const allInstrs=[...new Set(od.marsche.flatMap(m=>m.instrumente||[]))].slice(0,10);
+  const allInstrs=[...new Set(od.marsche.flatMap(m=>(m.instrumente||[]).map(i=>i.name)))].slice(0,10);
   let html='<div id="maersche-tbody">';
   for(const m of data.marsche){
     const md=od.marsche.find(x=>x.marsch===m)||{instrumente:[],datei_count:0};
-    const vorhanden=md.instrumente||[];
+    const vorhanden=(md.instrumente||[]).map(i=>i.name);
     const pct=allInstrs.length>0?Math.round(vorhanden.length/allInstrs.length*100):0;
     const pctClass=pct===100?'full':pct<50?'low':'';
     const isLow=pct<50&&allInstrs.length>0;
