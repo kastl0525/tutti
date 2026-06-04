@@ -42,15 +42,23 @@ def init_db():
         CREATE TABLE IF NOT EXISTS geraete (
             id           INTEGER PRIMARY KEY AUTOINCREMENT,
             seriennummer TEXT NOT NULL,
-            instrument   TEXT NOT NULL,
+            instrument   TEXT NOT NULL DEFAULT '',
             name         TEXT,
             letzter_sync TEXT,
+            UNIQUE(seriennummer, instrument)
+        );
+
+        CREATE TABLE IF NOT EXISTS geraete_instrumente (
+            id           INTEGER PRIMARY KEY AUTOINCREMENT,
+            seriennummer TEXT NOT NULL,
+            instrument   TEXT NOT NULL,
             UNIQUE(seriennummer, instrument)
         );
 
         CREATE INDEX IF NOT EXISTS idx_maersche_buch    ON maersche(buch_id);
         CREATE INDEX IF NOT EXISTS idx_stimmen_marsch   ON stimmen(marsch_id, instrument);
         CREATE INDEX IF NOT EXISTS idx_geraete_serial   ON geraete(seriennummer);
+        CREATE INDEX IF NOT EXISTS idx_geraete_instr    ON geraete_instrumente(seriennummer);
     """)
     conn.commit()
     conn.close()
