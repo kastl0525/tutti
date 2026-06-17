@@ -220,6 +220,30 @@ static void cache_invalidate(void) {
     cache_free(0); cache_free(1); cache_free(2);
 }
 
+static void cache_preload(void); /* forward declaration */
+
+static void cache_shift_forward(void) {
+    ibitmap *tmp = g_img_cache[0];
+    g_img_cache[0] = g_img_cache[1];
+    strncpy(g_img_cache_path[0], g_img_cache_path[1], MAX_PATH_LEN-1);
+    g_img_cache[1] = g_img_cache[2];
+    strncpy(g_img_cache_path[1], g_img_cache_path[2], MAX_PATH_LEN-1);
+    g_img_cache[2] = NULL; g_img_cache_path[2][0]='\0';
+    if (tmp) free(tmp);
+    cache_preload();
+}
+
+static void cache_shift_backward(void) {
+    ibitmap *tmp = g_img_cache[2];
+    g_img_cache[2] = g_img_cache[1];
+    strncpy(g_img_cache_path[2], g_img_cache_path[1], MAX_PATH_LEN-1);
+    g_img_cache[1] = g_img_cache[0];
+    strncpy(g_img_cache_path[1], g_img_cache_path[0], MAX_PATH_LEN-1);
+    g_img_cache[0] = NULL; g_img_cache_path[0][0]='\0';
+    if (tmp) free(tmp);
+    cache_preload();
+}
+
 static void cache_preload(void) {
     March *m = &g_books[g_cur_book].marches[g_cur_march];
     if (m->page_count == 0) { cache_invalidate(); return; }
@@ -894,15 +918,7 @@ static void handle_touch(int x, int y) {
             } else if (x<SW/2) {
                 if (g_cur_page>0) {
                     g_cur_page--;
-                    /* Cache rotieren: next=cur, cur=prev, prev neu laden */
-                    ibitmap *tmp = g_img_cache[2];
-                    g_img_cache[2] = g_img_cache[1];
-                    strncpy(g_img_cache_path[2], g_img_cache_path[1], MAX_PATH_LEN-1);
-                    g_img_cache[1] = g_img_cache[0];
-                    strncpy(g_img_cache_path[1], g_img_cache_path[0], MAX_PATH_LEN-1);
-                    g_img_cache[0] = NULL; g_img_cache_path[0][0]='\0';
-                    if (tmp) free(tmp);
-                    cache_preload();
+                    cache_shift_backward();
                     render_current();
                 } else if (g_cur_march > 0) {
                     /* Erste Seite — vorherigen Marsch laden */
@@ -915,15 +931,7 @@ static void handle_touch(int x, int y) {
             } else {
                 if (g_cur_page<m->page_count-1) {
                     g_cur_page++;
-                    /* Cache rotieren: prev=cur, cur=next, next neu laden */
-                    ibitmap *tmp = g_img_cache[0];
-                    g_img_cache[0] = g_img_cache[1];
-                    strncpy(g_img_cache_path[0], g_img_cache_path[1], MAX_PATH_LEN-1);
-                    g_img_cache[1] = g_img_cache[2];
-                    strncpy(g_img_cache_path[1], g_img_cache_path[2], MAX_PATH_LEN-1);
-                    g_img_cache[2] = NULL; g_img_cache_path[2][0]='\0';
-                    if (tmp) free(tmp);
-                    cache_preload();
+                    cache_shift_forward();
                     render_current();
                 } else if (g_cur_march < g_books[g_cur_book].march_count - 1) {
                     /* Letzte Seite — naechsten Marsch laden */
@@ -1054,12 +1062,7 @@ static void handle_key(int key) {
             if (key==25) {
                 if (g_cur_page<m->page_count-1) {
                     g_cur_page++;
-                    ibitmap *tmp=g_img_cache[0];
-                    g_img_cache[0]=g_img_cache[1]; strncpy(g_img_cache_path[0],g_img_cache_path[1],MAX_PATH_LEN-1);
-                    g_img_cache[1]=g_img_cache[2]; strncpy(g_img_cache_path[1],g_img_cache_path[2],MAX_PATH_LEN-1);
-                    g_img_cache[2]=NULL; g_img_cache_path[2][0]='\0';
-                    if (tmp) free(tmp);
-                    cache_preload(); render_current();
+                    cache_shift_forward(); render_current();
                 } else if (g_cur_march<g_books[g_cur_book].march_count-1) {
                     g_cur_march++; g_cur_page=0;
                     cache_invalidate(); cache_preload(); render_current();
@@ -1067,12 +1070,7 @@ static void handle_key(int key) {
             } else if (key==24) {
                 if (g_cur_page>0) {
                     g_cur_page--;
-                    ibitmap *tmp=g_img_cache[2];
-                    g_img_cache[2]=g_img_cache[1]; strncpy(g_img_cache_path[2],g_img_cache_path[1],MAX_PATH_LEN-1);
-                    g_img_cache[1]=g_img_cache[0]; strncpy(g_img_cache_path[1],g_img_cache_path[0],MAX_PATH_LEN-1);
-                    g_img_cache[0]=NULL; g_img_cache_path[0][0]='\0';
-                    if (tmp) free(tmp);
-                    cache_preload(); render_current();
+                    cache_shift_backward(); render_current();
                 } else if (g_cur_march>0) {
                     g_cur_march--;
                     g_cur_page=g_books[g_cur_book].marches[g_cur_march].page_count-1;
