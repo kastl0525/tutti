@@ -323,7 +323,13 @@ def api_delete():
     try:
         if dtype == "buch":
             name = data.get("name","")
-            for instr in instrument_folders():
+            instrs = instrument_folders()
+            if instrs:
+                try:
+                    safe_path(BASE, instrs[0], name)
+                except ValueError:
+                    return jsonify({"status": "error", "message": "Ungültiger Pfad"}), 400
+            for instr in instrs:
                 p = os.path.join(BASE, instr, name)
                 if os.path.isdir(p):
                     shutil.rmtree(p)
@@ -334,7 +340,13 @@ def api_delete():
                 conn.execute("DELETE FROM marschbuecher WHERE id=?", (buch_id,))
         elif dtype == "marsch":
             buch, marsch = data.get("buch",""), data.get("marsch","")
-            for instr in instrument_folders():
+            instrs = instrument_folders()
+            if instrs:
+                try:
+                    safe_path(BASE, instrs[0], buch, marsch)
+                except ValueError:
+                    return jsonify({"status": "error", "message": "Ungültiger Pfad"}), 400
+            for instr in instrs:
                 p = os.path.join(BASE, instr, buch, marsch)
                 if os.path.isdir(p):
                     shutil.rmtree(p)
@@ -776,8 +788,8 @@ def ki_analyze():
 def ki_save():
     data       = request.json
     session_id = data.get("session_id","")
-    buch       = data.get("buch","")
-    marsch     = data.get("marsch","")
+    buch       = sanitize_name(data.get("buch",""))
+    marsch     = sanitize_name(data.get("marsch",""))
     pages      = data.get("pages",[])
     seite_counter = {}
     saved, errors = 0, []
