@@ -749,6 +749,10 @@ const INSTRUMENT_GROUPS=[
   {label:"Schlagwerk",ids:["Schlagwerk_Grosse_Trommel","Schlagwerk_Kleine_Trommel","Schlagwerk_Becken"]}
 ];
 
+function escapeHtml(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
 function showPage(id,btn){
   /* Warnen bei ungespeicherten Editor-Änderungen */
   const wasEditor=document.querySelector('#page-editor.active');
@@ -931,7 +935,7 @@ async function loadBuecher(){
     const pct=total>0?Math.round(complete/total*100):0;
     const col=BUCH_COLORS[i%BUCH_COLORS.length];
     const esc=b.replace(/'/g,"\\'");
-    const name=b.replace(/_/g,' ');
+    const name=escapeHtml(b.replace(/_/g,' '));
     html+=`<div class="buch-kachel" onclick="openBuch('${esc}')" role="button" tabindex="0"
       aria-label="${name} öffnen"
       onkeydown="if(event.key==='Enter'||event.key===' ')openBuch('${esc}')">
@@ -1069,8 +1073,8 @@ async function loadMaersche(buch){
       <input type="text" value="${nr}" placeholder="Nr."
         style="width:44px;font-size:11px;padding:2px 5px;border:1px solid var(--border2);border-radius:5px;background:var(--bg2);font-family:var(--font-mono);display:none"
         onchange="saveAnzeigenummer('${besc}','${esc}',this.value)"
-        aria-label="Anzeigenummer für ${m.replace(/_/g,' ')}">
-      <div class="march-name-cell">${m.replace(/_/g,' ')}</div>
+        aria-label="Anzeigenummer für ${escapeHtml(m.replace(/_/g,' '))}">
+      <div class="march-name-cell">${escapeHtml(m.replace(/_/g,' '))}</div>
       <div class="instr-dots" title="${vorhanden.length} von ${allInstrs.length} Instrumenten">${dots}</div>
       <div class="march-pct ${pctClass}">${allInstrs.length>0?pct+'%':md.datei_count+' Seiten'}</div>
       <div class="march-hover-acts">

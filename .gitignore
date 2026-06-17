@@ -38,3 +38,10 @@ desktop.ini
 wsl_copy/
 obsidian/
 gitignore
+
+# Superpowers
+.superpowers/
+
+# Design-Mockups (Referenz, nicht live)
+static/mockup_preview.html
+templates/Tutti\ -\ Notenpapier\ final.html

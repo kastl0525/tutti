@@ -1,11 +1,12 @@
-import os, hashlib, uuid, shutil, re, socket, threading, time, logging
+import os, hashlib, uuid, shutil, re, socket, threading, time, logging, subprocess
+import ipaddress
 import urllib.request, json as jsonlib
 
 from flask import Flask, jsonify, send_file, request, render_template
 from PIL import Image, ImageEnhance, ImageFilter
 import pytesseract
 
-from config import BASE, TEMP, PB_W, PB_H, TESSERACT, OLLAMA_URL, OLLAMA_MODEL, INSTRUMENTS, UDP_PORT, HTTP_PORT
+from config import BASE, TEMP, PB_W, PB_H, TESSERACT, OLLAMA_URL, OLLAMA_MODEL, INSTRUMENTS, UDP_PORT, UDP_FIND_PORT, HTTP_PORT
 from database import get_db, init_db, sync_from_filesystem, REIHENFOLGE_ORDER
 
 # ── Logging ──────────────────────────────────────────────────────
@@ -345,7 +346,10 @@ def api_delete():
                     conn.execute("DELETE FROM maersche WHERE id=?", (marsch_id,))
         elif dtype == "stimme":
             buch, marsch, instrument = data.get("buch",""), data.get("marsch",""), data.get("instrument","")
-            p = os.path.join(BASE, instrument, buch, marsch)
+            try:
+                p = safe_path(BASE, instrument, buch, marsch)
+            except ValueError:
+                return jsonify({"status": "error", "message": "Ungültiger Pfad"}), 400
             if os.path.isdir(p):
                 shutil.rmtree(p)
             buch_id = get_buch_id(conn, buch)
@@ -406,20 +410,21 @@ def api_file(instrument, buch, marsch, datei):
 
 @app.route("/api/sync_log", methods=["POST"])
 def api_sync_log():
-    data       = request.json
+    data       = request.json or {}
     serial     = data.get("geraet", "unbekannt")
     instrument = data.get("instrument", "")
     if not serial or serial == "undefined":
         serial = f"PB_{instrument}" if instrument else "PB_unbekannt"
     conn = get_db()
-    # Register device (upsert); instrument may be empty for initial registration
-    conn.execute("""
-        INSERT INTO geraete (seriennummer, instrument, letzter_sync)
-        VALUES (?, ?, datetime('now'))
-        ON CONFLICT(seriennummer, instrument) DO UPDATE SET letzter_sync=datetime('now')
-    """, (serial, instrument))
-    conn.commit()
-    conn.close()
+    try:
+        conn.execute("""
+            INSERT INTO geraete (seriennummer, instrument, letzter_sync)
+            VALUES (?, ?, datetime('now'))
+            ON CONFLICT(seriennummer, instrument) DO UPDATE SET letzter_sync=datetime('now')
+        """, (serial, instrument))
+        conn.commit()
+    finally:
+        conn.close()
     return jsonify({"status": "ok"})
 
 @app.route("/api/geraete")
@@ -489,7 +494,7 @@ def api_geraete_instrumente_remove():
 
 @app.route("/api/geraete/rename", methods=["POST"])
 def api_geraete_rename():
-    data = request.json
+    data = request.json or {}
     conn = get_db()
     conn.execute("UPDATE geraete SET name=? WHERE seriennummer=?",
                  (data.get("name",""), data.get("seriennummer","")))
@@ -599,7 +604,11 @@ def editor_process():
     img = fit_to_pocketbook(img)
 
     preview_name = "preview_" + filename
-    img.save(os.path.join(TEMP, session_id, preview_name), "PNG")
+    try:
+        out_path = safe_path(TEMP, session_id, preview_name)
+    except ValueError:
+        return jsonify({"status": "error", "message": "Ungültiger Pfad"}), 400
+    img.save(out_path, "PNG")
     return jsonify({"status": "ok", "preview": preview_name})
 
 @app.route("/api/editor/save", methods=["POST"])
@@ -609,14 +618,17 @@ def editor_save():
     filename   = data.get("filename","")
     buch       = sanitize_name(data.get("buch",""))
     marsch     = sanitize_name(data.get("marsch",""))
-    instr      = data.get("instrument","")
+    instr      = sanitize_name(data.get("instrument",""))
     seite      = int(data.get("seite", 1))
 
     if not all([buch, marsch, instr]):
         return jsonify({"status": "error", "message": "Fehlende Parameter"})
 
-    preview  = os.path.join(TEMP, session_id, "preview_" + filename)
-    original = os.path.join(TEMP, session_id, filename)
+    try:
+        preview  = safe_path(TEMP, session_id, "preview_" + filename)
+        original = safe_path(TEMP, session_id, filename)
+    except ValueError:
+        return jsonify({"status": "error", "message": "Ungültiger Pfad"}), 400
 
     if os.path.exists(preview):
         src = preview
@@ -627,7 +639,10 @@ def editor_save():
     else:
         return jsonify({"status": "error", "message": "Datei nicht gefunden"})
 
-    dest_dir  = os.path.join(BASE, instr, buch, marsch)
+    try:
+        dest_dir = safe_path(BASE, instr, buch, marsch)
+    except ValueError:
+        return jsonify({"status": "error", "message": "Ungültiger Pfad"}), 400
     os.makedirs(dest_dir, exist_ok=True)
     dest_file = f"seite_{seite:02d}.png"
     dest_path = os.path.join(dest_dir, dest_file)
@@ -654,7 +669,9 @@ def editor_save():
 
 @app.route("/api/editor/cleanup", methods=["POST"])
 def editor_cleanup():
-    session_id = request.json.get("session_id","")
+    session_id = (request.json or {}).get("session_id","")
+    if not session_id:
+        return jsonify({"status": "ok"})
     try:
         sd = safe_path(TEMP, session_id)
         if os.path.isdir(sd):
@@ -781,7 +798,11 @@ def ki_save():
                 continue
             seite_counter[instr] = seite_counter.get(instr, 0) + 1
             seite      = seite_counter[instr]
-            dest_dir   = os.path.join(BASE, instr, buch, marsch)
+            try:
+                dest_dir = safe_path(BASE, instr, buch, marsch)
+            except ValueError:
+                errors.append(f"{page}: Ungültiges Instrument '{instr}'")
+                continue
             os.makedirs(dest_dir, exist_ok=True)
             dest_file  = f"seite_{seite:02d}.png"
             dest_path  = os.path.join(dest_dir, dest_file)
@@ -794,7 +815,10 @@ def ki_save():
             """, (marsch_id, instr, dest_file, dest_path, seite, h))
             saved += 1
         conn.commit()
-        shutil.rmtree(os.path.join(TEMP, session_id), ignore_errors=True)
+        try:
+            shutil.rmtree(safe_path(TEMP, session_id), ignore_errors=True)
+        except ValueError:
+            pass
         return jsonify({"status": "ok", "saved": saved, "errors": errors})
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)})
@@ -803,33 +827,80 @@ def ki_save():
 
 # ── UDP Broadcast ─────────────────────────────────────────────────
 
-def _get_local_ips():
+def _get_interfaces():
+    """Gibt Liste von (ip, broadcast) für alle aktiven Non-Loopback-Interfaces zurück.
+    Parst ipconfig auf Windows (zuverlässiger als gethostbyname_ex, findet Hotspot-Interfaces).
+    Berechnet subnet-directed broadcast — Android-Hotspots blockieren 255.255.255.255."""
+    result = []
     try:
-        return [ip for ip in socket.gethostbyname_ex(socket.gethostname())[2]
-                if not ip.startswith("127.")]
+        out = subprocess.run(["ipconfig"], capture_output=True, text=True, timeout=3).stdout
+        current_ip = None
+        for line in out.splitlines():
+            m_ip   = re.search(r"IPv4[^:]*:\s*([\d.]+)", line)
+            m_mask = re.search(r"(?:Subnetzmaske|Subnet Mask)[^:]*:\s*([\d.]+)", line)
+            if m_ip:
+                current_ip = m_ip.group(1)
+            if m_mask and current_ip:
+                try:
+                    net = ipaddress.IPv4Network(f"{current_ip}/{m_mask.group(1)}", strict=False)
+                    result.append((current_ip, str(net.broadcast_address)))
+                except Exception:
+                    result.append((current_ip, "255.255.255.255"))
+                current_ip = None
     except Exception:
-        return []
+        pass
+    if not result:
+        try:
+            for ip in socket.gethostbyname_ex(socket.gethostname())[2]:
+                if not ip.startswith("127."):
+                    result.append((ip, "255.255.255.255"))
+        except Exception:
+            pass
+    return result
 
 def _udp_broadcast():
     msg = f"TUTTI:{HTTP_PORT}".encode()
     while True:
-        for ip in _get_local_ips():
-            # Reuse one socket per IP per iteration — don't leak sockets
+        for ip, broadcast in _get_interfaces():
             sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             try:
                 sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
                 sock.bind((ip, 0))
-                sock.sendto(msg, ("255.255.255.255", UDP_PORT))
+                sock.sendto(msg, (broadcast, UDP_PORT))
+                log.debug("UDP broadcast: %s -> %s:%d", ip, broadcast, UDP_PORT)
             except Exception:
                 pass
             finally:
                 sock.close()
         time.sleep(2)
 
+def _udp_discovery_listener():
+    """Empfängt 'TUTTIFIND' vom PocketBook, antwortet per Unicast.
+    Funktioniert auf Hotspots wo Server→Client-Broadcasts blockiert sind."""
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    try:
+        sock.bind(('0.0.0.0', UDP_FIND_PORT))
+    except Exception as e:
+        log.warning("UDP discovery listener konnte nicht starten (Port %d): %s", UDP_FIND_PORT, e)
+        sock.close()
+        return
+    log.info("UDP discovery listener auf Port %d", UDP_FIND_PORT)
+    while True:
+        try:
+            data, addr = sock.recvfrom(32)
+            if data.strip() == b'TUTTIFIND':
+                reply = f"TUTTI:{HTTP_PORT}".encode()
+                sock.sendto(reply, addr)
+                log.info("Discovery: %s -> TUTTI:%d", addr[0], HTTP_PORT)
+        except Exception:
+            pass
+
 # ── Entry Point ───────────────────────────────────────────────────
 
 if __name__ == "__main__":
     init_db()
     threading.Thread(target=_udp_broadcast, daemon=True).start()
+    threading.Thread(target=_udp_discovery_listener, daemon=True).start()
     log.info("Tutti-Server läuft auf http://0.0.0.0:%d", HTTP_PORT)
     app.run(host="0.0.0.0", port=HTTP_PORT, debug=False)

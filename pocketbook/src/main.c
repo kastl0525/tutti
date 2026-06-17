@@ -2,6 +2,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <unistd.h>
 #include "../include/marsch.h"
 #include "loadimg.h"
 #include "sync.h"
@@ -130,8 +131,11 @@ static void load_config(void) {
         else if (strncmp(line,"port=",5)==0)       g_server_port=atoi(line+5);
         else if (strncmp(line,"server=",7)==0) {
             strncpy(g_server_ip,line+7,31);
+            g_server_ip[31]='\0';
             int l=strlen(g_server_ip);
-            if (l>0&&g_server_ip[l-1]=='\n') g_server_ip[l-1]='\0';
+            /* \r\n stripping — Windows-Editoren speichern mit \r\n */
+            while (l>0 && (g_server_ip[l-1]=='\n' || g_server_ip[l-1]=='\r'))
+                g_server_ip[--l]='\0';
         }
     }
     fclose(f);
@@ -754,8 +758,14 @@ static void do_sync(void) {
     g_view=VIEW_SYNC;
     render_current();
 
-    /* WLAN zuerst verbinden, dann Server suchen */
+    /* WLAN verbinden und auf Stabilisierung warten (bis zu 5s),
+       bevor UDP-Discovery startet — Hotspot-Verbindungen brauchen länger */
     if (GetNetState()!=NET_CONNECTED) NetConnect(NULL);
+    {
+        int wait;
+        for (wait = 0; wait < 10 && GetNetState()!=NET_CONNECTED; wait++)
+            usleep(500000); /* 500ms pro Schritt, max 5s gesamt */
+    }
     char disc_ip[32];
     if (discover_server(disc_ip, sizeof(disc_ip))) {
         strncpy(g_server_ip, disc_ip, sizeof(g_server_ip)-1);
@@ -999,6 +1009,7 @@ static void handle_touch(int x, int y) {
             if (y>=LIST_TOP&&y<SH-FOOTER_H) {
                 int idx=(y-LIST_TOP)/ROW_H+g_list_offset;
                 if (idx>=0&&idx<g_filtered_stimme_count) {
+                    if (g_instr_sel<0||g_instr_sel>=g_filtered_reg_count) break;
                     g_sel_register=g_filtered_regs[g_instr_sel];
                     g_sel_stimme=g_filtered_stimmen[idx];
                     save_config();

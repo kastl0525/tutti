@@ -16,7 +16,6 @@ typedef struct {
     char marsch[256];
     char datei[256];
     char hash[64];
-    int  seite;
 } SyncFile;
 
 typedef struct {

@@ -99,19 +99,53 @@ static int parse_file_list(const char *json, SyncFileList *list) {
     return list->count;
 }
 
-int discover_server(char *ip_out, int ip_out_len) {
+#define TUTTI_UDP_PASSIVE_PORT 5001
+#define TUTTI_UDP_FIND_PORT    5002
+
+/* Passiv: wartet auf TUTTI-Broadcast vom Server (funktioniert auf regulärem WLAN).
+   Timeout tv_sec Sekunden. */
+static int _passive_discover(char *ip_out, int ip_out_len, int tv_sec) {
     int sock = socket(AF_INET, SOCK_DGRAM, 0);
     if (sock < 0) return 0;
-
-    struct timeval tv = {3, 0};
+    struct timeval tv = {tv_sec, 0};
     setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
-
+    int reuse = 1;
+    setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
     struct sockaddr_in addr;
     memset(&addr, 0, sizeof(addr));
     addr.sin_family      = AF_INET;
-    addr.sin_port        = htons(5001);
+    addr.sin_port        = htons(TUTTI_UDP_PASSIVE_PORT);
     addr.sin_addr.s_addr = INADDR_ANY;
-    if (bind(sock, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
+    if (bind(sock, (struct sockaddr *)&addr, sizeof(addr)) < 0) { close(sock); return 0; }
+    char buf[32];
+    struct sockaddr_in sender;
+    socklen_t slen = sizeof(sender);
+    ssize_t n = recvfrom(sock, buf, sizeof(buf)-1, 0, (struct sockaddr *)&sender, &slen);
+    close(sock);
+    if (n < 6) return 0;
+    buf[n] = '\0';
+    if (strncmp(buf, "TUTTI:", 6) != 0) return 0;
+    strncpy(ip_out, inet_ntoa(sender.sin_addr), ip_out_len - 1);
+    ip_out[ip_out_len - 1] = '\0';
+    return 1;
+}
+
+/* Aktiv: sendet TUTTIFIND als Broadcast, wartet auf Unicast-Antwort vom Server.
+   Funktioniert auf Android-Hotspots wo Server→Client-Broadcasts blockiert sind. */
+static int _active_discover(char *ip_out, int ip_out_len, int tv_sec) {
+    int sock = socket(AF_INET, SOCK_DGRAM, 0);
+    if (sock < 0) return 0;
+    int bc = 1;
+    setsockopt(sock, SOL_SOCKET, SO_BROADCAST, &bc, sizeof(bc));
+    struct timeval tv = {tv_sec, 0};
+    setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+
+    struct sockaddr_in dest;
+    memset(&dest, 0, sizeof(dest));
+    dest.sin_family      = AF_INET;
+    dest.sin_port        = htons(TUTTI_UDP_FIND_PORT);
+    dest.sin_addr.s_addr = INADDR_BROADCAST;
+    if (sendto(sock, "TUTTIFIND", 9, 0, (struct sockaddr *)&dest, sizeof(dest)) < 0) {
         close(sock);
         return 0;
     }
@@ -119,17 +153,43 @@ int discover_server(char *ip_out, int ip_out_len) {
     char buf[32];
     struct sockaddr_in sender;
     socklen_t slen = sizeof(sender);
-    ssize_t n = recvfrom(sock, buf, sizeof(buf)-1, 0,
-                         (struct sockaddr *)&sender, &slen);
+    ssize_t n = recvfrom(sock, buf, sizeof(buf)-1, 0, (struct sockaddr *)&sender, &slen);
     close(sock);
-
     if (n < 6) return 0;
     buf[n] = '\0';
     if (strncmp(buf, "TUTTI:", 6) != 0) return 0;
-
     strncpy(ip_out, inet_ntoa(sender.sin_addr), ip_out_len - 1);
     ip_out[ip_out_len - 1] = '\0';
     return 1;
+}
+
+/* Kombinierte Discovery: erst passiv (reguläres WLAN), dann aktiv (Hotspot).
+   Gesamt-Timeout ca. 12 Sekunden. */
+int discover_server(char *ip_out, int ip_out_len) {
+    /* Kurzer passiver Versuch — wenn Server gerade gesendet hat, sofort fertig */
+    if (_passive_discover(ip_out, ip_out_len, 2)) return 1;
+    /* Aktive Discovery: PocketBook fragt, Server antwortet per Unicast */
+    int i;
+    for (i = 0; i < 3; i++) {
+        if (_active_discover(ip_out, ip_out_len, 2)) return 1;
+        /* Noch ein passiver Versuch zwischen den aktiven */
+        if (_passive_discover(ip_out, ip_out_len, 1)) return 1;
+    }
+    return 0;
+}
+
+static void build_device_id(char *out, int size) {
+    char *serial    = GetSerialNumber();
+    char *model     = GetDeviceModel();
+    char *devicekey = GetDeviceKey();
+    if (serial && strlen(serial) > 0)
+        snprintf(out, size, "%s", serial);
+    else if (devicekey && strlen(devicekey) > 0)
+        snprintf(out, size, "%s", devicekey);
+    else if (model && strlen(model) > 0)
+        snprintf(out, size, "%s_reg", model);
+    else
+        snprintf(out, size, "PB_unknown");
 }
 
 SyncResult sync_start(const char *server_ip, int port,
@@ -244,13 +304,19 @@ SyncResult sync_start(const char *server_ip, int port,
         fclose(fp);
 
         if (res==CURLE_OK) {
-            (*downloaded)++;
-            /* Hash speichern fuer naechsten Sync */
-            if (f->hash[0]) {
-                char hash_path[SYNC_MAX_PATH];
-                snprintf(hash_path, sizeof(hash_path), "%s.hash", local_path);
-                FILE *hf = fopen(hash_path, "w");
-                if (hf) { fputs(f->hash, hf); fclose(hf); }
+            long http_code = 0;
+            curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &http_code);
+            if (http_code >= 200 && http_code < 300) {
+                (*downloaded)++;
+                /* Hash speichern fuer naechsten Sync */
+                if (f->hash[0]) {
+                    char hash_path[SYNC_MAX_PATH];
+                    snprintf(hash_path, sizeof(hash_path), "%s.hash", local_path);
+                    FILE *hf = fopen(hash_path, "w");
+                    if (hf) { fputs(f->hash, hf); fclose(hf); }
+                }
+            } else {
+                remove(local_path);
             }
         } else {
             remove(local_path);
@@ -259,7 +325,8 @@ SyncResult sync_start(const char *server_ip, int port,
 
     /* ── Reihenfolge-Dateien pro Buch herunterladen ── */
     /* Alle Buecher sammeln die wir haben */
-    char seen_bucher[SYNC_MAX_FILES][SYNC_MAX_PATH];
+    /* static: 512 KB auf dem Stack wäre zu viel für ARM-Embedded */
+    static char seen_bucher[SYNC_MAX_FILES][SYNC_MAX_PATH];
     int buch_count = 0, bi;
     for (i = 0; i < list->count; i++) {
         int found = 0;
@@ -411,17 +478,7 @@ SyncResult sync_start(const char *server_ip, int port,
     snprintf(log_url,sizeof(log_url),"http://%s:%d/api/sync_log",server_ip,port);
     char post_data[256];
     char device_id[64];
-    char *serial    = GetSerialNumber();
-    char *model     = GetDeviceModel();
-    char *devicekey = GetDeviceKey();
-    if (serial && strlen(serial)>0)
-        snprintf(device_id,sizeof(device_id),"%s",serial);
-    else if (devicekey && strlen(devicekey)>0)
-        snprintf(device_id,sizeof(device_id),"%s",devicekey);
-    else if (model && strlen(model)>0)
-        snprintf(device_id,sizeof(device_id),"%s_%s",model,instrument);
-    else
-        snprintf(device_id,sizeof(device_id),"PB_%s",instrument);
+    build_device_id(device_id, sizeof(device_id));
 
     snprintf(post_data,sizeof(post_data),
              "{\"geraet\":\"%s\",\"instrument\":\"%s\"}",
@@ -441,20 +498,6 @@ SyncResult sync_start(const char *server_ip, int port,
     free(list);
     curl_easy_cleanup(curl);
     return SYNC_OK;
-}
-
-static void build_device_id(char *out, int size) {
-    char *serial    = GetSerialNumber();
-    char *model     = GetDeviceModel();
-    char *devicekey = GetDeviceKey();
-    if (serial && strlen(serial) > 0)
-        snprintf(out, size, "%s", serial);
-    else if (devicekey && strlen(devicekey) > 0)
-        snprintf(out, size, "%s", devicekey);
-    else if (model && strlen(model) > 0)
-        snprintf(out, size, "%s_reg", model);
-    else
-        snprintf(out, size, "PB_unknown");
 }
 
 SyncResult register_device(const char *server_ip, int port) {

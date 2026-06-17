@@ -227,5 +227,13 @@ Läuft auf `http://0.0.0.0:5000`
 ## GitHub
 Repository: `https://github.com/kastl0525/tutti` (privat, geplante Open-Source-Veröffentlichung)
 
+**Git-Workflow**: Nach jeder abgeschlossenen Änderungsserie immer committen UND pushen:
+```cmd
+git add -p
+git commit -m "..."
+git push
+```
+Kein lokaler Commit ohne anschließenden Push — das Repo auf GitHub ist immer der aktuelle Stand.
+
 ## Offene Features (TODO)
 (keine — alle Features implementiert)

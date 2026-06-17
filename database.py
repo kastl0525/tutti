@@ -93,7 +93,8 @@ def sync_from_filesystem():
                 for i, datei in enumerate(dateien):
                     full = os.path.join(marsch_path, datei)
                     try:
-                        h = hashlib.md5(open(full, 'rb').read()).hexdigest()
+                        with open(full, 'rb') as fh:
+                            h = hashlib.md5(fh.read()).hexdigest()
                     except OSError:
                         h = ""
                     c.execute("""
