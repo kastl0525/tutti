@@ -101,7 +101,7 @@ static int parse_file_list(const char *json, SyncFileList *list) {
 }
 
 #define TUTTI_UDP_PASSIVE_PORT 5001
-#define TUTTI_UDP_FIND_PORT    5002
+#define TUTTI_UDP_FIND_PORT    5003
 
 /* Passiv: wartet auf TUTTI-Broadcast vom Server (funktioniert auf regulärem WLAN).
    Timeout tv_sec Sekunden. */

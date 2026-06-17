@@ -11,7 +11,7 @@ OLLAMA_MODEL = "llava:7b"
 
 PB_W, PB_H = 1680, 1264          # PocketBook Era U700 resolution
 UDP_PORT        = 5001   # Server→Client broadcast (passiv)
-UDP_FIND_PORT   = 5002   # Client→Server active discovery (Unicast-Antwort)
+UDP_FIND_PORT   = 5003   # Client→Server active discovery (Unicast-Antwort)
 HTTP_PORT       = 5000
 
 INSTRUMENTS = [
