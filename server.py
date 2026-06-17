@@ -369,27 +369,26 @@ def api_delete():
 @app.route("/api/list/<instrument>")
 def api_list(instrument):
     try:
-        instr_path = safe_path(BASE, instrument)
+        safe_path(BASE, instrument)
     except ValueError:
         return jsonify({"status": "error", "files": []})
-    files = []
-    if os.path.isdir(instr_path):
-        for buch in sorted(os.listdir(instr_path)):
-            buch_path = os.path.join(instr_path, buch)
-            if not os.path.isdir(buch_path):
-                continue
-            for marsch in sorted(os.listdir(buch_path)):
-                marsch_path = os.path.join(buch_path, marsch)
-                if not os.path.isdir(marsch_path):
-                    continue
-                for datei in sorted(os.listdir(marsch_path)):
-                    if not datei.lower().endswith(('.png','.jpg','.jpeg')):
-                        continue
-                    full = os.path.join(marsch_path, datei)
-                    files.append({
-                        "buch": buch, "marsch": marsch, "datei": datei,
-                        "hash": file_hash(full), "seite": len(files) + 1,
-                    })
+    conn = get_db()
+    try:
+        rows = conn.execute("""
+            SELECT mb.name as buch, m.name as marsch, s.datei_name, s.seite, s.hash
+            FROM stimmen s
+            JOIN maersche m ON m.id = s.marsch_id
+            JOIN marschbuecher mb ON mb.id = m.buch_id
+            WHERE s.instrument = ?
+            ORDER BY mb.name, m.reihenfolge, m.name, s.seite
+        """, (instrument,)).fetchall()
+    finally:
+        conn.close()
+    files = [
+        {"buch": r["buch"], "marsch": r["marsch"],
+         "datei": r["datei_name"], "hash": r["hash"] or "", "seite": r["seite"]}
+        for r in rows
+    ]
     return jsonify({"status": "ok", "files": files})
 
 @app.route("/api/file/<instrument>/<buch>/<marsch>/<datei>")
