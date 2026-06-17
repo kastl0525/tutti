@@ -910,8 +910,9 @@ def _udp_discovery_listener():
 # ── Entry Point ───────────────────────────────────────────────────
 
 if __name__ == "__main__":
+    from waitress import serve
     init_db()
     threading.Thread(target=_udp_broadcast, daemon=True).start()
     threading.Thread(target=_udp_discovery_listener, daemon=True).start()
     log.info("Tutti-Server läuft auf http://0.0.0.0:%d", HTTP_PORT)
-    app.run(host="0.0.0.0", port=HTTP_PORT, debug=False)
+    serve(app, host="0.0.0.0", port=HTTP_PORT, threads=4)
