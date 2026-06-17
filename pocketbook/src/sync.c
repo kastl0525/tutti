@@ -19,8 +19,9 @@ typedef struct {
 
 static size_t write_buffer(void *ptr, size_t size, size_t nmemb, HttpBuffer *buf) {
     size_t new_size = buf->size + size * nmemb;
-    buf->data = realloc(buf->data, new_size + 1);
-    if (!buf->data) return 0;
+    char *tmp = realloc(buf->data, new_size + 1);
+    if (!tmp) return 0;
+    buf->data = tmp;
     memcpy(buf->data + buf->size, ptr, size * nmemb);
     buf->size = new_size;
     buf->data[new_size] = '\0';
@@ -532,8 +533,10 @@ int fetch_assigned_instruments(const char *server_ip, int port,
     char device_id[64];
     build_device_id(device_id, sizeof(device_id));
     char url[512];
+    char *enc_id = curl_easy_escape(curl, device_id, 0);
     snprintf(url, sizeof(url), "http://%s:%d/api/geraete/%s/instrumente",
-             server_ip, port, device_id);
+             server_ip, port, enc_id ? enc_id : device_id);
+    if (enc_id) curl_free(enc_id);
     HttpBuffer buf = {malloc(1), 0};
     curl_easy_setopt(curl, CURLOPT_URL, url);
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, write_buffer);
