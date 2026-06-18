@@ -6,7 +6,7 @@ from flask import Flask, jsonify, send_file, request, render_template
 from PIL import Image, ImageEnhance, ImageFilter
 import pytesseract
 
-from config import BASE, TEMP, PB_W, PB_H, TESSERACT, OLLAMA_URL, OLLAMA_MODEL, INSTRUMENTS, UDP_PORT, UDP_FIND_PORT, HTTP_PORT
+from config import BASE, TEMP, PB_W, PB_H, TESSERACT, OLLAMA_URL, OLLAMA_MODEL, INSTRUMENTS, UDP_PORT, UDP_FIND_PORT, HTTP_PORT, CERT_PATH, KEY_PATH
 from database import get_db, init_db, sync_from_filesystem, REIHENFOLGE_ORDER
 
 # ── Logging ──────────────────────────────────────────────────────
@@ -907,14 +907,46 @@ def _udp_discovery_listener():
         except Exception:
             pass
 
+# ── Zertifikat ───────────────────────────────────────────────────
+
+def _generate_cert():
+    """Selbstsigniertes TLS-Zertifikat mit SAN für alle lokalen IPs erzeugen."""
+    import tempfile
+    ips = list(dict.fromkeys(
+        ["127.0.0.1"] + [ip for ip, _ in _get_interfaces()]
+    ))
+    san = ",".join(f"IP:{ip}" for ip in ips)
+    cfg = (
+        "[req]\nprompt=no\ndistinguished_name=dn\nx509_extensions=v3\n"
+        "[dn]\nCN=tutti-server\n"
+        f"[v3]\nsubjectAltName={san}\nbasicConstraints=CA:TRUE\n"
+    )
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.cfg', delete=False) as f:
+        f.write(cfg)
+        cfg_path = f.name
+    try:
+        subprocess.run([
+            "openssl", "req", "-x509", "-newkey", "rsa:2048",
+            "-keyout", KEY_PATH, "-out", CERT_PATH,
+            "-days", "3650", "-nodes", "-config", cfg_path,
+        ], check=True, capture_output=True)
+        log.info("TLS-Zertifikat erzeugt: %s", CERT_PATH)
+    finally:
+        os.unlink(cfg_path)
+
 # ── Entry Point ───────────────────────────────────────────────────
 
 if __name__ == "__main__":
-    from waitress import serve
+    from cheroot import wsgi
+    from cheroot.ssl.builtin import BuiltinSSLAdapter
     init_db()
+    if not (os.path.exists(CERT_PATH) and os.path.exists(KEY_PATH)):
+        _generate_cert()
     threading.Thread(target=_udp_broadcast, daemon=True).start()
     threading.Thread(target=_udp_discovery_listener, daemon=True).start()
-    log.info("Tutti-Server läuft auf Port %d", HTTP_PORT)
+    log.info("Tutti-Server läuft auf Port %d (HTTPS)", HTTP_PORT)
     for ip, _ in _get_interfaces():
-        log.info("  → http://%s:%d", ip, HTTP_PORT)
-    serve(app, host="0.0.0.0", port=HTTP_PORT, threads=4)
+        log.info("  → https://%s:%d", ip, HTTP_PORT)
+    server = wsgi.Server(("0.0.0.0", HTTP_PORT), app, numthreads=4)
+    server.ssl_adapter = BuiltinSSLAdapter(CERT_PATH, KEY_PATH)
+    server.start()

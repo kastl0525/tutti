@@ -209,9 +209,13 @@ SyncResult sync_start(const char *server_ip, int port,
     CURL *curl=curl_easy_init();
     if (!curl) return SYNC_SERVER_ERROR;
 
+    /* Self-signed Zertifikat akzeptieren (lokales Netzwerk) */
+    curl_easy_setopt(curl,CURLOPT_SSL_VERIFYPEER,0L);
+    curl_easy_setopt(curl,CURLOPT_SSL_VERIFYHOST,0L);
+
     /* Dateiliste holen */
     char url[512];
-    snprintf(url,sizeof(url),"http://%s:%d/api/list/%s",server_ip,port,instrument);
+    snprintf(url,sizeof(url),"https://%s:%d/api/list/%s",server_ip,port,instrument);
 
     HttpBuffer buf={0};
     buf.data=malloc(1); buf.size=0;
@@ -283,7 +287,7 @@ SyncResult sync_start(const char *server_ip, int port,
         char *enc_buch   = curl_easy_escape(curl, f->buch,   0);
         char *enc_marsch = curl_easy_escape(curl, f->marsch, 0);
         char *enc_datei  = curl_easy_escape(curl, f->datei,  0);
-        snprintf(url,sizeof(url),"http://%s:%d/api/file/%s/%s/%s/%s",
+        snprintf(url,sizeof(url),"https://%s:%d/api/file/%s/%s/%s/%s",
                  server_ip,port,instrument,
                  enc_buch   ? enc_buch   : f->buch,
                  enc_marsch ? enc_marsch : f->marsch,
@@ -339,7 +343,7 @@ SyncResult sync_start(const char *server_ip, int port,
     for (bi = 0; bi < buch_count; bi++) {
         char *enc_instr = curl_easy_escape(curl, instrument, 0);
         char *enc_buch  = curl_easy_escape(curl, seen_bucher[bi], 0);
-        snprintf(url, sizeof(url), "http://%s:%d/api/order/%s/%s",
+        snprintf(url, sizeof(url), "https://%s:%d/api/order/%s/%s",
                  server_ip, port,
                  enc_instr ? enc_instr : instrument,
                  enc_buch  ? enc_buch  : seen_bucher[bi]);
@@ -476,7 +480,7 @@ SyncResult sync_start(const char *server_ip, int port,
 
     /* Sync-Log */
     char log_url[512];
-    snprintf(log_url,sizeof(log_url),"http://%s:%d/api/sync_log",server_ip,port);
+    snprintf(log_url,sizeof(log_url),"https://%s:%d/api/sync_log",server_ip,port);
     char post_data[256];
     char device_id[64];
     build_device_id(device_id, sizeof(device_id));
@@ -507,7 +511,7 @@ SyncResult register_device(const char *server_ip, int port) {
     char device_id[64];
     build_device_id(device_id, sizeof(device_id));
     char url[512];
-    snprintf(url, sizeof(url), "http://%s:%d/api/sync_log", server_ip, port);
+    snprintf(url, sizeof(url), "https://%s:%d/api/sync_log", server_ip, port);
     char post_data[256];
     snprintf(post_data, sizeof(post_data), "{\"geraet\":\"%s\",\"instrument\":\"\"}", device_id);
     struct curl_slist *headers = NULL;
@@ -534,7 +538,7 @@ int fetch_assigned_instruments(const char *server_ip, int port,
     build_device_id(device_id, sizeof(device_id));
     char url[512];
     char *enc_id = curl_easy_escape(curl, device_id, 0);
-    snprintf(url, sizeof(url), "http://%s:%d/api/geraete/%s/instrumente",
+    snprintf(url, sizeof(url), "https://%s:%d/api/geraete/%s/instrumente",
              server_ip, port, enc_id ? enc_id : device_id);
     if (enc_id) curl_free(enc_id);
     HttpBuffer buf = {malloc(1), 0};
