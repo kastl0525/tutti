@@ -12,6 +12,7 @@ server.py          # Flask API + Bildeditor
 database.py        # SQLite Setup
 noten.db           # SQLite DB
 templates/index.html   # Web-Interface (Single Page App) — Bordeaux/Notenpapier Theme
+templates/login.html   # Login-Seite (Session-Auth), gleiches Theme
 templates/Tutti - Notenpapier final.html  # Design-Referenz (statisches Mockup, nicht live)
 static/tutti_logo_small.svg
 static/tutti_logo.png
@@ -225,13 +226,16 @@ POST /api/ki/save
 - **api_marsche/api_order gemergt**: eine Handler-Funktion `api_marsche(buch, instrument=None)` mit zwei `@app.route`-Decorators — war 1:1 Code-Duplikat.
 - **Toter Code entfernt**: Cropper.js (CDN-Includes + Stub-Wrapper, durch eigenen Canvas-Cropper ersetzt), kaputtes Undo-Feature (`executeUndo` rief `undoFn` nie auf, da beide Call-Sites `null` übergaben — `offerUndo` ist jetzt nur noch ein Toast ohne Undo-Anspruch), `loadKiBuecher()`/`setupDragSort()` (unreferenziert), alter Verzeichnis-Fallback in `/api/file`.
 
-## Web-Login (Basic Auth)
-Das Web-Interface (Admin-Routen) ist per HTTP Basic Auth geschützt. Passwort setzen/ändern:
+## Web-Login (Session, eigene Login-Seite)
+Das Web-Interface (Admin-Routen) ist per Session-Login geschützt — eigene Login-Seite im Bordeaux-Theme (`templates/login.html`), kein Basic-Auth-Browser-Popup. Passwort setzen/ändern:
 ```cmd
 python C:\tutti\server.py --set-password
 ```
-Fragt Benutzername (Default `kapellmeister`) + Passwort interaktiv ab, speichert Hash in `web_auth.txt` (gitignored, `config.WEB_AUTH_FILE`). Ohne gesetztes Passwort antworten Admin-Routen mit `503`.
-**Offen ohne Login** (`PUBLIC_ENDPOINTS` in server.py): `/api/list`, `/api/file`, `/api/order`, `/api/sync_log`, `/api/geraete/<serial>/instrumente` (GET) — das sind die PocketBook-Sync-Routen, das Gerät schickt keine Zugangsdaten. `/api/order` ist deshalb eine **eigene Route** (`api_order`), obwohl sie dieselbe Logik wie `api_marsche` nutzt (`_marsche_response()`-Helper) — nur getrennt wegen der Auth-Grenze.
+Fragt Benutzername (Default `kapellmeister`) + Passwort interaktiv ab (im echten Terminal ausführen, nicht via Pipe — `getpass` braucht eine echte Konsole). Speichert Username, Passwort-Hash und ein neu generiertes Session-Secret in `web_auth.txt` (gitignored, `config.WEB_AUTH_FILE`) — ein Passwortwechsel invalidiert damit automatisch alle bestehenden Logins. Ohne gesetztes Passwort antworten Admin-Routen mit `503`.
+
+**Ablauf**: `require_web_login()` (`@app.before_request`) prüft `session['authed']`; fehlt sie, redirect zu `/login?next=<pfad>` (bei `/api/*`-Routen stattdessen `401`-JSON statt Redirect, da das keine Seitennavigation ist). `/login` (GET zeigt Formular, POST prüft Zugangsdaten) und `/logout` (Session löschen) sind eigene Routen. Sessions halten `PERMANENT_SESSION_LIFETIME=30 Tage`. Logout-Link im Topbar von index.html.
+
+**Offen ohne Login** (`PUBLIC_ENDPOINTS` in server.py): `/login`, `/logout`, `/api/list`, `/api/file`, `/api/order`, `/api/sync_log`, `/api/geraete/<serial>/instrumente` (GET) — das sind die PocketBook-Sync-Routen, das Gerät schickt keine Zugangsdaten. `/api/order` ist deshalb eine **eigene Route** (`api_order`), obwohl sie dieselbe Logik wie `api_marsche` nutzt (`_marsche_response()`-Helper) — nur getrennt wegen der Auth-Grenze.
 
 ## Backup
 Automatischer Hintergrund-Thread (`_backup_loop()` in server.py, wie die UDP-Threads) sichert einmal täglich `noten.db` + `marschmusik/` als Zip nach `C:\tutti\backups\` (gitignored), behält die letzten `BACKUP_KEEP=7` (config.py). Läuft auch sofort beim Serverstart einmal durch.

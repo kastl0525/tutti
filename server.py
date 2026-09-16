@@ -1,8 +1,9 @@
-import os, sys, hashlib, uuid, shutil, re, socket, threading, time, logging, subprocess, zipfile
+import os, sys, hashlib, uuid, shutil, re, secrets, socket, threading, time, logging, subprocess, zipfile
 import ipaddress
 import urllib.request, json as jsonlib
+from datetime import timedelta
 
-from flask import Flask, jsonify, send_file, request, render_template
+from flask import Flask, jsonify, send_file, request, render_template, session, redirect, url_for
 from werkzeug.security import generate_password_hash, check_password_hash
 from PIL import Image, ImageEnhance, ImageFilter
 import pytesseract
@@ -24,13 +25,15 @@ pytesseract.pytesseract.tesseract_cmd = TESSERACT
 app = Flask(__name__)
 
 # ── Web-Login ────────────────────────────────────────────────────
-# Schützt das Web-Interface (Admin-Routen) mit HTTP Basic Auth.
-# PocketBook-Sync-Routen bleiben absichtlich offen (siehe PUBLIC_ENDPOINTS) —
-# das Gerät schickt keine Zugangsdaten, und ein Passwortwechsel soll nicht
-# jedes Gerät aussperren, bis es manuell neu konfiguriert wird.
+# Schützt das Web-Interface (Admin-Routen) per Session-Login (eigene Login-Seite,
+# kein Basic-Auth-Browser-Popup). PocketBook-Sync-Routen bleiben absichtlich offen
+# (siehe PUBLIC_ENDPOINTS) — das Gerät schickt keine Zugangsdaten, und ein
+# Passwortwechsel soll nicht jedes Gerät aussperren, bis es neu konfiguriert wird.
 
 PUBLIC_ENDPOINTS = {
     "static",
+    "login",
+    "logout",
     "api_order",
     "api_list",
     "api_file",
@@ -39,31 +42,70 @@ PUBLIC_ENDPOINTS = {
 }
 
 def load_web_auth():
+    """Gibt (username, password_hash, session_secret) zurück, oder (None, None, None)."""
     try:
         with open(WEB_AUTH_FILE, encoding="utf-8") as f:
             lines = [l.strip() for l in f if l.strip()]
-        if len(lines) >= 2:
-            return lines[0], lines[1]
+        if len(lines) >= 3:
+            return lines[0], lines[1], lines[2]
     except OSError:
         pass
-    return None, None
+    return None, None, None
 
 def save_web_auth(username, password):
+    """Neues Passwort speichern; erzeugt dabei auch ein neues Session-Secret
+    (invalidiert bestehende Logins — gewolltes Verhalten bei Passwortwechsel)."""
     os.makedirs(os.path.dirname(WEB_AUTH_FILE), exist_ok=True)
     with open(WEB_AUTH_FILE, "w", encoding="utf-8") as f:
         f.write(username + "\n")
         f.write(generate_password_hash(password) + "\n")
+        f.write(secrets.token_hex(32) + "\n")
+
+app.secret_key = load_web_auth()[2] or secrets.token_hex(32)
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    PERMANENT_SESSION_LIFETIME=timedelta(days=30),
+)
 
 @app.before_request
 def require_web_login():
     if request.endpoint in PUBLIC_ENDPOINTS or request.endpoint is None:
         return
-    username, pw_hash = load_web_auth()
+    username, _, _ = load_web_auth()
     if not username:
-        return ("Web-Login noch nicht eingerichtet — bitte 'python server.py --set-password' ausführen.", 503)
-    auth = request.authorization
-    if not auth or auth.username != username or not check_password_hash(pw_hash, auth.password):
-        return ("Zugriff verweigert", 401, {"WWW-Authenticate": 'Basic realm="Tutti"'})
+        msg = "Web-Login noch nicht eingerichtet — bitte 'python server.py --set-password' ausführen."
+        if request.path.startswith("/api/"):
+            return jsonify({"status": "error", "message": msg}), 503
+        return msg, 503
+    if session.get("authed"):
+        return
+    if request.path.startswith("/api/"):
+        return jsonify({"status": "error", "message": "Nicht angemeldet"}), 401
+    return redirect(url_for("login", next=request.path))
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    error = None
+    if request.method == "POST":
+        username, pw_hash, _ = load_web_auth()
+        u = request.form.get("username", "")
+        p = request.form.get("password", "")
+        if username and u == username and pw_hash and check_password_hash(pw_hash, p):
+            session.clear()
+            session["authed"] = True
+            session.permanent = True
+            next_url = request.args.get("next") or url_for("index")
+            if not next_url.startswith("/") or next_url.startswith("//"):
+                next_url = url_for("index")
+            return redirect(next_url)
+        error = "Benutzername oder Passwort falsch."
+    return render_template("login.html", error=error)
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
 
 # ── Helpers ───────────────────────────────────────────────────────
 
