@@ -816,6 +816,29 @@ static void do_sync(void) {
 
     char instr_folder[64];
     get_instrument_folder(instr_folder, sizeof(instr_folder));
+
+    if (g_assigned_count > 0) {
+        int still_assigned = 0, k;
+        for (k = 0; k < g_assigned_count; k++)
+            if (strcmp(instr_folder, g_assigned_instrs[k]) == 0) { still_assigned = 1; break; }
+        if (!still_assigned) {
+            /* Instrument wurde dem Geraet entzogen — zurueck zur Auswahl statt zu syncen */
+            g_sel_register = -1;
+            save_config();
+            g_sync_running = 0;
+            if (g_filtered_reg_count > 0) {
+                g_setup_sync_pending = 1;
+                g_instr_sel = 0; g_list_offset = 0;
+                g_view = VIEW_INSTR_REGISTER;
+            } else {
+                snprintf(g_sync_result, sizeof(g_sync_result),
+                         "Instrument nicht mehr zugewiesen. Bitte im Web zuweisen.");
+            }
+            render_current();
+            return;
+        }
+    }
+
     SyncResult r=sync_start(
         g_server_ip, g_server_port,
         instr_folder, LOCAL_BASE,
