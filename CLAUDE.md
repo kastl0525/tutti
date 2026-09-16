@@ -91,7 +91,10 @@ SDK: `~/pocketbook-sdk/SDK_481/`
 
 **Normaler Sync** (Instrument bereits konfiguriert):
 - Aktualisiert Instrumentenliste vom Server (falls Admin etwas geändert hat)
-- Synchronisiert Noten für das konfigurierte Instrument
+- Prüft, ob das aktuell konfigurierte Instrument noch in der frisch abgerufenen Zuweisungsliste steckt — falls nicht (Admin hat es entzogen), wird `g_sel_register` zurückgesetzt und derselbe Auswahl-Flow wie bei der Erstregistrierung angestoßen (`g_setup_sync_pending=1`, `VIEW_INSTR_REGISTER`), statt normal zu syncen
+- Sonst: synchronisiert Noten für das konfigurierte Instrument
+
+**Zugriffskontrolle (Server)**: `/api/list/<instrument>` und `/api/file/<instr>/<buch>/<marsch>/<datei>` verlangen einen `?device=<seriennummer>`-Query-Parameter und lehnen mit `403` ab, wenn das Instrument diesem Gerät nicht in `geraete_instrumente` zugewiesen ist (`device_allowed()` in server.py). So lässt sich einem Gerät ohne physischen Zugriff der Zugang entziehen — Zuweisung im Web entfernen (oder Geräte-Zeilen direkt in der DB löschen, es gibt aktuell keinen Lösch-Button im Web), nächster Sync-Versuch scheitert dann. `sync.c` schickt die Geräte-ID (`build_device_id()`) bei jeder Anfrage automatisch mit.
 
 **Wichtige Globals in main.c**:
 ```c
@@ -135,14 +138,14 @@ GET  /api/marsche/<buch>                       # Märsche + anzeigenummern
 POST /api/marsche_reihenfolge                  # Drag&Drop Reihenfolge
 POST /api/marsch_anzeigenummer                 # Nr. speichern
 GET  /api/overview/<buch>                      # LEFT JOIN Übersicht
-GET  /api/order/<instrument>/<buch>            # Reihenfolge+Labels für PB
+GET  /api/order/<instrument>/<buch>            # Reihenfolge+Labels für PB (selbe Handler-Funktion wie /api/marsche, instrument-Param wird nicht gefiltert)
 GET  /api/stimmen/<buch>/<marsch>              # Instrumente eines Marsches
 GET  /api/seiten/<buch>/<marsch>/<instr>       # Seiten mit mtime-Cache-Buster
 GET  /api/noten_bild/<instr>/<buch>/<marsch>/<datei>  # Cache-Control: no-cache
 POST /api/delete                               # buch/marsch/stimme
 POST /api/delete_seite                         # einzelne Seite
-GET  /api/list/<instrument>                    # PB Sync (mit hash)
-GET  /api/file/<instr>/<buch>/<marsch>/<datei>
+GET  /api/list/<instrument>?device=<seriennummer>   # PB Sync (mit hash) — 403 wenn Instrument dem Gerät nicht zugewiesen
+GET  /api/file/<instr>/<buch>/<marsch>/<datei>?device=<seriennummer>  # 403 wenn nicht zugewiesen
 POST /api/sync_log                             # Gerät registrieren (instrument="" erlaubt)
 GET  /api/geraete                              # Alle Geräte mit zugewiesenen Instrumenten
 GET  /api/geraete/<serial>/instrumente         # Zugewiesene Instrumente eines Geräts
@@ -183,9 +186,11 @@ POST /api/ki/save
 - `openInstrPop(btn, sn, snId)` — Dropdown zum Zuweisen (schließt bei Klick außerhalb)
 - `ALL_INSTRUMENTS` — Array mit allen 30 Instrument-IDs und Farben
 - `buildInstrPills()` / `buildEditorInstrPills()` — gruppiert (Holz/Blech/Schlagwerk)
-- `_toast(msg, isErr)` — eigene Toast-Implementierung (Pill-Style, bottom-center)
+- `_toast(msg, isErr)` — eigene Toast-Implementierung (Pill-Style, bottom-center), escaped `msg` selbst
 - `trapFocus(el)` — WCAG Focus-Trap in Modals
-- `offerUndo(label, fn)` — Undo-Toast nach Löschen
+- `offerUndo(label)` — Bestätigungs-Toast nach Löschen (kein echtes Undo mehr, siehe Fixes unten)
+- `escapeHtml(s)` / `displayName(s)` — HTML-Escaping für Text-/Attribut-Kontexte (`displayName` macht zusätzlich `_`→Leerzeichen)
+- `escJsAttr(s)` — Escaping für Werte in `onclick="fn('...')"` (schützt JS-String UND umgebendes HTML-Attribut)
 
 **Buchkacheln**: `BUCH_COLORS` Array mit `{cv, spine}` für Buchrücken-Effekt via CSS `--cv`/`--spine`
 **Geräte-Tab**: Karten-Grid `.devices-grid`, Karte `.device-card`, Chips `.ichip`, Popup `.instr-pop`
@@ -212,6 +217,12 @@ POST /api/ki/save
 - **Notyf entfernt**: Eigene Toast-Implementierung mit `.toast`/`#toast-container`, Pill-Style, `_toast(msg, isErr)`
 - **instrumente API**: `/api/geraete` gibt `instrumente` jetzt als Array zurück (nicht mehr als String)
 - **g_sel_register = -1**: Erlaubter Wert in load_config() und save_config(); bedeutet "nicht konfiguriert"
+- **Kein HTTPS**: Server läuft bewusst nur lokal per HTTP (cheroot, kein TLS) — ein DuckDNS/Let's-Encrypt-Versuch für externen Zugriff wurde wieder verworfen (halbfertig, kein echtes Zertifikat). Projekt bleibt im Heimnetz.
+- **XSS-Fix (Web-Interface)**: Geräte-Seriennummer, Buch-/Marsch-/Instrumentnamen waren an mehreren Stellen unescaped im DOM (`onclick`-Attribute, `innerHTML`). Jetzt durchgängig `escapeHtml()`/`escJsAttr()`/`displayName()`, siehe oben. Serverseitig zusätzlich abgesichert: `/api/geraete/instrumente` (POST) validiert `instrument` gegen die `INSTRUMENTS`-Whitelist aus config.py.
+- **safe_path() Traversal-Check**: prüft jetzt echte Verzeichnisgrenze (`path == base or path.startswith(base+sep)`) statt naivem String-Prefix-Match.
+- **Stimmen-Upsert statt INSERT OR IGNORE/REPLACE**: `database.py` (`sync_from_filesystem`) und `server.py` (`save_stimme()`-Helper, genutzt von `editor_save`/`ki_save`) nutzen `INSERT ... ON CONFLICT(...) DO UPDATE`, damit überschriebene Dateien ihren Hash aktualisieren und `erstellt_am`/`id` nicht bei jedem Save zurückgesetzt werden.
+- **api_marsche/api_order gemergt**: eine Handler-Funktion `api_marsche(buch, instrument=None)` mit zwei `@app.route`-Decorators — war 1:1 Code-Duplikat.
+- **Toter Code entfernt**: Cropper.js (CDN-Includes + Stub-Wrapper, durch eigenen Canvas-Cropper ersetzt), kaputtes Undo-Feature (`executeUndo` rief `undoFn` nie auf, da beide Call-Sites `null` übergaben — `offerUndo` ist jetzt nur noch ein Toast ohne Undo-Anspruch), `loadKiBuecher()`/`setupDragSort()` (unreferenziert), alter Verzeichnis-Fallback in `/api/file`.
 
 ## Server starten
 ```cmd
@@ -236,4 +247,5 @@ git push
 Kein lokaler Commit ohne anschließenden Push — das Repo auf GitHub ist immer der aktuelle Stand.
 
 ## Offene Features (TODO)
-(keine — alle Features implementiert)
+- **Instrument-Metadaten konsolidieren** (index.html): `INSTRUMENTS`, `INSTRUMENT_GROUPS` und `ALL_INSTRUMENTS`/`INSTR_MAP` bilden denselben 30-Instrumente-Katalog dreifach in unterschiedlicher Form ab (u.a. leicht inkonsistente Kurzlabels, z.B. "Tromp. 1" vs. "Trp. 1"). Sollte auf eine kanonische Liste reduziert werden, aus der alle Ansichten abgeleitet werden — bewusst nicht im Zuge des Security-Cleanups gemacht, da mehrere Render-Stellen betroffen sind und ohne Live-Test im Browser ein Regressionsrisiko besteht.
+- **Kein "Gerät löschen"-Button im Web**: Ein Gerät aus `geraete`/`geraete_instrumente` zu entfernen geht aktuell nur per direktem DB-Zugriff, nicht über die UI. Bewusst nicht umgesetzt (Entscheidung 2026-09-16).
