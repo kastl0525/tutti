@@ -262,6 +262,15 @@ git push
 ```
 Kein lokaler Commit ohne anschließenden Push — das Repo auf GitHub ist immer der aktuelle Stand.
 
+## Security-Audit (2026-09-16)
+Vollständiger Review über Server, Frontend und PocketBook-Client. Kernaussage: **kein Weg gefunden, aus Tutti heraus auf den Host-PC oder ins Netzwerk auszubrechen** — kein `eval`/`exec`/`pickle`, nur ein einziger `subprocess`-Aufruf im ganzen Server (`["ipconfig"]`, fest codiert, keine Nutzereingabe), keine Template-Injection, kein Pfad zu ausführbarem Code über Uploads.
+
+**Bewusst akzeptierte Restrisiken** (Schaden bleibt auf Tutti bzw. das einzelne PocketBook-Gerät begrenzt, kein Ausbruch):
+- **Kein Brute-Force-Schutz am `/login`**: unbegrenzte Versuche möglich. Einziges Finding mit Zugriff auf die *gesamten* Tutti-Daten (Noten löschen/überschreiben, Geräte umkonfigurieren) — aber kein Ausbruch aus der App. Bewusst nicht nachgerüstet (Entscheidung 2026-09-16), da Backup (siehe oben) den Schaden im Zweifel abfedert.
+- **Path Traversal im PocketBook-Client** (`sync.c`, `buch`/`marsch`/`datei`-Felder aus der Server-Antwort ungeprüft in lokale Pfade übernommen): nur ausnutzbar durch einen kompromittierten Server oder WLAN-MITM, betrifft nur den einzelnen E-Reader (Dateien könnten dort überschrieben werden), nicht den PC.
+- **Geräte-Seriennummer geht als Klartext-Query-Param übers WLAN** (kein TLS, bewusste Design-Entscheidung s.o.) — wer mithört, kann die Instrument-Zuweisungsprüfung (`device_allowed()`) umgehen und fremde Notenbilder abrufen. Kein sensibler Inhalt, kein Ausbruch.
+- Kleinere Punkte ohne relevantes Schadenspotential: keine Subresource-Integrity-Hashes bei CDN-Scripts (SortableJS/hotkeys-js), unpräzise Open-Redirect-Prüfung beim Login (`next`-Parameter), keine Mindest-Passwortlänge bei `--set-password`.
+
 ## Offene Features (TODO)
 - **Instrument-Metadaten konsolidieren** (index.html): `INSTRUMENTS`, `INSTRUMENT_GROUPS` und `ALL_INSTRUMENTS`/`INSTR_MAP` bilden denselben 30-Instrumente-Katalog dreifach in unterschiedlicher Form ab (u.a. leicht inkonsistente Kurzlabels, z.B. "Tromp. 1" vs. "Trp. 1"). Sollte auf eine kanonische Liste reduziert werden, aus der alle Ansichten abgeleitet werden — bewusst nicht im Zuge des Security-Cleanups gemacht, da mehrere Render-Stellen betroffen sind und ohne Live-Test im Browser ein Regressionsrisiko besteht.
 - **Kein "Gerät löschen"-Button im Web**: Ein Gerät aus `geraete`/`geraete_instrumente` zu entfernen geht aktuell nur per direktem DB-Zugriff, nicht über die UI. Bewusst nicht umgesetzt (Entscheidung 2026-09-16).
