@@ -13,7 +13,8 @@ Ein selbst gehostetes System zur Notenverteilung in Blasmusikkapellen. Ein Windo
 - **Integrierter Bildeditor** — Zuschneiden, Drehen und Helligkeit anpassen vor dem Speichern
 - **KI-gestützter Upload** — OCR (Tesseract) + LLaVA erkennen Marschname und Instrument automatisch
 - **PocketBook-Sync** — Musiker laden nur geänderte Seiten herunter (Hash-basiert)
-- **Geräteverwaltung** — welches Gerät gehört welchem Musiker und welcher Stimme
+- **Geräteverwaltung** — Instrumente werden Geräten zugewiesen und serverseitig durchgesetzt; bei Entzug der Zuweisung springt das Gerät automatisch zur Neuauswahl
+- **Login-geschütztes Admin-Interface**, automatische tägliche Backups
 
 ## Aufbau
 
@@ -37,9 +38,10 @@ tutti/
 
 ### Server (Windows)
 - Python 3.10+
-- `pip install flask pillow pytesseract`
+- `pip install -r requirements.txt`
 - [Tesseract OCR](https://github.com/UB-Mannheim/tesseract/wiki) mit deutschem Sprachpaket
 - [Ollama](https://ollama.com) mit `llava:7b` Modell (für KI-Upload)
+- [poppler](https://github.com/oschwartz10612/poppler-windows) im PATH (von `pdf2image` für PDF-Uploads benötigt)
 
 ### PocketBook App
 - PocketBook Era U700 (Firmware U700.6.8.4183)
@@ -51,12 +53,13 @@ tutti/
 ```cmd
 git clone https://github.com/kastl0525/tutti.git
 cd tutti
-pip install flask pillow pytesseract
+pip install -r requirements.txt
 python database.py
+python server.py --set-password
 python server.py
 ```
 
-Der Server startet auf `http://0.0.0.0:5000`.
+Der Server startet auf `http://0.0.0.0:5000`. `--set-password` ist ein einmaliger Schritt, der das Admin-Login setzt (im echten Terminal ausführen, nicht über eine Pipe — fragt interaktiv ab). Ohne gesetztes Passwort liefert das Admin-Web-Interface keine Seite aus; die PocketBook-Sync-Routen sind davon nicht betroffen.
 
 ## Notenstruktur
 
@@ -92,6 +95,14 @@ Die App vergleicht lokale Datei-Hashes mit dem Server und lädt nur geänderte S
 
 30 Stimmen in 10 Registern: Klarinette, Flöte, Fagott, Flügelhorn, Trompete, Horn, Posaune, Bass, Tenorhorn, Schlagwerk.
 
+## Sicherheit & Vertrauensmodell
+
+Tutti ist für ein vertrauenswürdiges lokales Netzwerk (Probenraum-WLAN) ausgelegt, nicht für den Betrieb im Internet — bewusst ohne TLS. Das Admin-Web-Interface ist login-geschützt (`python server.py --set-password`); die PocketBook-Sync-Routen sind absichtlich offen, da das Gerät keine Zugangsdaten schickt, setzen aber durch, dass ein Gerät nur Stimmen für ihm zugewiesene Instrumente abrufen kann. Die vollständige Einschätzung akzeptierter Restrisiken aus dem letzten Security-Review steht in `CLAUDE.md`.
+
+## Backups
+
+Der Server sichert automatisch einmal täglich (und einmal beim Start) `noten.db` sowie den Ordner `marschmusik/` als Zip nach `backups/`, die letzten 7 werden behalten.
+
 ## Lizenz
 
-Wird noch bekanntgegeben — geplante Open-Source-Veröffentlichung.
+MIT — siehe [LICENSE](LICENSE).

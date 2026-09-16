@@ -247,12 +247,13 @@ python C:\tutti\server.py
 Läuft auf `http://0.0.0.0:5000`
 
 ## Installierte Tools (Windows)
-- Python 3.14, Flask, Pillow, pytesseract
+- Python 3.14, Flask, Pillow, pytesseract (siehe `requirements.txt` für pip-Installation)
 - Tesseract: `C:\Program Files\Tesseract-OCR\tesseract.exe` (Deutsch)
 - Ollama: llava:7b + llama3.2:3b
+- poppler (für `pdf2image`, PDF-Uploads)
 
 ## GitHub
-Repository: `https://github.com/kastl0525/tutti` (privat, geplante Open-Source-Veröffentlichung)
+Repository: `https://github.com/kastl0525/tutti` (Stand 2026-09-16: für Open-Source-Veröffentlichung vorbereitet — LICENSE (MIT), README.md/README.de.md, requirements.txt vorhanden; Sichtbarkeit noch privat, Umstellung auf public erfolgt separat durch den Owner). Geplante Einreichung beim Juventus Music Award 2027.
 
 **Git-Workflow**: Nach jeder abgeschlossenen Änderungsserie immer committen UND pushen:
 ```cmd
