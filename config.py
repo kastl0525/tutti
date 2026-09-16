@@ -14,9 +14,6 @@ UDP_PORT        = 5001   # Server→Client broadcast (passiv)
 UDP_FIND_PORT   = 5003   # Client→Server active discovery (Unicast-Antwort)
 HTTP_PORT       = 5000
 
-CERT_PATH = os.path.join(BASE_DIR, "cert.pem")
-KEY_PATH  = os.path.join(BASE_DIR, "key.pem")
-
 INSTRUMENTS = [
     "Klarinette_Es","Klarinette_1","Klarinette_2","Klarinette_3",
     "Floete_1","Floete_2","Floete_Pikolo","Fagott_1",

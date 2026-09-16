@@ -4,10 +4,6 @@ marschmusik/
 # Datenbank
 noten.db
 
-# TLS-Zertifikat (lokal generiert, privater Schlüssel)
-cert.pem
-key.pem
-
 # Editor Temp-Dateien
 temp/
 
