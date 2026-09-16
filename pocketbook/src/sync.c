@@ -210,9 +210,14 @@ SyncResult sync_start(const char *server_ip, int port,
     CURL *curl=curl_easy_init();
     if (!curl) return SYNC_SERVER_ERROR;
 
+    char device_id[64];
+    build_device_id(device_id, sizeof(device_id));
+    char *enc_device = curl_easy_escape(curl, device_id, 0);
+
     /* Dateiliste holen */
     char url[512];
-    snprintf(url,sizeof(url),"http://%s:%d/api/list/%s",server_ip,port,instrument);
+    snprintf(url,sizeof(url),"http://%s:%d/api/list/%s?device=%s",
+             server_ip,port,instrument,enc_device?enc_device:device_id);
 
     HttpBuffer buf={0};
     buf.data=malloc(1); buf.size=0;
@@ -224,18 +229,18 @@ SyncResult sync_start(const char *server_ip, int port,
 
     CURLcode res=curl_easy_perform(curl);
     if (res!=CURLE_OK) {
-        free(buf.data); curl_easy_cleanup(curl);
+        free(buf.data); if (enc_device) curl_free(enc_device); curl_easy_cleanup(curl);
         return SYNC_SERVER_ERROR;
     }
 
     SyncFileList *list=malloc(sizeof(SyncFileList));
-    if (!list) { free(buf.data); curl_easy_cleanup(curl); return SYNC_SERVER_ERROR; }
+    if (!list) { free(buf.data); if (enc_device) curl_free(enc_device); curl_easy_cleanup(curl); return SYNC_SERVER_ERROR; }
 
     parse_file_list(buf.data,list);
     free(buf.data);
 
     if (list->count==0) {
-        free(list); curl_easy_cleanup(curl);
+        free(list); if (enc_device) curl_free(enc_device); curl_easy_cleanup(curl);
         return SYNC_OK;
     }
 
@@ -284,11 +289,12 @@ SyncResult sync_start(const char *server_ip, int port,
         char *enc_buch   = curl_easy_escape(curl, f->buch,   0);
         char *enc_marsch = curl_easy_escape(curl, f->marsch, 0);
         char *enc_datei  = curl_easy_escape(curl, f->datei,  0);
-        snprintf(url,sizeof(url),"http://%s:%d/api/file/%s/%s/%s/%s",
+        snprintf(url,sizeof(url),"http://%s:%d/api/file/%s/%s/%s/%s?device=%s",
                  server_ip,port,instrument,
                  enc_buch   ? enc_buch   : f->buch,
                  enc_marsch ? enc_marsch : f->marsch,
-                 enc_datei  ? enc_datei  : f->datei);
+                 enc_datei  ? enc_datei  : f->datei,
+                 enc_device ? enc_device : device_id);
         if (enc_buch)   curl_free(enc_buch);
         if (enc_marsch) curl_free(enc_marsch);
         if (enc_datei)  curl_free(enc_datei);
@@ -479,8 +485,6 @@ SyncResult sync_start(const char *server_ip, int port,
     char log_url[512];
     snprintf(log_url,sizeof(log_url),"http://%s:%d/api/sync_log",server_ip,port);
     char post_data[256];
-    char device_id[64];
-    build_device_id(device_id, sizeof(device_id));
 
     snprintf(post_data,sizeof(post_data),
              "{\"geraet\":\"%s\",\"instrument\":\"%s\"}",
@@ -498,6 +502,7 @@ SyncResult sync_start(const char *server_ip, int port,
     curl_slist_free_all(headers);
 
     free(list);
+    if (enc_device) curl_free(enc_device);
     curl_easy_cleanup(curl);
     return SYNC_OK;
 }

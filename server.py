@@ -386,8 +386,24 @@ def api_delete():
 
 # ── Routes: PocketBook Sync ───────────────────────────────────────
 
+def device_allowed(serial, instrument):
+    """Prüft, ob dem Gerät (Seriennummer) dieses Instrument im Web zugewiesen wurde."""
+    if not serial:
+        return False
+    conn = get_db()
+    try:
+        row = conn.execute(
+            "SELECT 1 FROM geraete_instrumente WHERE seriennummer=? AND instrument=?",
+            (serial, instrument)
+        ).fetchone()
+        return row is not None
+    finally:
+        conn.close()
+
 @app.route("/api/list/<instrument>")
 def api_list(instrument):
+    if not device_allowed(request.args.get("device", ""), instrument):
+        return jsonify({"status": "error", "message": "Instrument nicht zugewiesen", "files": []}), 403
     try:
         safe_path(BASE, instrument)
     except ValueError:
@@ -413,6 +429,8 @@ def api_list(instrument):
 
 @app.route("/api/file/<instrument>/<buch>/<marsch>/<datei>")
 def api_file(instrument, buch, marsch, datei):
+    if not device_allowed(request.args.get("device", ""), instrument):
+        return "Forbidden", 403
     try:
         path = safe_path(BASE, instrument, buch, marsch, datei)
     except ValueError:
