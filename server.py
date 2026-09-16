@@ -1,12 +1,15 @@
-import os, hashlib, uuid, shutil, re, socket, threading, time, logging, subprocess
+import os, sys, hashlib, uuid, shutil, re, socket, threading, time, logging, subprocess, zipfile
 import ipaddress
 import urllib.request, json as jsonlib
 
 from flask import Flask, jsonify, send_file, request, render_template
+from werkzeug.security import generate_password_hash, check_password_hash
 from PIL import Image, ImageEnhance, ImageFilter
 import pytesseract
 
-from config import BASE, TEMP, PB_W, PB_H, TESSERACT, OLLAMA_URL, OLLAMA_MODEL, INSTRUMENTS, UDP_PORT, UDP_FIND_PORT, HTTP_PORT
+from config import (BASE, TEMP, PB_W, PB_H, TESSERACT, OLLAMA_URL, OLLAMA_MODEL, INSTRUMENTS,
+                     UDP_PORT, UDP_FIND_PORT, HTTP_PORT, WEB_AUTH_FILE, BACKUP_DIR, BACKUP_KEEP,
+                     DB_PATH)
 from database import get_db, init_db, sync_from_filesystem, REIHENFOLGE_ORDER
 
 # ── Logging ──────────────────────────────────────────────────────
@@ -19,6 +22,48 @@ log = logging.getLogger(__name__)
 
 pytesseract.pytesseract.tesseract_cmd = TESSERACT
 app = Flask(__name__)
+
+# ── Web-Login ────────────────────────────────────────────────────
+# Schützt das Web-Interface (Admin-Routen) mit HTTP Basic Auth.
+# PocketBook-Sync-Routen bleiben absichtlich offen (siehe PUBLIC_ENDPOINTS) —
+# das Gerät schickt keine Zugangsdaten, und ein Passwortwechsel soll nicht
+# jedes Gerät aussperren, bis es manuell neu konfiguriert wird.
+
+PUBLIC_ENDPOINTS = {
+    "static",
+    "api_order",
+    "api_list",
+    "api_file",
+    "api_sync_log",
+    "api_geraete_instrumente",
+}
+
+def load_web_auth():
+    try:
+        with open(WEB_AUTH_FILE, encoding="utf-8") as f:
+            lines = [l.strip() for l in f if l.strip()]
+        if len(lines) >= 2:
+            return lines[0], lines[1]
+    except OSError:
+        pass
+    return None, None
+
+def save_web_auth(username, password):
+    os.makedirs(os.path.dirname(WEB_AUTH_FILE), exist_ok=True)
+    with open(WEB_AUTH_FILE, "w", encoding="utf-8") as f:
+        f.write(username + "\n")
+        f.write(generate_password_hash(password) + "\n")
+
+@app.before_request
+def require_web_login():
+    if request.endpoint in PUBLIC_ENDPOINTS or request.endpoint is None:
+        return
+    username, pw_hash = load_web_auth()
+    if not username:
+        return ("Web-Login noch nicht eingerichtet — bitte 'python server.py --set-password' ausführen.", 503)
+    auth = request.authorization
+    if not auth or auth.username != username or not check_password_hash(pw_hash, auth.password):
+        return ("Zugriff verweigert", 401, {"WWW-Authenticate": 'Basic realm="Tutti"'})
 
 # ── Helpers ───────────────────────────────────────────────────────
 
@@ -158,8 +203,20 @@ def _marsche_response(conn, buch_id):
     })
 
 @app.route("/api/marsche/<buch>")
+def api_marsche(buch):
+    conn = get_db()
+    buch_id = get_buch_id(conn, buch)
+    if not buch_id:
+        conn.close()
+        return jsonify({"marsche": []})
+    resp = _marsche_response(conn, buch_id)
+    conn.close()
+    return resp
+
 @app.route("/api/order/<instrument>/<buch>")
-def api_marsche(buch, instrument=None):
+def api_order(instrument, buch):
+    """Separate Route von api_marsche, obwohl identische Logik: PocketBook ruft
+    diese unauthentifiziert auf (siehe PUBLIC_ENDPOINTS), api_marsche braucht Login."""
     conn = get_db()
     buch_id = get_buch_id(conn, buch)
     if not buch_id:
@@ -837,6 +894,41 @@ def ki_save():
     finally:
         conn.close()
 
+# ── Backup ───────────────────────────────────────────────────────
+
+def _run_backup():
+    """Sichert noten.db + marschmusik/ als Zip nach BACKUP_DIR; behält die letzten BACKUP_KEEP."""
+    os.makedirs(BACKUP_DIR, exist_ok=True)
+    stamp = time.strftime("%Y%m%d_%H%M%S")
+    archive_base = os.path.join(BACKUP_DIR, f"tutti_backup_{stamp}")
+    try:
+        with zipfile.ZipFile(archive_base + ".zip", "w", zipfile.ZIP_DEFLATED) as zf:
+            if os.path.exists(DB_PATH):
+                zf.write(DB_PATH, os.path.basename(DB_PATH))
+            for root, _, files in os.walk(BASE):
+                for name in files:
+                    full = os.path.join(root, name)
+                    zf.write(full, os.path.join("marschmusik", os.path.relpath(full, BASE)))
+        log.info("Backup erstellt: %s.zip", archive_base)
+    except Exception as e:
+        log.error("Backup fehlgeschlagen: %s", e)
+        return
+
+    backups = sorted(
+        f for f in os.listdir(BACKUP_DIR)
+        if f.startswith("tutti_backup_") and f.endswith(".zip")
+    )
+    for old in backups[:-BACKUP_KEEP]:
+        try:
+            os.remove(os.path.join(BACKUP_DIR, old))
+        except OSError:
+            pass
+
+def _backup_loop():
+    while True:
+        _run_backup()
+        time.sleep(24 * 3600)
+
 # ── UDP Broadcast ─────────────────────────────────────────────────
 
 def _get_interfaces():
@@ -911,10 +1003,25 @@ def _udp_discovery_listener():
 # ── Entry Point ───────────────────────────────────────────────────
 
 if __name__ == "__main__":
+    if "--set-password" in sys.argv:
+        import getpass
+        username = input("Benutzername [kapellmeister]: ").strip() or "kapellmeister"
+        pw1 = getpass.getpass("Neues Passwort: ")
+        pw2 = getpass.getpass("Passwort wiederholen: ")
+        if not pw1 or pw1 != pw2:
+            print("Passwörter leer oder stimmen nicht überein — abgebrochen.")
+            sys.exit(1)
+        save_web_auth(username, pw1)
+        print(f"Gespeichert in {WEB_AUTH_FILE}. Server neu starten, damit es wirkt.")
+        sys.exit(0)
+
     from cheroot import wsgi
     init_db()
+    if load_web_auth()[0] is None:
+        log.warning("Kein Web-Login eingerichtet! Führe 'python server.py --set-password' aus.")
     threading.Thread(target=_udp_broadcast, daemon=True).start()
     threading.Thread(target=_udp_discovery_listener, daemon=True).start()
+    threading.Thread(target=_backup_loop, daemon=True).start()
     log.info("Tutti-Server läuft auf Port %d (HTTP)", HTTP_PORT)
     for ip, _ in _get_interfaces():
         log.info("  → http://%s:%d", ip, HTTP_PORT)

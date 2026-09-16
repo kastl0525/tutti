@@ -4,6 +4,12 @@ marschmusik/
 # Datenbank
 noten.db
 
+# Web-Login (lokal generiert, siehe: python server.py --set-password)
+web_auth.txt
+
+# Backups
+backups/
+
 # Editor Temp-Dateien
 temp/
 

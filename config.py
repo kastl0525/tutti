@@ -14,6 +14,10 @@ UDP_PORT        = 5001   # Server→Client broadcast (passiv)
 UDP_FIND_PORT   = 5003   # Client→Server active discovery (Unicast-Antwort)
 HTTP_PORT       = 5000
 
+WEB_AUTH_FILE   = os.path.join(BASE_DIR, "web_auth.txt")   # gitignored, Login fürs Web-Interface
+BACKUP_DIR      = os.path.join(BASE_DIR, "backups")
+BACKUP_KEEP     = 7   # Anzahl der letzten Backups, die aufgehoben werden
+
 INSTRUMENTS = [
     "Klarinette_Es","Klarinette_1","Klarinette_2","Klarinette_3",
     "Floete_1","Floete_2","Floete_Pikolo","Fagott_1",

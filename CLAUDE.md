@@ -132,6 +132,7 @@ geraete_instrumente (id, seriennummer, instrument, UNIQUE(seriennummer,instrumen
 **geraete_instrumente** speichert die vom Admin zugewiesenen Instrumente.
 
 ## Flask API-Routen (server.py)
+Alle Routen brauchen Web-Login (Basic Auth), außer den PocketBook-Sync-Routen — siehe Abschnitt "Web-Login" unten.
 ```
 GET  /api/buecher                              # Alle Bücher
 GET  /api/marsche/<buch>                       # Märsche + anzeigenummern
@@ -223,6 +224,17 @@ POST /api/ki/save
 - **Stimmen-Upsert statt INSERT OR IGNORE/REPLACE**: `database.py` (`sync_from_filesystem`) und `server.py` (`save_stimme()`-Helper, genutzt von `editor_save`/`ki_save`) nutzen `INSERT ... ON CONFLICT(...) DO UPDATE`, damit überschriebene Dateien ihren Hash aktualisieren und `erstellt_am`/`id` nicht bei jedem Save zurückgesetzt werden.
 - **api_marsche/api_order gemergt**: eine Handler-Funktion `api_marsche(buch, instrument=None)` mit zwei `@app.route`-Decorators — war 1:1 Code-Duplikat.
 - **Toter Code entfernt**: Cropper.js (CDN-Includes + Stub-Wrapper, durch eigenen Canvas-Cropper ersetzt), kaputtes Undo-Feature (`executeUndo` rief `undoFn` nie auf, da beide Call-Sites `null` übergaben — `offerUndo` ist jetzt nur noch ein Toast ohne Undo-Anspruch), `loadKiBuecher()`/`setupDragSort()` (unreferenziert), alter Verzeichnis-Fallback in `/api/file`.
+
+## Web-Login (Basic Auth)
+Das Web-Interface (Admin-Routen) ist per HTTP Basic Auth geschützt. Passwort setzen/ändern:
+```cmd
+python C:\tutti\server.py --set-password
+```
+Fragt Benutzername (Default `kapellmeister`) + Passwort interaktiv ab, speichert Hash in `web_auth.txt` (gitignored, `config.WEB_AUTH_FILE`). Ohne gesetztes Passwort antworten Admin-Routen mit `503`.
+**Offen ohne Login** (`PUBLIC_ENDPOINTS` in server.py): `/api/list`, `/api/file`, `/api/order`, `/api/sync_log`, `/api/geraete/<serial>/instrumente` (GET) — das sind die PocketBook-Sync-Routen, das Gerät schickt keine Zugangsdaten. `/api/order` ist deshalb eine **eigene Route** (`api_order`), obwohl sie dieselbe Logik wie `api_marsche` nutzt (`_marsche_response()`-Helper) — nur getrennt wegen der Auth-Grenze.
+
+## Backup
+Automatischer Hintergrund-Thread (`_backup_loop()` in server.py, wie die UDP-Threads) sichert einmal täglich `noten.db` + `marschmusik/` als Zip nach `C:\tutti\backups\` (gitignored), behält die letzten `BACKUP_KEEP=7` (config.py). Läuft auch sofort beim Serverstart einmal durch.
 
 ## Server starten
 ```cmd
