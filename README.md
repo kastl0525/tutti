@@ -11,7 +11,6 @@ A self-hosted system for distributing sheet music to brass band musicians. A Win
 - **Web interface** for the conductor to manage scores, books, and instrument parts
 - **Drag & drop ordering** of marches with automatic numbering
 - **Image editor** built in — crop, rotate, and adjust brightness before saving
-- **AI-assisted upload** — OCR (Tesseract) + LLaVA identify the march name and instrument automatically
 - **PocketBook sync** — musicians download only what changed (hash-based)
 - **Device management** — assign instruments to devices; access is enforced server-side, and a device automatically prompts for re-selection if its assignment is revoked
 - **Login-protected admin interface**, automatic daily backups
@@ -39,8 +38,6 @@ tutti/
 ### Server (Windows)
 - Python 3.10+
 - `pip install -r requirements.txt`
-- [Tesseract OCR](https://github.com/UB-Mannheim/tesseract/wiki) with German language pack
-- [Ollama](https://ollama.com) with `llava:7b` model (for AI upload)
 - [poppler](https://github.com/oschwartz10612/poppler-windows) on PATH (required by `pdf2image` for PDF uploads)
 
 ### PocketBook App

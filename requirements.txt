@@ -1,5 +1,4 @@
 Flask>=3.1
 Pillow>=12.0
-pytesseract>=0.3.13
 cheroot>=11.1
 pdf2image>=1.17

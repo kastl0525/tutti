@@ -5,10 +5,6 @@ BASE      = os.path.join(BASE_DIR, "marschmusik")
 TEMP      = os.path.join(BASE_DIR, "temp")
 DB_PATH   = os.path.join(BASE_DIR, "noten.db")
 
-TESSERACT = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
-OLLAMA_URL = "http://localhost:11434/api/generate"
-OLLAMA_MODEL = "llava:7b"
-
 PB_W, PB_H = 1680, 1264          # PocketBook Era U700 resolution
 UDP_PORT        = 5001   # Server→Client broadcast (passiv)
 UDP_FIND_PORT   = 5003   # Client→Server active discovery (Unicast-Antwort)

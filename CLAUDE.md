@@ -125,6 +125,8 @@ maersche (id, buch_id, name, reihenfolge INTEGER DEFAULT 0,
           anzeigenummer TEXT DEFAULT '', erstellt_am, UNIQUE(buch_id,name))
 stimmen (id, marsch_id, instrument, datei_name, datei_pfad,
          seite, hash, ki_konfidenz, erstellt_am)
+         -- ki_konfidenz ist vestigial seit Entfernung des KI-Uploads (2026-09-16),
+         -- Spalte bewusst nicht per Migration entfernt (kein Nutzen, Risiko für bestehende DB)
 geraete (id, seriennummer, instrument TEXT NOT NULL DEFAULT '', name, letzter_sync,
          UNIQUE(seriennummer,instrument))
 geraete_instrumente (id, seriennummer, instrument, UNIQUE(seriennummer,instrument))
@@ -161,8 +163,6 @@ POST /api/editor/process                       # Bearbeiten (immer auf Original)
 POST /api/editor/save                          # Speichern (Preview→Original im Temp)
 POST /api/editor/upload_existing               # Bestehende Noten bearbeiten
 POST /api/editor/cleanup
-POST /api/ki/analyze                           # Tesseract + llava:7b
-POST /api/ki/save
 ```
 
 ## Web-Interface Design (Bordeaux/Notenpapier-Theme)
@@ -211,7 +211,7 @@ POST /api/ki/save
 - **Anzeigenummer**: in DB-Spalte anzeigenummer, via labels.txt ans PB
 - **draw_row**: nimmt `const char *num` (String, nicht int)
 - **Marschnamen** überall mit `.replace(/_/g,' ')` anzeigen
-- **KI**: Tesseract + normalize_ocr_text() + llava:7b (http://localhost:11434)
+- **KI-Upload entfernt** (2026-09-16): OCR+LLM-gestützte automatische Instrumenterkennung (`/api/ki/analyze`, `/api/ki/save`, `pytesseract`, Ollama/LLaVA) wurde komplett ausgebaut. Übrig geblieben: der normale Editor-Upload-Weg (`/api/editor/*`), inkl. PDF-Support über `pdf2image`/poppler — das ist unabhängig von der KI-Funktion.
 - **SVG Logo**: referenziert PNG extern — NICHT base64 einbetten (231KB Problem!)
 - **UDP Broadcast**: Server sendet auf ALLEN Interfaces (pro Interface binden + senden) — 255.255.255.255 mit einem Socket reicht nicht, da Windows mehrere Interfaces hat (WLAN, Ethernet, WSL, WARP)
 - **UDP Discovery Reihenfolge**: In `do_sync()` zuerst WLAN verbinden (`GetNetState`/`NetConnect`), DANN `discover_server()` — ohne aktives WLAN kein UDP-Empfang möglich
@@ -247,9 +247,7 @@ python C:\tutti\server.py
 Läuft auf `http://0.0.0.0:5000`
 
 ## Installierte Tools (Windows)
-- Python 3.14, Flask, Pillow, pytesseract (siehe `requirements.txt` für pip-Installation)
-- Tesseract: `C:\Program Files\Tesseract-OCR\tesseract.exe` (Deutsch)
-- Ollama: llava:7b + llama3.2:3b
+- Python 3.14, Flask, Pillow (siehe `requirements.txt` für pip-Installation)
 - poppler (für `pdf2image`, PDF-Uploads)
 
 ## GitHub

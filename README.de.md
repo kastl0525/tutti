@@ -11,7 +11,6 @@ Ein selbst gehostetes System zur Notenverteilung in Blasmusikkapellen. Ein Windo
 - **Web-Interface** für den Kapellmeister zur Verwaltung von Noten, Büchern und Stimmen
 - **Drag & Drop Reihenfolge** der Märsche mit automatischer Nummerierung
 - **Integrierter Bildeditor** — Zuschneiden, Drehen und Helligkeit anpassen vor dem Speichern
-- **KI-gestützter Upload** — OCR (Tesseract) + LLaVA erkennen Marschname und Instrument automatisch
 - **PocketBook-Sync** — Musiker laden nur geänderte Seiten herunter (Hash-basiert)
 - **Geräteverwaltung** — Instrumente werden Geräten zugewiesen und serverseitig durchgesetzt; bei Entzug der Zuweisung springt das Gerät automatisch zur Neuauswahl
 - **Login-geschütztes Admin-Interface**, automatische tägliche Backups
@@ -39,8 +38,6 @@ tutti/
 ### Server (Windows)
 - Python 3.10+
 - `pip install -r requirements.txt`
-- [Tesseract OCR](https://github.com/UB-Mannheim/tesseract/wiki) mit deutschem Sprachpaket
-- [Ollama](https://ollama.com) mit `llava:7b` Modell (für KI-Upload)
 - [poppler](https://github.com/oschwartz10612/poppler-windows) im PATH (von `pdf2image` für PDF-Uploads benötigt)
 
 ### PocketBook App

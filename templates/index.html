@@ -355,20 +355,6 @@ button:focus-visible,a:focus-visible{
   transition:opacity 0.3s;
 }
 .autosave-indicator.show{opacity:1;}
-.upload-method-btn{
-  border:1.5px solid var(--border2);
-  border-radius:var(--radius-lg);
-  background:var(--bg);
-  padding:16px 12px;
-  cursor:pointer;
-  text-align:center;
-  transition:all 0.15s;
-  color:var(--text);
-  font-size:13px;
-}
-.upload-method-btn:hover{border-color:var(--accent);background:var(--bg2);}
-.upload-method-btn.active{border-color:var(--accent);background:var(--bg2);box-shadow:0 0 0 3px rgba(26,26,26,0.08);}
-[data-dark] .upload-method-btn.active{box-shadow:0 0 0 3px rgba(240,240,240,0.1);}
 .autosave-dot{width:6px;height:6px;background:var(--success);border-radius:50%;}
 
 /* ── Geräte-Karten ── */
@@ -510,7 +496,6 @@ button:focus-visible,a:focus-visible{
   <div class="page" id="page-upload" role="region" aria-label="Noten hochladen">
   <div class="main-content">
     <div id="status-upload" class="status-msg" role="status" aria-live="polite"></div>
-    <div id="status-ki" class="status-msg" role="status" aria-live="polite"></div>
 
     <!-- Ziel wählen -->
     <div class="card" style="margin-bottom:16px">
@@ -527,48 +512,18 @@ button:focus-visible,a:focus-visible{
       </div>
     </div>
 
-    <!-- Methode -->
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
-
-      <!-- Normal: über Editor -->
-      <div class="card">
-        <div class="card-header"><span class="card-title">Hochladen &amp; Bearbeiten</span></div>
-        <p style="font-size:12px;color:var(--text3);margin-bottom:12px">Datei hochladen, im Editor zuschneiden/drehen, dann speichern.</p>
-        <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()" aria-label="Datei hochladen">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
-          <p style="font-size:13px;margin-bottom:4px">PNG, JPG oder PDF ablegen</p>
-          <small style="font-size:11px;color:var(--text3)">Öffnet automatisch den Bildeditor</small>
-        </div>
-        <input type="file" id="file-input" multiple accept=".png,.jpg,.jpeg,.pdf" style="display:none" onchange="handleFiles(this.files)">
-        <div class="progress-wrap" id="progress-wrap" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Upload-Fortschritt"><div class="progress-bar" id="progress-bar" style="width:0%"></div></div>
-        <div id="upload-list" style="margin-top:8px"></div>
+    <!-- Hochladen & Bearbeiten -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Hochladen &amp; Bearbeiten</span></div>
+      <p style="font-size:12px;color:var(--text3);margin-bottom:12px">Datei hochladen, im Editor zuschneiden/drehen, dann speichern.</p>
+      <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()" aria-label="Datei hochladen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+        <p style="font-size:13px;margin-bottom:4px">PNG, JPG oder PDF ablegen</p>
+        <small style="font-size:11px;color:var(--text3)">Öffnet automatisch den Bildeditor</small>
       </div>
-
-      <!-- KI-Upload -->
-      <div class="card">
-        <div class="card-header"><span class="card-title">Automatischer Upload (experimentel)</span></div>
-        <p style="font-size:12px;color:var(--text3);margin-bottom:12px">PDF hochladen — KI erkennt Instrumente automatisch.</p>
-        <div id="ki-step1-inner">
-          <div class="drop-zone" id="ki-drop" onclick="document.getElementById('ki-file-input').click()" aria-label="PDF für KI-Upload ablegen">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
-            <p style="font-size:13px;margin-bottom:4px">Notensatz als PDF ablegen</p>
-            <small style="font-size:11px;color:var(--text3)">KI erkennt die Instrumente</small>
-          </div>
-          <input type="file" id="ki-file-input" accept=".pdf,.png,.jpg,.jpeg" style="display:none" onchange="kiUpload(this.files[0])">
-          <div class="progress-wrap" id="ki-progress-wrap" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="KI-Analyse-Fortschritt" style="margin-top:10px"><div class="progress-bar" id="ki-progress-bar" style="width:0%"></div></div>
-        </div>
-        <div id="ki-step2" style="display:none;margin-top:12px">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-            <span style="font-weight:600;font-size:13px" id="ki-result-title">KI-Ergebnisse</span>
-            <div style="display:flex;gap:8px">
-              <button class="btn btn-sm" onclick="kiAbort()">Abbrechen</button>
-              <button class="btn btn-sm btn-primary" onclick="kiSave()">Alle speichern ✓</button>
-            </div>
-          </div>
-          <p style="font-size:11px;color:var(--text3);margin-bottom:10px">Bitte prüfen und ggf. korrigieren.</p>
-          <div id="ki-results-table"></div>
-        </div>
-      </div>
+      <input type="file" id="file-input" multiple accept=".png,.jpg,.jpeg,.pdf" style="display:none" onchange="handleFiles(this.files)">
+      <div class="progress-wrap" id="progress-wrap" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Upload-Fortschritt"><div class="progress-bar" id="progress-bar" style="width:0%"></div></div>
+      <div id="upload-list" style="margin-top:8px"></div>
     </div>
   </div>
   </div><!-- /#page-upload -->
@@ -1547,117 +1502,6 @@ document.addEventListener('click',e=>{
   if(_openInstrPop&&!e.target.closest('.instr-pop')&&!e.target.closest('.add-instr-btn'))
     {_openInstrPop.remove();_openInstrPop=null;}
 });
-
-/* ── KI-Upload ── */
-let kiSession=null, kiBuch='', kiMarsch='', kiPages=[];
-
-async function kiUpload(file){
-  if(!file)return;
-  const buch=document.getElementById('upload-buch').value;
-  const marsch=document.getElementById('upload-marsch').value;
-  if(!buch||!marsch){showStatus('status-ki','Bitte zuerst Marschbuch und Marsch wählen!','err');return;}
-
-  const wrap=document.getElementById('ki-progress-wrap');
-  const bar=document.getElementById('ki-progress-bar');
-  wrap.style.display='block'; bar.style.width='5%';
-  bar.setAttribute('aria-valuenow','5');
-
-  let pct=5;
-  const pInterval=setInterval(()=>{pct=Math.min(pct+1.5,85);bar.style.width=pct+'%';bar.setAttribute('aria-valuenow',Math.round(pct));},600);
-
-  showStatus('status-ki','KI analysiert — bitte warten...','ok');
-
-  const fd=new FormData();
-  fd.append('file',file);
-  fd.append('buch',buch);
-  fd.append('marsch',marsch);
-
-  const d=await(await fetch('/api/ki/analyze',{method:'POST',body:fd})).json();
-  clearInterval(pInterval);
-  bar.style.width='100%'; bar.setAttribute('aria-valuenow','100');
-
-  if(d.status!=='ok'){showStatus('status-ki','Fehler: '+d.message,'err');return;}
-
-  kiSession=d.session_id;
-  kiBuch=d.buch;
-  kiMarsch=d.marsch;
-  kiPages=d.pages;
-
-  document.getElementById('ki-result-title').textContent=
-    `KI-Ergebnisse — ${d.pages.length} Seiten erkannt`;
-
-  // Tabelle aufbauen
-  let html='<table class="tbl"><thead><tr><th>Vorschau</th><th>Seite</th><th>Erkanntes Instrument</th><th>Sicherheit</th></tr></thead><tbody>';
-  d.pages.forEach((p,i)=>{
-    const conf=Math.round(p.confidence*100);
-    const confColor=conf>=80?'var(--success)':conf>=50?'var(--warn)':'var(--danger)';
-    const instrOptions=INSTRUMENTS.map(([id,label])=>
-      `<option value="${id}" ${id===p.instrument?'selected':''}>${label}</option>`
-    ).join('');
-    html+=`<tr>
-      <td><img src="${p.preview_url}" style="height:80px;border-radius:4px;object-fit:contain;background:var(--bg2)" alt="Vorschau Seite ${i+1}"></td>
-      <td style="font-size:12px;color:var(--text3)">${p.page}</td>
-      <td>
-        <select id="ki-instr-${i}" style="font-size:13px" aria-label="Instrument für Seite ${i+1}">
-          <option value="UNKNOWN">-- Unbekannt --</option>
-          ${instrOptions}
-        </select>
-      </td>
-      <td><span style="font-size:12px;font-weight:500;color:${confColor}">${conf}%</span></td>
-    </tr>`;
-  });
-  html+='</tbody></table>';
-  document.getElementById('ki-results-table').innerHTML=html;
-  document.getElementById('ki-step1-inner').style.display='none';
-  document.getElementById('ki-step2').style.display='block';
-  document.getElementById('status-ki').style.display='none';
-}
-
-async function kiSave(){
-  const pages=kiPages.map((p,i)=>({
-    page: p.page,
-    instrument: document.getElementById('ki-instr-'+i).value
-  }));
-
-  const unknownCount=pages.filter(p=>p.instrument==='UNKNOWN').length;
-  if(unknownCount>0){
-    const ok=await new Promise(res=>{
-      document.getElementById('modal-title').textContent=`${unknownCount} Seiten unbekannt`;
-      document.getElementById('modal-text').textContent=`${unknownCount} Seiten sind als "Unbekannt" markiert und werden nicht gespeichert. Trotzdem fortfahren?`;
-      document.getElementById('modal-confirm-btn').textContent='Fortfahren';
-      document.getElementById('confirm-modal').classList.add('open');
-      document.getElementById('modal-confirm-btn').focus();
-      document.getElementById('modal-confirm-btn').onclick=()=>{closeModal();document.getElementById('modal-confirm-btn').textContent='Löschen';res(true);};
-      document.querySelector('#confirm-modal .btn:not(.btn-danger)').onclick=()=>{closeModal();document.getElementById('modal-confirm-btn').textContent='Löschen';res(false);};
-    });
-    if(!ok)return;
-  }
-
-  const d=await(await fetch('/api/ki/save',{method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({session_id:kiSession,buch:kiBuch,marsch:kiMarsch,pages})})).json();
-
-  if(d.status==='ok'){
-    showStatus('status-ki',`${d.saved} Seiten gespeichert!`,'ok');
-    document.getElementById('ki-step1-inner').style.display='block';
-    document.getElementById('ki-step2').style.display='none';
-    document.getElementById('ki-file-input').value='';
-    kiSession=null;
-  } else showStatus('status-ki','Fehler: '+d.message,'err');
-}
-
-function kiAbort(){
-  document.getElementById('ki-step1-inner').style.display='block';
-  document.getElementById('ki-step2').style.display='none';
-  document.getElementById('ki-file-input').value='';
-  kiSession=null;
-}
-
-/* Drag & Drop KI */
-const kiDrop=document.getElementById('ki-drop');
-kiDrop.addEventListener('dragover',e=>{e.preventDefault();kiDrop.classList.add('over');});
-kiDrop.addEventListener('dragleave',()=>kiDrop.classList.remove('over'));
-kiDrop.addEventListener('drop',e=>{e.preventDefault();kiDrop.classList.remove('over');if(e.dataTransfer.files[0])kiUpload(e.dataTransfer.files[0]);});
 
 /* ── Bildeditor ── */
 let editorSession=null, editorPages=[], editorIdx=0, editorRotation=0, editorInstr=null, editorSaved=[];

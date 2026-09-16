@@ -1,14 +1,12 @@
 import os, sys, hashlib, uuid, shutil, re, secrets, socket, threading, time, logging, subprocess, zipfile
 import ipaddress
-import urllib.request, json as jsonlib
 from datetime import timedelta
 
 from flask import Flask, jsonify, send_file, request, render_template, session, redirect, url_for
 from werkzeug.security import generate_password_hash, check_password_hash
 from PIL import Image, ImageEnhance, ImageFilter
-import pytesseract
 
-from config import (BASE, TEMP, PB_W, PB_H, TESSERACT, OLLAMA_URL, OLLAMA_MODEL, INSTRUMENTS,
+from config import (BASE, TEMP, PB_W, PB_H, INSTRUMENTS,
                      UDP_PORT, UDP_FIND_PORT, HTTP_PORT, WEB_AUTH_FILE, BACKUP_DIR, BACKUP_KEEP,
                      DB_PATH)
 from database import get_db, init_db, sync_from_filesystem, REIHENFOLGE_ORDER
@@ -21,7 +19,6 @@ logging.basicConfig(
 )
 log = logging.getLogger(__name__)
 
-pytesseract.pytesseract.tesseract_cmd = TESSERACT
 app = Flask(__name__)
 
 # ── Web-Login ────────────────────────────────────────────────────
@@ -800,141 +797,6 @@ def editor_cleanup():
     except ValueError:
         pass
     return jsonify({"status": "ok"})
-
-# ── KI Upload ─────────────────────────────────────────────────────
-
-def normalize_ocr_text(text):
-    text = re.sub(r'\bCorno\b',             'Horn',       text, flags=re.IGNORECASE)
-    text = re.sub(r'\bCor\b\.?',            'Horn',       text, flags=re.IGNORECASE)
-    text = re.sub(r'\bin\s+[EeFfBb]s?\b',  '',           text)
-    text = re.sub(r'\bIV\b', '4', text)
-    text = re.sub(r'\bIII\b','3', text)
-    text = re.sub(r'\bII\b', '2', text)
-    text = re.sub(r'\bI\b',  '1', text)
-    text = re.sub(r'\bTrp\.?\b',    'Trompete',   text, flags=re.IGNORECASE)
-    text = re.sub(r'\bPos\.?\b',    'Posaune',    text, flags=re.IGNORECASE)
-    text = re.sub(r'\bKlar\.?\b',   'Klarinette', text, flags=re.IGNORECASE)
-    text = re.sub(r'\bFl\.?\b',     'Floete',     text, flags=re.IGNORECASE)
-    text = re.sub(r'\bHrn\.?\b',    'Horn',       text, flags=re.IGNORECASE)
-    text = re.sub(r'\bTen\.?\b',    'Tenorhorn',  text, flags=re.IGNORECASE)
-    text = re.sub(r'\bFluegel\b',   'Fluegelhorn',text, flags=re.IGNORECASE)
-    text = re.sub(r'\bEuph\.?\b',   'Bariton',    text, flags=re.IGNORECASE)
-    text = re.sub(r'\bPicc?\.?\b',  'Pikolo',     text, flags=re.IGNORECASE)
-    return text.strip()
-
-def analyze_page_ocr(image_path):
-    try:
-        enhanced = ImageEnhance.Contrast(Image.open(image_path).convert('L')).enhance(2.0)
-        text = pytesseract.image_to_string(enhanced, lang='deu+eng', config='--psm 6').strip()
-        if not text:
-            text = pytesseract.image_to_string(enhanced, lang='deu+eng').strip()
-        if not text:
-            return 'UNKNOWN', 0.0
-
-        text_normalized = normalize_ocr_text(text)
-        log.info("OCR: %s", text_normalized[:200])
-
-        prompt = (
-            "Du analysierst eine Seite aus einem Blasmusik-Notenblatt.\n"
-            f'Hier ist der extrahierte Text:\n\n"""{text_normalized}"""\n\n'
-            "Welches Instrument und welche Stimme? Zahlen = Stimmnummer.\n"
-            "Klarinette_Es NUR wenn explizit angegeben.\n\n"
-            f"Antworte mit NUR EINEM dieser Werte:\n{', '.join(INSTRUMENTS)}, UNKNOWN"
-        )
-
-        req = urllib.request.Request(
-            OLLAMA_URL,
-            data=jsonlib.dumps({
-                'model': OLLAMA_MODEL, 'prompt': prompt,
-                'stream': False, 'options': {'temperature': 0.0, 'num_predict': 20},
-            }).encode(),
-            headers={'Content-Type': 'application/json'},
-        )
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            answer = jsonlib.loads(resp.read()).get('response','').strip().split()[0].rstrip('.,;:')
-        log.info("LLM: %s", answer)
-
-        if answer in INSTRUMENTS:
-            return answer, 0.9
-        for instr in INSTRUMENTS:
-            if instr.lower() == answer.lower():
-                return instr, 0.9
-        return 'UNKNOWN', 0.0
-    except Exception as e:
-        log.error("OCR/LLM error: %s", e)
-        return 'UNKNOWN', 0.0
-
-@app.route("/api/ki/analyze", methods=["POST"])
-def ki_analyze():
-    file   = request.files.get("file")
-    buch   = sanitize_name(request.form.get("buch",""))
-    marsch = sanitize_name(request.form.get("marsch",""))
-    if not file or not buch or not marsch:
-        return jsonify({"status": "error", "message": "Fehlende Parameter"})
-    sid = str(uuid.uuid4())
-    sd  = os.path.join(TEMP, sid)
-    os.makedirs(sd, exist_ok=True)
-    try:
-        if file.filename.lower().endswith(".pdf"):
-            pages = pdf_to_pages(file.read(), sd)
-        else:
-            p = os.path.join(sd, "seite_01.png")
-            Image.open(file).save(p, "PNG")
-            pages = ["seite_01.png"]
-    except Exception as e:
-        return jsonify({"status": "error", "message": str(e)})
-
-    results = [
-        {"page": page, "instrument": instr, "confidence": conf,
-         "preview_url": f"/api/editor/preview/{sid}/{page}"}
-        for page in pages
-        for instr, conf in [analyze_page_ocr(os.path.join(sd, page))]
-    ]
-    return jsonify({"status": "ok", "session_id": sid,
-                    "buch": buch, "marsch": marsch, "pages": results})
-
-@app.route("/api/ki/save", methods=["POST"])
-def ki_save():
-    data       = request.json
-    session_id = data.get("session_id","")
-    buch       = sanitize_name(data.get("buch",""))
-    marsch     = sanitize_name(data.get("marsch",""))
-    pages      = data.get("pages",[])
-    seite_counter = {}
-    saved, errors = 0, []
-    conn = get_db()
-    try:
-        buch_id   = get_buch_id(conn, buch, create=True)
-        marsch_id = get_marsch_id(conn, buch_id, marsch, create=True)
-        for p in pages:
-            page, instr = p.get("page",""), p.get("instrument","")
-            if not instr or instr == "UNKNOWN" or not page:
-                continue
-            try:
-                src = safe_path(TEMP, session_id, page)
-            except ValueError:
-                continue
-            if not os.path.exists(src):
-                errors.append(f"{page}: Datei nicht gefunden")
-                continue
-            seite_counter[instr] = seite_counter.get(instr, 0) + 1
-            seite      = seite_counter[instr]
-            try:
-                save_stimme(conn, marsch_id, instr, buch, marsch, seite, src)
-            except ValueError:
-                errors.append(f"{page}: Ungültiges Instrument '{instr}'")
-                continue
-            saved += 1
-        conn.commit()
-        try:
-            shutil.rmtree(safe_path(TEMP, session_id), ignore_errors=True)
-        except ValueError:
-            pass
-        return jsonify({"status": "ok", "saved": saved, "errors": errors})
-    except Exception as e:
-        return jsonify({"status": "error", "message": str(e)})
-    finally:
-        conn.close()
 
 # ── Backup ───────────────────────────────────────────────────────
 
