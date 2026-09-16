@@ -83,7 +83,7 @@ static int       g_cur_book    = 0;
 static int       g_cur_march   = 0;
 static int       g_cur_page    = 0;
 static int       g_list_offset = 0;
- static int       g_grid_page   = 0;  /* Aktuelle Seite in Grid-Ansicht */
+static int       g_grid_page   = 0;  /* Aktuelle Seite in Grid-Ansicht */
 static AppView   g_view        = VIEW_BOOK_SELECT;
 static AppView   g_prev_view   = VIEW_BOOK_SELECT;
 static int       g_brightness  = 50;
@@ -356,16 +356,13 @@ static void draw_row(int y, const char *num, const char *label, int selected) {
     if (selected) {
         fill_rounded_rect(rx,y+5,rw,rh,16,BLACK);
         SetFont(g_font_sm,WHITE);
-        DrawTextRect(rx+16,y+5+(rh-36)/2,60,36,num,ALIGN_LEFT);
-        DrawLine(rx+84,y+17,rx+84,y+5+rh-12,LGRAY);
-        DrawTextRect(rx+100,y+5+(rh-36)/2,rw-116,36,label,ALIGN_LEFT);
     } else {
         DrawRect(rx,y+5,rw,rh,LGRAY);
         SetFont(g_font_sm,BLACK);
-        DrawTextRect(rx+16,y+5+(rh-36)/2,60,36,num,ALIGN_LEFT);
-        DrawLine(rx+84,y+17,rx+84,y+5+rh-12,LGRAY);
-        DrawTextRect(rx+100,y+5+(rh-36)/2,rw-116,36,label,ALIGN_LEFT);
     }
+    DrawTextRect(rx+16,y+5+(rh-36)/2,60,36,num,ALIGN_LEFT);
+    DrawLine(rx+84,y+17,rx+84,y+5+rh-12,LGRAY);
+    DrawTextRect(rx+100,y+5+(rh-36)/2,rw-116,36,label,ALIGN_LEFT);
 }
 
 static void ensure_visible(int sel) {
@@ -434,7 +431,7 @@ static void render_book_select(void) {
         /* Nummer oben links */
         char num[8];
         snprintf(num, sizeof(num), "%02d", idx+1);
-        SetFont(g_font_xs, sel ? LGRAY : LGRAY);
+        SetFont(g_font_xs, LGRAY);
         DrawTextRect(x+12, y+10, 60, 28, num, ALIGN_LEFT);
 
         /* Name mittig */
@@ -444,7 +441,7 @@ static void render_book_select(void) {
         /* Maersche-Anzahl unten */
         char cnt[32];
         snprintf(cnt, sizeof(cnt), "%d Maersche", g_books[idx].march_count);
-        SetFont(g_font_xs, sel ? LGRAY : LGRAY);
+        SetFont(g_font_xs, LGRAY);
         DrawTextRect(x+8, y+cell-36, cell-16, 28, cnt, ALIGN_CENTER);
     }
 
@@ -721,7 +718,8 @@ static void render_current(void) {
 static void sync_progress(int current, int total, const char *filename) {
     g_sync_current=current;
     g_sync_total=total;
-    strncpy(g_sync_filename,filename,255);
+    strncpy(g_sync_filename,filename,sizeof(g_sync_filename)-1);
+    g_sync_filename[sizeof(g_sync_filename)-1]='\0';
     render_sync();
 }
 
@@ -729,12 +727,8 @@ static void sync_progress(int current, int total, const char *filename) {
    Touch
    ═══════════════════════════════════════════ */
 static void close_app(void) {
-    save_config();
-    iconfig *cfg=GetGlobalConfig();
-    if (cfg) { WriteInt(cfg,"keeporient",0); WriteInt(cfg,"orientation",0); SaveConfig(cfg); }
-    CloseFont(g_font_hd); CloseFont(g_font_md);
-    CloseFont(g_font_sm); CloseFont(g_font_xs);
-    SetPanelType(PANEL_ENABLED);
+    /* Font-Cleanup/Config-Save übernimmt der EVT_EXIT-Handler, den CloseApp() auslöst —
+       sonst würden die Fonts hier und dort doppelt geschlossen (Double-Free). */
     CloseApp();
 }
 

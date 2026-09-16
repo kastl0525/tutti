@@ -98,9 +98,11 @@ def sync_from_filesystem():
                     except OSError:
                         h = ""
                     c.execute("""
-                        INSERT OR IGNORE INTO stimmen
+                        INSERT INTO stimmen
                             (marsch_id, instrument, datei_name, datei_pfad, seite, hash)
                         VALUES (?,?,?,?,?,?)
+                        ON CONFLICT(marsch_id, instrument, datei_name)
+                        DO UPDATE SET datei_pfad=excluded.datei_pfad, seite=excluded.seite, hash=excluded.hash
                     """, (marsch_id, instr, datei, full, i+1, h))
     conn.commit()
     conn.close()

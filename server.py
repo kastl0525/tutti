@@ -36,8 +36,9 @@ def sanitize_name(name):
 
 def safe_path(base, *parts):
     """Join base + parts and reject any path that escapes base (path traversal guard)."""
+    base_real = os.path.realpath(base)
     path = os.path.realpath(os.path.join(base, *parts))
-    if not path.startswith(os.path.realpath(base)):
+    if path != base_real and not path.startswith(base_real + os.sep):
         raise ValueError(f"Path traversal attempt: {parts}")
     return path
 
@@ -60,6 +61,23 @@ def get_marsch_id(conn, buch_id, marsch, create=False):
         conn.commit()
         return conn.execute("SELECT id FROM maersche WHERE buch_id=? AND name=?", (buch_id, marsch)).fetchone()["id"]
     return None
+
+def save_stimme(conn, marsch_id, instr, buch, marsch, seite, src_path):
+    """Kopiert src_path nach BASE/instr/buch/marsch/seite_NN.png und trägt die Stimme in der DB ein.
+    Gibt (dest_path, dest_file) zurück; wirft ValueError bei Path-Traversal."""
+    dest_dir = safe_path(BASE, instr, buch, marsch)
+    os.makedirs(dest_dir, exist_ok=True)
+    dest_file = f"seite_{seite:02d}.png"
+    dest_path = os.path.join(dest_dir, dest_file)
+    shutil.copy2(src_path, dest_path)
+    h = file_hash(dest_path)
+    conn.execute("""
+        INSERT INTO stimmen (marsch_id, instrument, datei_name, datei_pfad, seite, hash)
+        VALUES (?,?,?,?,?,?)
+        ON CONFLICT(marsch_id, instrument, datei_name)
+        DO UPDATE SET datei_pfad=excluded.datei_pfad, seite=excluded.seite, hash=excluded.hash
+    """, (marsch_id, instr, dest_file, dest_path, seite, h))
+    return dest_path, dest_file
 
 def instrument_folders():
     if not os.path.isdir(BASE):
@@ -140,18 +158,8 @@ def _marsche_response(conn, buch_id):
     })
 
 @app.route("/api/marsche/<buch>")
-def api_marsche(buch):
-    conn = get_db()
-    buch_id = get_buch_id(conn, buch)
-    if not buch_id:
-        conn.close()
-        return jsonify({"marsche": []})
-    resp = _marsche_response(conn, buch_id)
-    conn.close()
-    return resp
-
 @app.route("/api/order/<instrument>/<buch>")
-def api_order(instrument, buch):
+def api_marsche(buch, instrument=None):
     conn = get_db()
     buch_id = get_buch_id(conn, buch)
     if not buch_id:
@@ -410,12 +418,6 @@ def api_file(instrument, buch, marsch, datei):
     except ValueError:
         return "Forbidden", 403
     if not os.path.exists(path):
-        # Fallback: old directory structure
-        try:
-            path = safe_path(BASE, buch, marsch, instrument, datei)
-        except ValueError:
-            return "Forbidden", 403
-    if not os.path.exists(path):
         return "Not found", 404
     return send_file(path)
 
@@ -478,6 +480,8 @@ def api_geraete_instrumente_add():
     instr  = data.get("instrument", "")
     if not serial or not instr:
         return jsonify({"status": "error", "message": "seriennummer und instrument erforderlich"}), 400
+    if instr not in INSTRUMENTS:
+        return jsonify({"status": "error", "message": "Unbekanntes Instrument"}), 400
     conn = get_db()
     conn.execute(
         "INSERT OR IGNORE INTO geraete_instrumente (seriennummer, instrument) VALUES (?,?)",
@@ -650,29 +654,18 @@ def editor_save():
     else:
         return jsonify({"status": "error", "message": "Datei nicht gefunden"})
 
-    try:
-        dest_dir = safe_path(BASE, instr, buch, marsch)
-    except ValueError:
-        return jsonify({"status": "error", "message": "Ungültiger Pfad"}), 400
-    os.makedirs(dest_dir, exist_ok=True)
-    dest_file = f"seite_{seite:02d}.png"
-    dest_path = os.path.join(dest_dir, dest_file)
-    shutil.copy2(src, dest_path)
-    shutil.copy2(dest_path, original)
-    if os.path.exists(preview):
-        os.remove(preview)
-
-    h = file_hash(dest_path)
     conn = get_db()
     try:
         buch_id   = get_buch_id(conn, buch, create=True)
         marsch_id = get_marsch_id(conn, buch_id, marsch, create=True)
-        conn.execute("""
-            INSERT OR REPLACE INTO stimmen (marsch_id, instrument, datei_name, datei_pfad, seite, hash)
-            VALUES (?,?,?,?,?,?)
-        """, (marsch_id, instr, dest_file, dest_path, seite, h))
+        dest_path, dest_file = save_stimme(conn, marsch_id, instr, buch, marsch, seite, src)
+        shutil.copy2(dest_path, original)
+        if os.path.exists(preview):
+            os.remove(preview)
         conn.commit()
         return jsonify({"status": "ok", "saved_as": dest_file})
+    except ValueError:
+        return jsonify({"status": "error", "message": "Ungültiger Pfad"}), 400
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)})
     finally:
@@ -810,20 +803,10 @@ def ki_save():
             seite_counter[instr] = seite_counter.get(instr, 0) + 1
             seite      = seite_counter[instr]
             try:
-                dest_dir = safe_path(BASE, instr, buch, marsch)
+                save_stimme(conn, marsch_id, instr, buch, marsch, seite, src)
             except ValueError:
                 errors.append(f"{page}: Ungültiges Instrument '{instr}'")
                 continue
-            os.makedirs(dest_dir, exist_ok=True)
-            dest_file  = f"seite_{seite:02d}.png"
-            dest_path  = os.path.join(dest_dir, dest_file)
-            shutil.copy2(src, dest_path)
-            h = file_hash(dest_path)
-            conn.execute("""
-                INSERT OR REPLACE INTO stimmen
-                    (marsch_id, instrument, datei_name, datei_pfad, seite, hash)
-                VALUES (?,?,?,?,?,?)
-            """, (marsch_id, instr, dest_file, dest_path, seite, h))
             saved += 1
         conn.commit()
         try:

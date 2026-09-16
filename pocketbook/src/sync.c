@@ -41,6 +41,7 @@ static int file_exists(const char *path) {
 static void mkdirs(const char *path) {
     char tmp[SYNC_MAX_PATH];
     strncpy(tmp, path, sizeof(tmp)-1);
+    tmp[sizeof(tmp)-1] = '\0';
     int i;
     for (i=1; tmp[i]; i++) {
         if (tmp[i]=='/') {
@@ -230,10 +231,10 @@ SyncResult sync_start(const char *server_ip, int port,
     SyncFileList *list=malloc(sizeof(SyncFileList));
     if (!list) { free(buf.data); curl_easy_cleanup(curl); return SYNC_SERVER_ERROR; }
 
-    int count=parse_file_list(buf.data,list);
+    parse_file_list(buf.data,list);
     free(buf.data);
 
-    if (count==0) {
+    if (list->count==0) {
         free(list); curl_easy_cleanup(curl);
         return SYNC_OK;
     }

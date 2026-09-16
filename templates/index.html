@@ -411,9 +411,7 @@ button:focus-visible,a:focus-visible{
 [data-dark] .dev-r .v.sync-wait{color:#e0a558}
 .dev-name-input{font-family:var(--font-display);font-size:14px;background:transparent;border:none;border-bottom:1px solid transparent;padding:1px 2px;color:var(--text);width:100%}
 .dev-name-input:hover,.dev-name-input:focus{border-bottom-color:var(--border2);outline:none;background:var(--bg3)}
-</style>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
-<style>
+</style><style>
 #toast-container{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;}
 .toast{display:inline-flex;align-items:center;gap:9px;padding:11px 18px;border-radius:999px;font-size:13.5px;font-weight:600;font-family:var(--font-ui);
   background:var(--text);color:var(--bg3);
@@ -750,7 +748,16 @@ const INSTRUMENT_GROUPS=[
 ];
 
 function escapeHtml(s){
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+/* Für Werte, die in onclick="fn('...')" eingebettet werden: schützt sowohl den
+   JS-String (Backslash/Single-Quote) als auch das umgebende HTML-Attribut (Double-Quote). */
+function escJsAttr(s){
+  return String(s).replace(/&/g,'&amp;').replace(/\\/g,'\\\\').replace(/'/g,"\\'")
+    .replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function displayName(s){
+  return escapeHtml(String(s).replace(/_/g,' '));
 }
 
 function showPage(id,btn){
@@ -797,7 +804,7 @@ const notyf={
 function _toast(msg,type){
   const t=document.createElement('div');
   t.className='toast '+(type==='err'?'err':'ok');
-  t.innerHTML=`<span class="toast-dot"></span><span>${msg}</span>`;
+  t.innerHTML=`<span class="toast-dot"></span><span>${escapeHtml(msg)}</span>`;
   _toastC.appendChild(t);
   t.onclick=()=>_dismissToast(t);
   setTimeout(()=>_dismissToast(t),3500);
@@ -825,25 +832,8 @@ function showStatus(id,msg,type){
 let _prevFocus=null;
 
 /* ── Undo nach Löschen (ISO 9241-110 §4.5) ── */
-let _undoTimer=null;
-function offerUndo(label, undoFn){
-  if(_undoTimer)clearTimeout(_undoTimer);
-  const ex=document.getElementById('undo-toast');
-  if(ex)ex.remove();
-  const t=document.createElement('div');
-  t.id='undo-toast';
-  t.className='undo-toast';
-  t.setAttribute('role','status');
-  t.setAttribute('aria-live','polite');
-  const canUndo = typeof undoFn === 'function';
-  t.innerHTML=`<span>"${label}" gelöscht</span>${canUndo?'<button onclick="executeUndo()" style="background:none;border:none;color:var(--bg);font-weight:600;cursor:pointer;font-size:13px;text-decoration:underline" aria-label="Löschen rückgängig machen">Rückgängig</button>':''}`;
-  document.body.appendChild(t);
-  _undoTimer=setTimeout(()=>{t.remove();},6000);
-}
-async function executeUndo(){
-  if(_undoTimer){clearTimeout(_undoTimer);_undoTimer=null;}
-  const t=document.getElementById('undo-toast');
-  if(t)t.remove();
+function offerUndo(label){
+  _toast(`"${label}" gelöscht`);
 }
 
 
@@ -934,8 +924,8 @@ async function loadBuecher(){
     const complete=od.marsche.filter(m=>m.datei_count>0).length;
     const pct=total>0?Math.round(complete/total*100):0;
     const col=BUCH_COLORS[i%BUCH_COLORS.length];
-    const esc=b.replace(/'/g,"\\'");
-    const name=escapeHtml(b.replace(/_/g,' '));
+    const esc=escJsAttr(b);
+    const name=displayName(b);
     html+=`<div class="buch-kachel" onclick="openBuch('${esc}')" role="button" tabindex="0"
       aria-label="${name} öffnen"
       onkeydown="if(event.key==='Enter'||event.key===' ')openBuch('${esc}')">
@@ -976,7 +966,7 @@ async function createBuch(){
 function deleteBuch(name){
   confirmAction('Marschbuch löschen?',`"${name}" und alle Märsche und Noten werden unwiderruflich gelöscht.`,async()=>{
     const d=await(await fetch('/api/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'buch',name})})).json();
-    if(d.status==='ok'){showStatus('status-buecher','Gelöscht.','ok');loadBuecher();closeDetail();offerUndo(name.replace(/_/g,' '),null);}
+    if(d.status==='ok'){showStatus('status-buecher','Gelöscht.','ok');loadBuecher();closeDetail();offerUndo(name.replace(/_/g,' '));}
     else showStatus('status-buecher','Fehler: '+d.message,'err');
   });
 }
@@ -988,10 +978,10 @@ function updateBreadcrumb(){
   el.style.display='flex';
   let h=`<span class="breadcrumb-item" onclick="closeDetail();loadBuecher()" role="button" tabindex="0" aria-label="Zurück zu Marschbücher">Marschbücher</span><span class="breadcrumb-sep" aria-hidden="true">›</span>`;
   if(curMarsch){
-    h+=`<span class="breadcrumb-item" onclick="closeStimmenDetail();loadMaersche(curBuch)" role="button" tabindex="0" aria-label="Zurück zu ${curBuch.replace(/_/g,' ')}">${curBuch.replace(/_/g,' ')}</span><span class="breadcrumb-sep" aria-hidden="true">›</span>`;
-    h+=`<span class="breadcrumb-current" aria-current="page">${curMarsch.replace(/_/g,' ')}</span>`;
+    h+=`<span class="breadcrumb-item" onclick="closeStimmenDetail();loadMaersche(curBuch)" role="button" tabindex="0" aria-label="Zurück zu ${displayName(curBuch)}">${displayName(curBuch)}</span><span class="breadcrumb-sep" aria-hidden="true">›</span>`;
+    h+=`<span class="breadcrumb-current" aria-current="page">${displayName(curMarsch)}</span>`;
   } else {
-    h+=`<span class="breadcrumb-current" aria-current="page">${curBuch.replace(/_/g,' ')}</span>`;
+    h+=`<span class="breadcrumb-current" aria-current="page">${displayName(curBuch)}</span>`;
   }
   el.innerHTML=h;
 }
@@ -1010,7 +1000,7 @@ async function openBuch(buch){
     <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px 20px;display:flex;align-items:center;gap:18px;margin-bottom:16px">
       <div style="width:52px;height:70px;border-radius:7px;background:${col.cv};flex-shrink:0;position:relative;overflow:hidden;box-shadow:-3px 4px 10px -6px rgba(0,0,0,.4)"><div style="position:absolute;left:0;top:0;bottom:0;width:10px;background:${col.spine};border-right:1px solid rgba(0,0,0,.2)"></div></div>
       <div style="flex:1">
-        <div style="font-size:18px;font-weight:600;font-family:var(--font-display);color:var(--text);margin-bottom:2px">${buch.replace(/_/g,' ')}</div>
+        <div style="font-size:18px;font-weight:600;font-family:var(--font-display);color:var(--text);margin-bottom:2px">${displayName(buch)}</div>
         <div style="font-size:12px;color:var(--text2);font-family:var(--font-mono)">${total} Märsche</div>
         <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
           <div style="flex:1;max-width:200px;height:4px;background:var(--border);border-radius:2px;overflow:hidden">
@@ -1060,21 +1050,21 @@ async function loadMaersche(buch){
     const pct=allInstrs.length>0?Math.round(vorhanden.length/allInstrs.length*100):0;
     const pctClass=pct===100?'full':pct<50?'low':'';
     const isLow=pct<50&&allInstrs.length>0;
-    const esc=m.replace(/'/g,"\\'");const besc=buch.replace(/'/g,"\\'");
-    const nr=(anzeigenummern[m]||'').replace(/"/g,'&quot;');
+    const esc=escJsAttr(m);const besc=escJsAttr(buch);
+    const nr=escapeHtml(anzeigenummern[m]||'');
     const dots=allInstrs.slice(0,10).map(i=>{
       const has=vorhanden.includes(i);
       const c=instrColor(i);
-      return `<div class="idot" style="background:${has?c:'var(--border2)'}" title="${i.replace(/_/g,' ')}"></div>`;
+      return `<div class="idot" style="background:${has?c:'var(--border2)'}" title="${displayName(i)}"></div>`;
     }).join('');
-    html+=`<div class="march-row-new ${isLow?'incomplete':''}" data-marsch="${m}">
+    html+=`<div class="march-row-new ${isLow?'incomplete':''}" data-marsch="${escapeHtml(m)}">
       <span style="color:var(--border2);cursor:grab;font-size:16px;padding:0 2px" title="Ziehen zum Sortieren" aria-hidden="true">⠿</span>
       <span class="march-num-badge" title="Klicken zum Bearbeiten">${nr||'–'}</span>
       <input type="text" value="${nr}" placeholder="Nr."
         style="width:44px;font-size:11px;padding:2px 5px;border:1px solid var(--border2);border-radius:5px;background:var(--bg2);font-family:var(--font-mono);display:none"
         onchange="saveAnzeigenummer('${besc}','${esc}',this.value)"
-        aria-label="Anzeigenummer für ${escapeHtml(m.replace(/_/g,' '))}">
-      <div class="march-name-cell">${escapeHtml(m.replace(/_/g,' '))}</div>
+        aria-label="Anzeigenummer für ${displayName(m)}">
+      <div class="march-name-cell">${displayName(m)}</div>
       <div class="instr-dots" title="${vorhanden.length} von ${allInstrs.length} Instrumenten">${dots}</div>
       <div class="march-pct ${pctClass}">${allInstrs.length>0?pct+'%':md.datei_count+' Seiten'}</div>
       <div class="march-hover-acts">
@@ -1105,24 +1095,6 @@ async function loadMaersche(buch){
     handle:'[title="Ziehen zum Sortieren"]',
     onEnd:()=>{
       if(curBuch){saveMaerscheOrder(curBuch).then(()=>showAutosaveIndicator());}
-    }
-  });
-}
-
-function setupDragSort(tbodyId){
-  const tbody=document.getElementById(tbodyId);
-  if(!tbody)return;
-  new Sortable(tbody,{
-    animation:150,
-    ghostClass:'sortable-ghost',
-    handle:'td:first-child',
-    filter:'.search-hidden',
-    onEnd:()=>{
-      if(curBuch){
-        saveMaerscheOrder(curBuch).then(()=>{
-          showAutosaveIndicator();
-        });
-      }
     }
   });
 }
@@ -1194,7 +1166,7 @@ async function createMarsch(){
 function deleteMarsch(buch,marsch){
   confirmAction('Marsch löschen?',`"${marsch}" und alle Noten werden unwiderruflich gelöscht.`,async()=>{
     const d=await(await fetch('/api/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'marsch',buch,marsch})})).json();
-    if(d.status==='ok'){showStatus('status-maersche','Gelöscht.','ok');loadMaersche(buch);offerUndo(marsch.replace(/_/g,' '),null);}
+    if(d.status==='ok'){showStatus('status-maersche','Gelöscht.','ok');loadMaersche(buch);offerUndo(marsch.replace(/_/g,' '));}
     else showStatus('status-maersche','Fehler: '+d.message,'err');
   });
 }
@@ -1216,9 +1188,9 @@ async function loadStimmen(buch,marsch){
   if(!data.instrumente||!data.instrumente.length){document.getElementById('stimmen-list').innerHTML='<p style="color:var(--text3)">Keine Stimmen.</p>';return;}
   let html='<table class="tbl"><thead><tr><th>Instrument</th><th>Seiten</th><th></th></tr></thead><tbody>';
   data.instrumente.forEach(i=>{
-    const iesc=(i.instrument||i.name).replace(/'/g,"\\'");const besc=buch.replace(/'/g,"\\'");const mesc=marsch.replace(/'/g,"\\'");
     const iname=i.instrument||i.name;
-    html+=`<tr><td>${iname.replace(/_/g,' ')}</td><td>${i.dateien}</td>
+    const iesc=escJsAttr(iname);const besc=escJsAttr(buch);const mesc=escJsAttr(marsch);
+    html+=`<tr><td>${displayName(iname)}</td><td>${i.dateien}</td>
     <td class="actions">
       <button class="btn btn-sm" onclick="viewStimme('${besc}','${mesc}','${iesc}')">Ansehen</button>
       <button class="btn btn-sm btn-danger" onclick="deleteStimme('${besc}','${mesc}','${iesc}')">Löschen</button>
@@ -1251,8 +1223,8 @@ async function viewStimme(buch, marsch, instrument){
   inner.innerHTML=`
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
       <div>
-        <div style="font-weight:600;font-size:15px">${instrument.replace(/_/g,' ')}</div>
-        <div style="font-size:12px;color:var(--text3)">${buch} — ${marsch}</div>
+        <div style="font-weight:600;font-size:15px">${displayName(instrument)}</div>
+        <div style="font-size:12px;color:var(--text3)">${displayName(buch)} — ${displayName(marsch)}</div>
       </div>
       <div style="display:flex;gap:8px">
         <button class="btn btn-sm" id="viewer-prev" aria-label="Vorherige Seite">‹</button>
@@ -1510,28 +1482,29 @@ async function loadGeraetePage(){
 
 function _renderDeviceCard(g){
   const sn=g.seriennummer||'';
+  const snEsc=escJsAttr(sn);
   const snId=sn.replace(/[^a-z0-9]/gi,'_');
   const recent=g.letzter_sync&&(Date.now()-new Date(g.letzter_sync+'Z'))<300000;
   const lastSync=g.letzter_sync?new Date(g.letzter_sync+'Z').toLocaleString('de'):'nie';
   const instrs=g.instrumente||[];
   const isFresh=instrs.length===0;
-  const chips=instrs.map(id=>`<span class="ichip"><span class="d" style="background:${_instrColor(id)}"></span>${_instrName(id)}<button class="x" onclick="removeInstr('${sn}','${id}')" aria-label="${_instrName(id)} entfernen">×</button></span>`).join('');
+  const chips=instrs.map(id=>`<span class="ichip"><span class="d" style="background:${_instrColor(id)}"></span>${escapeHtml(_instrName(id))}<button class="x" data-instr="${escapeHtml(id)}" onclick="removeInstr('${snEsc}','${escJsAttr(id)}')" aria-label="${escapeHtml(_instrName(id))} entfernen">×</button></span>`).join('');
   const emptyNote=isFresh?`<p class="dev-empty-note">Gerät aufgenommen. Weise Instrumente zu — beim nächsten Sync lädt es die passenden Stimmen.</p>`:'';
   const statusCls=recent?'online':'offline';
   const statusLabel=recent?'Online':'Offline';
-  return `<div class="device-card" data-sn="${sn}">
+  return `<div class="device-card" data-sn="${escapeHtml(sn)}">
     <div class="dev-top">
       <div class="ereader"><i></i></div>
       <div style="flex:1;min-width:0">
-        <input class="dev-name-input" type="text" value="${(g.name||'').replace(/"/g,'&quot;')}" placeholder="Name vergeben…" id="gn_${snId}" onblur="renameGeraet('${sn}','${snId}')" onkeydown="if(event.key==='Enter')this.blur()">
-        <div class="dev-sn">${sn}</div>
+        <input class="dev-name-input" type="text" value="${escapeHtml(g.name||'')}" placeholder="Name vergeben…" id="gn_${snId}" onblur="renameGeraet('${snEsc}','${snId}')" onkeydown="if(event.key==='Enter')this.blur()">
+        <div class="dev-sn">${escapeHtml(sn)}</div>
       </div>
       <span class="dev-status ${statusCls}"><span class="sd"></span>${statusLabel}</span>
     </div>
     <div class="dev-instr">
       <div class="lbl">Instrumente</div>
       ${emptyNote}
-      <div class="ichips" id="chips_${snId}">${chips}<button class="add-instr-btn" onclick="openInstrPop(this,'${sn}','${snId}')">+ Instrument</button></div>
+      <div class="ichips" id="chips_${snId}">${chips}<button class="add-instr-btn" onclick="openInstrPop(this,'${snEsc}','${snId}')">+ Instrument</button></div>
     </div>
     <div class="dev-rows">
       <div class="dev-r"><span class="k">Letzter Sync</span><span class="v">${lastSync}</span></div>
@@ -1541,12 +1514,12 @@ function _renderDeviceCard(g){
 
 function openInstrPop(btn,sn,snId){
   if(_openInstrPop){_openInstrPop.remove();_openInstrPop=null;}
-  const card=document.querySelector(`[data-sn="${sn}"]`);
-  const assigned=(card?Array.from(card.querySelectorAll('.ichip')):[] ).map(c=>c.querySelector('.x').getAttribute('onclick').match(/'([^']+)'\)$/)?.[1]||'').filter(Boolean);
+  const card=document.querySelector(`[data-sn="${CSS.escape(sn)}"]`);
+  const assigned=(card?Array.from(card.querySelectorAll('.ichip .x')):[]).map(x=>x.getAttribute('data-instr')).filter(Boolean);
   const avail=ALL_INSTRUMENTS.filter(i=>!assigned.includes(i.id));
   const pop=document.createElement('div');
   pop.className='instr-pop';
-  pop.innerHTML=avail.length?avail.map(i=>`<button onclick="addInstr('${sn}','${i.id}','${snId}')"><span class="d" style="background:${i.c}"></span>${i.name}</button>`).join(''):`<div class="none">Alle Instrumente zugewiesen</div>`;
+  pop.innerHTML=avail.length?avail.map(i=>`<button onclick="addInstr('${escJsAttr(sn)}','${escJsAttr(i.id)}','${snId}')"><span class="d" style="background:${i.c}"></span>${escapeHtml(i.name)}</button>`).join(''):`<div class="none">Alle Instrumente zugewiesen</div>`;
   btn.parentElement.appendChild(pop);
   _openInstrPop=pop;
 }
@@ -1576,8 +1549,6 @@ document.addEventListener('click',e=>{
 
 /* ── KI-Upload ── */
 let kiSession=null, kiBuch='', kiMarsch='', kiPages=[];
-
-async function loadKiBuecher(){ /* nicht mehr nötig */ }
 
 async function kiUpload(file){
   if(!file)return;
@@ -1812,8 +1783,6 @@ function setupCropEvents(cv){
   cv.onmouseleave=()=>{ if(_eDrag){_eDrag=null;} };
 }
 
-function destroyCropper(){}
-function initCropper(){ renderCanvas(); }
 
 async function editorUpload(file){
   if(!file)return;
@@ -2063,6 +2032,5 @@ if(localStorage.getItem('dark')==='1'){
   if(lbl)lbl.textContent='Hell-Modus';
 }
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
 </body>
 </html>
