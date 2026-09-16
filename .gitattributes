@@ -1,0 +1,10 @@
+# Alle Textdateien im Repo einheitlich mit LF speichern (verhindert CRLF-Warnungen
+# und plattformabhängige Diffs zwischen Windows/Linux/Mac-Mitwirkenden).
+* text=auto eol=lf
+
+# Binärdateien nie als Text behandeln
+*.png binary
+*.ico binary
+*.app binary
+*.zip binary
+*.db binary
