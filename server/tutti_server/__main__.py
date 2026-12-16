@@ -13,10 +13,19 @@ log = logging.getLogger("tutti")
 
 
 def cmd_selftest(settings) -> int:
-    from .app import create_app
+    import pypdfium2  # noqa: F401 - prüft, dass die PDF-Bibliothek gebündelt ist
 
-    create_app(settings)
+    from .api.web import dist_dir
+    from .app import create_app
+    from .catalog import instrument_ids
+
+    app = create_app(settings)
     ensure_dirs(settings)
+    with app.app_context():
+        web_ok = (dist_dir() / "index.html").is_file()
+    if len(instrument_ids()) != 30 or not web_ok:
+        print(f"Selbsttest fehlgeschlagen: Katalog={len(instrument_ids())}, Web-Oberfläche={web_ok}")
+        return 1
     print(f"Tutti {get_version()} ok – Daten in {settings.data_dir}")
     return 0
 
@@ -39,6 +48,24 @@ def cmd_set_password(settings) -> int:
     return 0
 
 
+def print_banner(settings) -> None:
+    from .discovery import ipv4_interfaces
+
+    print(f"Tutti-Server {get_version()}")
+    print(f"Daten: {settings.data_dir}")
+    try:
+        addrs = [a for a, _ in ipv4_interfaces()]
+    except Exception:  # noqa: BLE001 - nur Anzeige
+        addrs = []
+    for a in addrs or ["localhost"]:
+        print(f"  Web-Oberfläche: http://{a}:{settings.http_port}/")
+    if not settings.auth_file.exists():
+        print()
+        print("ACHTUNG: Noch kein Passwort gesetzt. Einmalig ausführen:")
+        print("  tutti-server.exe set-password   (bzw. python -m tutti_server set-password)")
+    print("Beenden mit Strg+C.")
+
+
 def cmd_serve(settings) -> int:
     from cheroot import wsgi
 
@@ -54,7 +81,7 @@ def cmd_serve(settings) -> int:
         log.warning("UDP-Port %s belegt, Server-Erkennung per Anfrage aus: %s", settings.discovery_port, e)
     for w in workers:
         w.start()
-    print(f"Tutti-Server {get_version()} – http://0.0.0.0:{settings.http_port}")
+    print_banner(settings)
     server = wsgi.Server(("0.0.0.0", settings.http_port), app, numthreads=8)
     try:
         server.start()

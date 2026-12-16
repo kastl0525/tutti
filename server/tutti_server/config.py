@@ -20,6 +20,7 @@ class Settings:
     discovery_port: int = 5001
     announce_port: int = 5002
     server_name: str = "Tutti"
+    web_dist: Path | None = None  # None: gebündelte bzw. Repo-Version von web/dist
 
     @property
     def pages_dir(self) -> Path:

@@ -25,6 +25,38 @@ jobs:
       - run: ruff check server
       - run: pytest server -q
 
+  server-exe:
+    runs-on: windows-latest
+    needs: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Web bauen (oder Platzhalter, solange web/ fehlt)
+        shell: bash
+        run: |
+          if [ -f web/package.json ]; then
+            cd web && npm ci && npm run build
+          else
+            mkdir -p web/dist && echo '<!doctype html><title>Tutti</title>' > web/dist/index.html
+          fi
+      - run: pip install ./server pyinstaller
+      - run: pyinstaller --noconfirm tutti-server.spec
+        working-directory: server
+      - name: Selbsttest der exe
+        shell: bash
+        run: |
+          export TUTTI_HOME="$RUNNER_TEMP/tutti-home"
+          server/dist/tutti-server.exe selftest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tutti-server-exe
+          path: server/dist/tutti-server.exe
+
   web:
     runs-on: ubuntu-latest
     steps:
