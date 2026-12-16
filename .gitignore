@@ -60,3 +60,4 @@ server/dist/
 server/build/
 data/
 .sdk/
+.claude/
