@@ -1,0 +1,258 @@
+{
+  "groups": [
+    {
+      "id": "holz",
+      "label": "Holzbläser"
+    },
+    {
+      "id": "blech",
+      "label": "Blechbläser"
+    },
+    {
+      "id": "schlagwerk",
+      "label": "Schlagwerk"
+    }
+  ],
+  "instruments": [
+    {
+      "id": "Klarinette_Es",
+      "register": "Klarinette",
+      "stimme": "Es",
+      "short": "Klar. Es",
+      "group": "holz",
+      "color": "#6a73a8"
+    },
+    {
+      "id": "Klarinette_1",
+      "register": "Klarinette",
+      "stimme": "1",
+      "short": "Klar. 1",
+      "group": "holz",
+      "color": "#6a73a8"
+    },
+    {
+      "id": "Klarinette_2",
+      "register": "Klarinette",
+      "stimme": "2",
+      "short": "Klar. 2",
+      "group": "holz",
+      "color": "#6a73a8"
+    },
+    {
+      "id": "Klarinette_3",
+      "register": "Klarinette",
+      "stimme": "3",
+      "short": "Klar. 3",
+      "group": "holz",
+      "color": "#6a73a8"
+    },
+    {
+      "id": "Floete_1",
+      "register": "Floete",
+      "stimme": "1",
+      "short": "Flöte 1",
+      "group": "holz",
+      "color": "#4a7a8c"
+    },
+    {
+      "id": "Floete_2",
+      "register": "Floete",
+      "stimme": "2",
+      "short": "Flöte 2",
+      "group": "holz",
+      "color": "#4a7a8c"
+    },
+    {
+      "id": "Floete_Pikolo",
+      "register": "Floete",
+      "stimme": "Pikolo",
+      "short": "Pikolo",
+      "group": "holz",
+      "color": "#4a7a8c"
+    },
+    {
+      "id": "Fagott_1",
+      "register": "Fagott",
+      "stimme": "1",
+      "short": "Fagott",
+      "group": "holz",
+      "color": "#6a73a8"
+    },
+    {
+      "id": "Fluegelhorn_1",
+      "register": "Fluegelhorn",
+      "stimme": "1",
+      "short": "Flügelh. 1",
+      "group": "blech",
+      "color": "#b07a3e"
+    },
+    {
+      "id": "Fluegelhorn_2",
+      "register": "Fluegelhorn",
+      "stimme": "2",
+      "short": "Flügelh. 2",
+      "group": "blech",
+      "color": "#b07a3e"
+    },
+    {
+      "id": "Fluegelhorn_3",
+      "register": "Fluegelhorn",
+      "stimme": "3",
+      "short": "Flügelh. 3",
+      "group": "blech",
+      "color": "#b07a3e"
+    },
+    {
+      "id": "Trompete_1",
+      "register": "Trompete",
+      "stimme": "1",
+      "short": "Trp. 1",
+      "group": "blech",
+      "color": "#b07a3e"
+    },
+    {
+      "id": "Trompete_2",
+      "register": "Trompete",
+      "stimme": "2",
+      "short": "Trp. 2",
+      "group": "blech",
+      "color": "#b07a3e"
+    },
+    {
+      "id": "Trompete_3",
+      "register": "Trompete",
+      "stimme": "3",
+      "short": "Trp. 3",
+      "group": "blech",
+      "color": "#b07a3e"
+    },
+    {
+      "id": "Horn_1",
+      "register": "Horn",
+      "stimme": "1",
+      "short": "Horn 1",
+      "group": "blech",
+      "color": "#5f8a7a"
+    },
+    {
+      "id": "Horn_2",
+      "register": "Horn",
+      "stimme": "2",
+      "short": "Horn 2",
+      "group": "blech",
+      "color": "#5f8a7a"
+    },
+    {
+      "id": "Horn_3",
+      "register": "Horn",
+      "stimme": "3",
+      "short": "Horn 3",
+      "group": "blech",
+      "color": "#5f8a7a"
+    },
+    {
+      "id": "Horn_4",
+      "register": "Horn",
+      "stimme": "4",
+      "short": "Horn 4",
+      "group": "blech",
+      "color": "#5f8a7a"
+    },
+    {
+      "id": "Posaune_1",
+      "register": "Posaune",
+      "stimme": "1",
+      "short": "Pos. 1",
+      "group": "blech",
+      "color": "#9a5a6a"
+    },
+    {
+      "id": "Posaune_2",
+      "register": "Posaune",
+      "stimme": "2",
+      "short": "Pos. 2",
+      "group": "blech",
+      "color": "#9a5a6a"
+    },
+    {
+      "id": "Posaune_3",
+      "register": "Posaune",
+      "stimme": "3",
+      "short": "Pos. 3",
+      "group": "blech",
+      "color": "#9a5a6a"
+    },
+    {
+      "id": "Bass_1",
+      "register": "Bass",
+      "stimme": "1",
+      "short": "Bass 1",
+      "group": "blech",
+      "color": "#5a6470"
+    },
+    {
+      "id": "Bass_2",
+      "register": "Bass",
+      "stimme": "2",
+      "short": "Bass 2",
+      "group": "blech",
+      "color": "#5a6470"
+    },
+    {
+      "id": "Tenorhorn_1",
+      "register": "Tenorhorn",
+      "stimme": "1",
+      "short": "Tenor 1",
+      "group": "blech",
+      "color": "#5f8a7a"
+    },
+    {
+      "id": "Tenorhorn_2",
+      "register": "Tenorhorn",
+      "stimme": "2",
+      "short": "Tenor 2",
+      "group": "blech",
+      "color": "#5f8a7a"
+    },
+    {
+      "id": "Tenorhorn_3",
+      "register": "Tenorhorn",
+      "stimme": "3",
+      "short": "Tenor 3",
+      "group": "blech",
+      "color": "#5f8a7a"
+    },
+    {
+      "id": "Tenorhorn_Bariton",
+      "register": "Tenorhorn",
+      "stimme": "Bariton",
+      "short": "Bariton",
+      "group": "blech",
+      "color": "#5f8a7a"
+    },
+    {
+      "id": "Schlagwerk_Grosse_Trommel",
+      "register": "Schlagwerk",
+      "stimme": "Grosse_Trommel",
+      "short": "Gr. Trommel",
+      "group": "schlagwerk",
+      "color": "#7a6a8c"
+    },
+    {
+      "id": "Schlagwerk_Kleine_Trommel",
+      "register": "Schlagwerk",
+      "stimme": "Kleine_Trommel",
+      "short": "Kl. Trommel",
+      "group": "schlagwerk",
+      "color": "#7a6a8c"
+    },
+    {
+      "id": "Schlagwerk_Becken",
+      "register": "Schlagwerk",
+      "stimme": "Becken",
+      "short": "Becken",
+      "group": "schlagwerk",
+      "color": "#7a6a8c"
+    }
+  ]
+}
