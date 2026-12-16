@@ -44,6 +44,8 @@
     }
   });
 
+  const qid = (v: string | undefined) => (v && /^[1-9]\d{0,15}$/.test(v) ? Number(v) : null);
+
   function skip(e: MouseEvent) {
     e.preventDefault();
     mainEl?.focus();
@@ -83,10 +85,10 @@
           {:else if $route.name === 'march'}
             <March
               marchId={$route.params.marchId!}
-              bookHint={/^[1-9]\d*$/.test($route.query.buch ?? '') ? Number($route.query.buch) : null}
+              bookHint={qid($route.query.buch)}
             />
           {:else if $route.name === 'upload'}
-            <Upload />
+            <Upload bookHint={qid($route.query.buch)} marchHint={qid($route.query.marsch)} />
           {:else if $route.name === 'editor'}
             <Editor sid={$route.params.sid!} />
           {:else if $route.name === 'devices'}
