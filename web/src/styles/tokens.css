@@ -1,0 +1,70 @@
+/* Design-Tokens – Bordeaux/Notenpapier (aus v1), Kontraste geprüft in contrast.test.ts.
+   Nur Hex-Farben in den Theme-Blöcken, damit der Test sie auswerten kann. */
+:root {
+  --bg: #ece9e2;
+  --surface: #f7f4ee;
+  --surface-2: #f1ede4;
+  --sunken: #e4e0d6;
+  --text: #26211c;
+  --text-muted: #655c51;
+  --border: #ddd8cd;
+  --border-strong: #847b6c;
+  --accent: #8a3a3a;
+  --accent-text: #fbf4e8;
+  --accent-ink: #6f2a2a;
+  --accent-soft: #f0e2da;
+  --danger: #8a3a3a;
+  --danger-bg: #f5e0e0;
+  --success: #2e6b46;
+  --success-bg: #d1f0de;
+  --warn: #7a5a1a;
+  --warn-bg: #f5e9cc;
+  --link: #6f2a2a;
+  --focus: #1a6bd4;
+  --toast-bg: #26211c;
+  --toast-text: #ece9e2;
+  --toast-error-bg: #6f2a2a;
+  --toast-error-text: #fbf4e8;
+}
+
+[data-theme='dark'] {
+  --bg: #1b1814;
+  --surface: #2b251e;
+  --surface-2: #241f19;
+  --sunken: #141210;
+  --text: #ece5da;
+  --text-muted: #a89d8e;
+  --border: #3a332a;
+  --border-strong: #857868;
+  --accent: #d18a8a;
+  --accent-text: #241510;
+  --accent-ink: #e3a9a9;
+  --accent-soft: #3d2525;
+  --danger: #e3a9a9;
+  --danger-bg: #3d2525;
+  --success: #6cc28e;
+  --success-bg: #1f3527;
+  --warn: #e0b060;
+  --warn-bg: #3a2f1a;
+  --link: #e3a9a9;
+  --focus: #5b9cf0;
+  --toast-bg: #ece5da;
+  --toast-text: #1b1814;
+  --toast-error-bg: #e3a9a9;
+  --toast-error-text: #241510;
+}
+
+:root {
+  --radius: 9px;
+  --radius-lg: 13px;
+  --shadow: -3px 8px 24px -12px rgba(40, 28, 16, 0.35);
+  --font-display: 'Spectral', Georgia, serif;
+  --font-ui: 'Public Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --sidebar-w: 220px;
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+}
