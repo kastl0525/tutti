@@ -23,3 +23,26 @@ Jedes Release auf GitHub enthält `tutti-server-<version>-windows.exe` – eine 
 Prüfen, ob alles gebündelt ist: `tutti-server.exe selftest` (Exit-Code 0).
 
 Backups: täglich und bei jedem Start ein Zip in `backups\` (Datenbank + Notenbilder), die letzten 7 bleiben.
+
+## PocketBook-App installieren
+
+1. Aus dem Release `tutti-<version>.app` laden und auf dem PocketBook (per USB) in den Ordner `applications/` kopieren, Dateiname `tutti.app`.
+2. Am Gerät unter „Anwendungen" Tutti starten. Beim ersten Sync registriert sich das Gerät; im Web unter „Geräte" Instrumente zuweisen, dann erneut synchronisieren.
+3. Gerätedaten liegen unter `/mnt/ext1/tutti/`.
+
+Testablauf am echten Gerät: `docs/device-test.md`.
+
+## Release erstellen (für Entwickler)
+
+1. `VERSION` auf die neue Version setzen (z. B. `2.1.0` oder `2.1.0-rc1`), `CHANGELOG.md` ergänzen, committen und pushen.
+2. Tag setzen und pushen:
+   ```sh
+   git tag v2.1.0 && git push origin v2.1.0
+   ```
+3. Der Workflow `.github/workflows/release.yml` prüft, dass der Tag genau `v$(cat VERSION)` ist (sonst Abbruch), baut die Windows-exe (inkl. Selbsttest) und die App (inkl. Host-Tests) und veröffentlicht ein GitHub-Release mit
+   - `tutti-server-<version>-windows.exe`
+   - `tutti-<version>.app`
+   - `SHA256SUMS.txt` (prüfen mit `sha256sum -c SHA256SUMS.txt`)
+   und Notizen aus den Conventional Commits seit dem letzten Tag. Versionen mit `-rcN` werden als Pre-Release markiert.
+
+Die App-Toolchain (PocketBook SDK_481, `arm-obreey-linux-gnueabi-gcc` 4.8.1) lädt `app/scripts/fetch_sdk.sh` als Sparse-Clone von `github.com/blchinezu/pocketbook-sdk` (gepinnter Commit); lokal: `app/scripts/fetch_sdk.sh && make -C app`.

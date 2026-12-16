@@ -1,6 +1,8 @@
 # Changelog
 
-## 2.0.0 (in Arbeit)
+## 2.0.0-rc1 (2026-12-16)
+
+Erster Release-Kandidat; vor 2.0.0 steht der Test am echten PocketBook Era und der Windows-exe aus (`docs/device-test.md`).
 
 Kompletter Neuaufbau als Monorepo (`server/`, `web/`, `app/`). Keine Kompatibilität zu v1.
 
@@ -10,3 +12,6 @@ Kompletter Neuaufbau als Monorepo (`server/`, `web/`, `app/`). Keine Kompatibili
 - Geräte registrieren sich mit Token; Geräte lassen sich im Web löschen.
 - Login gegen Durchprobieren gedrosselt.
 - Ein gemeinsamer Instrument-Katalog in `shared/instruments.json`.
+- Server-Erkennung per UDP mit neuem Protokoll v2, Ankündigung auf jedem Netzwerk-Interface.
+- Tägliches Backup (Datenbank + Notenbilder), die letzten 7 bleiben.
+- Releases per GitHub Actions: Windows-exe, PocketBook-App und Prüfsummen bei jedem Versions-Tag.

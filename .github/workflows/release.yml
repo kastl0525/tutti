@@ -1,0 +1,123 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        name: Tag muss zu VERSION passen
+        run: |
+          version="$(tr -d '[:space:]' < VERSION)"
+          tag="${GITHUB_REF_NAME}"
+          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$ ]]; then
+            echo "::error::Tag '$tag' hat nicht das Format vX.Y.Z oder vX.Y.Z-rcN"; exit 1
+          fi
+          if [ "$tag" != "v$version" ]; then
+            echo "::error::Tag '$tag' passt nicht zu VERSION '$version'"; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$version" == *-rc* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
+
+  server-exe:
+    needs: check
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Web bauen
+        shell: bash
+        run: cd web && npm ci && npm run build
+      - run: pip install ./server pyinstaller
+      - run: pyinstaller --noconfirm tutti-server.spec
+        working-directory: server
+      - name: Selbsttest und Umbenennen
+        shell: bash
+        run: |
+          export TUTTI_HOME="$RUNNER_TEMP/tutti-home"
+          server/dist/tutti-server.exe selftest
+          mkdir -p out
+          cp server/dist/tutti-server.exe "out/tutti-server-${{ needs.check.outputs.version }}-windows.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: server-exe
+          path: out/*
+
+  app:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache PocketBook SDK_481
+        id: sdk-cache
+        uses: actions/cache@v4
+        with:
+          path: app/.sdk
+          key: pocketbook-sdk481-${{ hashFiles('app/scripts/fetch_sdk.sh') }}
+      - name: Fetch PocketBook SDK_481
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        run: app/scripts/fetch_sdk.sh
+      - run: make -C app test
+      - run: make -C app SDK="$PWD/app/.sdk/SDK_481"
+      - run: |
+          mkdir -p out
+          cp app/build/tutti.app "out/tutti-${{ needs.check.outputs.version }}.app"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: out/*
+
+  release:
+    needs: [check, server-exe, app]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Prüfsummen
+        working-directory: dist
+        run: |
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+      - name: Release-Notizen aus Conventional Commits
+        run: |
+          prev="$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)"
+          range="${prev:+$prev..}${GITHUB_REF_NAME}"
+          {
+            echo "## Tutti ${{ needs.check.outputs.version }}"
+            echo
+            for kind in "feat:Neu" "fix:Behoben" "perf:Schneller" "build:Build" "ci:CI" "docs:Doku" "refactor:Umbau"; do
+              type="${kind%%:*}"; title="${kind#*:}"
+              lines="$(git log --no-merges --format='%s' "$range" | grep -E "^${type}(\([^)]*\))?!?: " | sed -E 's/^[a-z]+(\(([^)]*)\))?!?: /- **\2** /; s/\*\*\*\* //' || true)"
+              if [ -n "$lines" ]; then echo "### $title"; echo "$lines"; echo; fi
+            done
+            echo "Installation: siehe docs/release.md. Prüfsummen: SHA256SUMS.txt"
+          } > notes.md
+          cat notes.md
+      - name: Release erstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=""
+          if [ "${{ needs.check.outputs.prerelease }}" = "true" ]; then flags="--prerelease"; fi
+          gh release create "${GITHUB_REF_NAME}" dist/* --title "Tutti ${{ needs.check.outputs.version }}" --notes-file notes.md $flags
