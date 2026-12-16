@@ -10,6 +10,7 @@ from werkzeug.exceptions import HTTPException
 from .auth import AuthSessionInterface, CredentialStore, LoginThrottle
 from .config import Settings, ensure_dirs
 from .db import ConflictError, NotFoundError, connect, init_db
+from .editor import EditorSessions
 from .errors import ApiError, error_response
 from .store import PageStore
 
@@ -32,8 +33,9 @@ def create_app(settings: Settings) -> Flask:
     init_db(conn)
     conn.close()
     app.extensions["tutti_store"] = PageStore(settings.data_dir)
+    app.extensions["tutti_editor"] = EditorSessions(settings.temp_dir)
 
-    from .api import auth, deps, device, devices, library, meta, pages
+    from .api import auth, deps, device, devices, editor, library, meta, pages
 
     app.before_request(auth.require_admin)
     app.register_blueprint(meta.bp)
@@ -42,6 +44,7 @@ def create_app(settings: Settings) -> Flask:
     app.register_blueprint(pages.bp)
     app.register_blueprint(devices.bp)
     app.register_blueprint(device.bp)
+    app.register_blueprint(editor.bp)
     app.teardown_appcontext(deps.close)
 
     @app.errorhandler(NotFoundError)
