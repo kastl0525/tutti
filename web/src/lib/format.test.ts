@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { relativeTime, pageCount, marchCount, parseServerTime, plural } from './format';
+import { relativeTime, pageCount, marchCount, parseServerTime, plural, shortSerial } from './format';
 
 const now = new Date('2026-12-16T12:00:00Z');
 
@@ -35,5 +35,12 @@ describe('counts', () => {
     expect(marchCount(1)).toBe('1 Marsch');
     expect(marchCount(3)).toBe('3 Märsche');
     expect(plural(1, 'Stimme', 'Stimmen')).toBe('1 Stimme');
+  });
+});
+
+describe('shortSerial', () => {
+  it('keeps short serials and shortens long ones', () => {
+    expect(shortSerial('ABC123')).toBe('ABC123');
+    expect(shortSerial('JZ4E0800667221W000U9')).toBe('JZ4E…00U9');
   });
 });

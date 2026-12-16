@@ -33,3 +33,8 @@ export function plural(n: number, one: string, many: string): string {
 
 export const pageCount = (n: number) => plural(n, 'Seite', 'Seiten');
 export const marchCount = (n: number) => plural(n, 'Marsch', 'Märsche');
+
+/** Lange Seriennummern kürzen (vollständig im title-Attribut zeigen). */
+export function shortSerial(s: string): string {
+  return s.length > 12 ? `${s.slice(0, 4)}…${s.slice(-4)}` : s;
+}
