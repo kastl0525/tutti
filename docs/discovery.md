@@ -20,9 +20,14 @@ Das PocketBook findet den Tutti-Server im WLAN ohne eingetippte IP-Adresse. Alle
 
 ## Client (PocketBook)
 
-1. WLAN verbinden (ohne aktives WLAN kein UDP-Empfang).
-2. Auf UDP 5002 lauschen und gleichzeitig `TUTTI?2` an 5001 senden (Broadcast und gespeicherte Adresse); bis zu ~3 s warten.
-3. Erstes gültiges `TUTTI!2`-Paket gewinnt; Adresse und Port werden gespeichert.
-4. Kommt nichts, die gespeicherte Adresse verwenden.
+Umsetzung: `app/src/discovery_proto.c` (Parser, `resolve_server`, auf dem Host getestet) und `app/src/discovery_net.c` (Sockets).
+
+1. WLAN verbinden (`NetConnect`, bis zu 5 s auf `NET_CONNECTED` warten) – ohne aktives WLAN kein UDP-Empfang.
+2. Ein Socket ist an `0.0.0.0:5002` gebunden (`SO_REUSEADDR`) und empfängt Ankündigungen; ein zweiter sendet `TUTTI?2` an `255.255.255.255:5001` und zusätzlich per Unicast an die gespeicherte Adresse, jede Sekunde erneut, und empfängt darauf die Unicast-Antwort. Beide werden mit `select` gleichzeitig abgefragt, insgesamt höchstens 3 s.
+3. Das erste gültige `TUTTI!2`-Paket von einem der beiden Sockets gewinnt. Gültig heißt: genau `TUTTI!2 <port> <name>`, Port 1–65535 ohne Vorzeichen, Name 1–32 sichtbare ASCII-Zeichen ohne Leerzeichen; ein abschließendes `\n`/`\r\n` wird toleriert. Alles andere wird verworfen.
+4. Treffer: Absenderadresse, Port und Name werden in `/mnt/ext1/tutti/config.ini` (`server`, `port`, `server_name`) gespeichert.
+5. Kein Treffer: die gespeicherte Adresse wird verwendet; ist keine gespeichert, meldet die App „Server nicht gefunden“.
+
+Es wird bei jedem Sync zuerst gesucht, damit ein Wechsel des Netzes (Probelokal-WLAN ↔ Handy-Hotspot) ohne Eingabe funktioniert.
 
 Der Windows-Firewall-Dialog beim ersten Start muss für private Netze erlaubt werden (UDP 5001 eingehend, TCP 5000 eingehend).
