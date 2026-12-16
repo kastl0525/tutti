@@ -9,7 +9,9 @@ from werkzeug.exceptions import HTTPException
 
 from .auth import AuthSessionInterface, CredentialStore, LoginThrottle
 from .config import Settings, ensure_dirs
+from .db import ConflictError, NotFoundError, connect, init_db
 from .errors import ApiError, error_response
+from .store import PageStore
 
 
 def create_app(settings: Settings) -> Flask:
@@ -26,11 +28,31 @@ def create_app(settings: Settings) -> Flask:
     app.session_interface = AuthSessionInterface(store)
     app.extensions["tutti_auth"] = SimpleNamespace(store=store, throttle=LoginThrottle())
 
-    from .api import auth, meta
+    conn = connect(settings.db_path)
+    init_db(conn)
+    conn.close()
+    app.extensions["tutti_store"] = PageStore(settings.data_dir)
+
+    from .api import auth, deps, library, meta, pages
 
     app.before_request(auth.require_admin)
     app.register_blueprint(meta.bp)
     app.register_blueprint(auth.bp)
+    app.register_blueprint(library.bp)
+    app.register_blueprint(pages.bp)
+    app.teardown_appcontext(deps.close)
+
+    @app.errorhandler(NotFoundError)
+    def _not_found(e):
+        return error_response(404, "not_found", str(e))
+
+    @app.errorhandler(ConflictError)
+    def _conflict(e):
+        return error_response(409, "conflict", str(e))
+
+    @app.errorhandler(ValueError)
+    def _invalid(e):
+        return error_response(400, "invalid", str(e))
 
     @app.errorhandler(ApiError)
     def _api_error(e: ApiError):
