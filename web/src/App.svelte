@@ -81,7 +81,10 @@
           {:else if $route.name === 'book'}
             <Book bookId={$route.params.bookId!} />
           {:else if $route.name === 'march'}
-            <March marchId={$route.params.marchId!} />
+            <March
+              marchId={$route.params.marchId!}
+              bookHint={/^[1-9]\d*$/.test($route.query.buch ?? '') ? Number($route.query.buch) : null}
+            />
           {:else if $route.name === 'upload'}
             <Upload />
           {:else if $route.name === 'editor'}

@@ -10,6 +10,7 @@ export interface Book {
 
 export interface March {
   id: number;
+  book_id?: number;
   name: string;
   label: string;
   position: number;
