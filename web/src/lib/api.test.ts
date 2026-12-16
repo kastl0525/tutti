@@ -152,6 +152,13 @@ describe('errors', () => {
     expect(e).toMatchObject({ status: 429, retryAfter: 120 });
   });
 
+  it('preview returns the PNG body as Blob', async () => {
+    mockFetch([new Response(new Uint8Array([137, 80, 78, 71]), { headers: { 'Content-Type': 'image/png' } })]);
+    const b = await api.previewEditorPage('3f2504e0-4f89-41d3-9a0c-0305e82c3301', 0, { rotate: 90 });
+    expect(b.type).toBe('image/png');
+    expect(b.size).toBe(4);
+  });
+
   it('204 resolves to undefined', async () => {
     mockFetch([empty()]);
     await expect(api.deleteBook(1)).resolves.toBeUndefined();

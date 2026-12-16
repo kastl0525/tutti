@@ -68,6 +68,12 @@ export interface SavePageRequest {
   number?: number;
 }
 
+export interface SavedPage {
+  page_id: number;
+  number: number;
+  hash: string;
+}
+
 export interface VersionInfo {
   version: string;
   api: number;
@@ -164,7 +170,7 @@ async function toApiError(res: Response): Promise<ApiError> {
   return new ApiError(`http_${res.status}`, `Serverfehler (HTTP ${res.status})`, res.status, retryAfter);
 }
 
-function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+function request<T>(method: string, path: string, body?: unknown, as: 'json' | 'blob' = 'json'): Promise<T> {
   const init: RequestInit = { method, credentials: 'same-origin', headers: { Accept: 'application/json' } };
   if (body instanceof FormData) {
     init.body = body;
@@ -172,10 +178,10 @@ function request<T>(method: string, path: string, body?: unknown): Promise<T> {
     init.headers = { ...(init.headers as Record<string, string>), 'Content-Type': 'application/json' };
     init.body = JSON.stringify(body);
   }
-  return send<T>(path, init);
+  return send<T>(path, init, as);
 }
 
-async function send<T>(path: string, init: RequestInit): Promise<T> {
+async function send<T>(path: string, init: RequestInit, as: 'json' | 'blob'): Promise<T> {
   let res: Response;
   try {
     res = await fetch(path, init);
@@ -188,6 +194,7 @@ async function send<T>(path: string, init: RequestInit): Promise<T> {
     throw e;
   }
   if (res.status === 204) return undefined as T;
+  if (as === 'blob') return (await res.blob()) as T;
   const type = res.headers.get('Content-Type') ?? '';
   if (!type.includes('application/json')) return undefined as T;
   return (await res.json()) as T;
@@ -216,7 +223,7 @@ export const listMarches = (bookId: number) => request<March[]>('GET', `/api/boo
 export const createMarch = (bookId: number, name: string) =>
   request<March>('POST', `/api/books/${id(bookId)}/marches`, { name });
 export const reorderMarches = (bookId: number, marchIds: number[]) =>
-  request<void>('PUT', `/api/books/${id(bookId)}/marches/order`, { march_ids: marchIds.map(id) });
+  request<March[]>('PUT', `/api/books/${id(bookId)}/marches/order`, { march_ids: marchIds.map(id) });
 export const updateMarch = (marchId: number, patch: { name?: string; label?: string }) =>
   request<March>('PATCH', `/api/marches/${id(marchId)}`, patch);
 export const deleteMarch = (marchId: number) => request<void>('DELETE', `/api/marches/${id(marchId)}`);
@@ -244,10 +251,11 @@ export function editorImageUrl(sessionId: string, i: number, kind: 'original' | 
   const url = `/api/editor/sessions/${sid(sessionId)}/pages/${index(i)}/${kind}`;
   return v === undefined ? url : `${url}?v=${encodeURIComponent(String(v))}`;
 }
+/** Rendert die Vorschau serverseitig (immer vom Original) und liefert das PNG direkt. */
 export const previewEditorPage = (sessionId: string, i: number, ops: EditOps) =>
-  request<void>('POST', `/api/editor/sessions/${sid(sessionId)}/pages/${index(i)}/preview`, { ops });
+  request<Blob>('POST', `/api/editor/sessions/${sid(sessionId)}/pages/${index(i)}/preview`, { ops }, 'blob');
 export const saveEditorPage = (sessionId: string, i: number, req: SavePageRequest) =>
-  request<{ page_id: number }>('POST', `/api/editor/sessions/${sid(sessionId)}/pages/${index(i)}/save`, {
+  request<SavedPage>('POST', `/api/editor/sessions/${sid(sessionId)}/pages/${index(i)}/save`, {
     ...req,
     march_id: id(req.march_id),
     instrument: instr(req.instrument),
