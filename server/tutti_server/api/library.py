@@ -26,6 +26,16 @@ def create_book():
     return asdict(repos().books.create(json_body().get("name"))), 201
 
 
+@bp.get("/books/<int:book_id>")
+def get_book(book_id: int):
+    return asdict(repos().books.get(book_id))
+
+
+@bp.get("/marches/<int:march_id>")
+def get_march(march_id: int):
+    return asdict(repos().marches.get(march_id))
+
+
 @bp.patch("/books/<int:book_id>")
 def rename_book(book_id: int):
     return asdict(repos().books.rename(book_id, json_body().get("name")))

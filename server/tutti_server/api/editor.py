@@ -83,6 +83,12 @@ def save(sid: str, i: int):
     return {"page_id": page.id, "number": page.number, "hash": page.hash}, 201
 
 
+@bp.get("/<sid>")
+def state(sid: str):
+    n = _guard(sessions().page_count, sid)
+    return {"session_id": sid, "pages": [{"index": i} for i in range(n)], "source": sessions().source(sid)}
+
+
 @bp.delete("/<sid>")
 def close(sid: str):
     _guard(sessions().close, sid)

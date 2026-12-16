@@ -143,3 +143,10 @@ def test_purge_old_sessions(tmp_path):
     assert es.purge(older_than_h=0, now=time.time() + 1) == 1
     with pytest.raises(KeyError):
         es.original_path(sid, 0)
+
+
+def test_get_session_state(admin, services, march):
+    r = upload(admin, pdf_bytes(2), "n.pdf").get_json()
+    s = admin.get(f"/api/editor/sessions/{r['session_id']}").get_json()
+    assert s == {"session_id": r["session_id"], "pages": [{"index": 0}, {"index": 1}], "source": None}
+    assert admin.get("/api/editor/sessions/not-a-uuid").status_code == 404

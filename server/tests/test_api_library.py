@@ -125,3 +125,11 @@ def test_delete_march_removes_page_files(admin, services, book_with_3):
     assert admin.delete(f"/api/marches/{ids[0]}").status_code == 204
     assert not svc.store.exists(page.id)
     assert admin.delete(f"/api/marches/{ids[0]}").status_code == 404
+
+
+def test_get_single_book_and_march(admin, book_with_3):
+    bid, ids = book_with_3
+    assert admin.get(f"/api/books/{bid}").get_json()["march_count"] == 3
+    m = admin.get(f"/api/marches/{ids[1]}").get_json()
+    assert m["name"] == "B" and m["book_id"] == bid
+    assert admin.get("/api/marches/999").status_code == 404
