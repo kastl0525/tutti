@@ -24,4 +24,10 @@ typedef struct {
  * treated as the reference size. */
 Layout layout_for(int w, int h);
 
+typedef struct { int x, y, w, h; } Rect;
+
+/* Largest rect with the aspect ratio of img_w x img_h inside box_w x box_h,
+ * centred. Non-positive image sizes yield the whole box. */
+Rect fit_rect(int img_w, int img_h, int box_w, int box_h);
+
 #endif

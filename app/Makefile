@@ -38,8 +38,6 @@ CORE_SRC := layout.c device.c config.c catalog.c manifest.c sha256.c \
 DEVICE_SRC := main.c ui.c device_detect.c api_client.c discovery_net.c \
               views/books.c views/marches.c views/score.c views/settings.c \
               views/numpad.c views/instrument.c views/sync.c
-CORE_SRC   := $(filter $(patsubst $(APP_DIR)/src/%,%,$(wildcard $(APP_DIR)/src/*.c)),$(CORE_SRC))
-DEVICE_SRC := $(filter $(patsubst $(APP_DIR)/src/%,%,$(wildcard $(APP_DIR)/src/*.c $(APP_DIR)/src/views/*.c)),$(DEVICE_SRC))
 
 BUILD    := $(APP_DIR)/build
 HOST_OBJ := $(CORE_SRC:%.c=$(BUILD)/host/%.o)

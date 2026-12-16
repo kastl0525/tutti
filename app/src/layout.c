@@ -41,3 +41,17 @@ Layout layout_for(int w, int h) {
     if (l.visible_rows < 1) l.visible_rows = 1;
     return l;
 }
+
+Rect fit_rect(int img_w, int img_h, int box_w, int box_h) {
+    Rect r;
+    r.x = 0; r.y = 0; r.w = box_w; r.h = box_h;
+    if (img_w <= 0 || img_h <= 0 || box_w <= 0 || box_h <= 0) return r;
+    if ((long)img_w * box_h > (long)img_h * box_w) {      /* width-bound */
+        r.h = (int)((long)img_h * box_w / img_w);
+        r.y = (box_h - r.h) / 2;
+    } else {                                               /* height-bound */
+        r.w = (int)((long)img_w * box_h / img_h);
+        r.x = (box_w - r.w) / 2;
+    }
+    return r;
+}

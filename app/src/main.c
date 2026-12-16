@@ -1,34 +1,251 @@
-/* Minimal app: blank screen with the version number (toolchain smoke test). */
+/* Tutti for PocketBook: event loop, app state, sync orchestration. */
 #include <inkview.h>
 
-#include "device.h"
-#include "layout.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
 
-static ifont *g_font;
+#include "api_client.h"
+#include "app.h"
+#include "discovery.h"
+#include "flow.h"
+#include "ui.h"
+#include "util.h"
 
-static void render(void) {
-    DeviceProfile p = device_detect();
-    Layout l = layout_for(p.width, p.height);
-    if (!g_font) g_font = OpenFont("Sans", l.font_md, 1);
-    ClearScreen();
-    SetFont(g_font, BLACK);
-    DrawTextRect(0, l.height / 2 - l.font_md, l.width, 2 * l.font_md,
-                 "Tutti " TUTTI_VERSION, ALIGN_CENTER);
-    FullUpdate();
+App g_app;
+static Manifest g_lib;  /* ~4.6 MB, static on purpose */
+
+static const View *const k_views[V_COUNT] = {
+    &view_books, &view_marches, &view_score, &view_settings,
+    &view_numpad, &view_instrument, &view_sync
+};
+
+/* ---- app helpers ------------------------------------------------------ */
+
+void app_render(void) { k_views[g_app.view]->render(); }
+
+void app_show(ViewId v) {
+    g_app.view = v;
+    app_render();
 }
 
-static int handler(int type, int par1, int par2) {
-    (void)par2;
+void app_save_config(void) {
+    mkdirs(TUTTI_DIR);
+    config_save(CONFIG_PATH, &g_app.cfg);
+}
+
+const Book *app_book(void) {
+    if (!g_app.lib || g_app.book < 0 || g_app.book >= g_app.lib->n_books) return NULL;
+    return &g_app.lib->books[g_app.book];
+}
+
+void app_reload_library(void) {
+    char path[128];
+    ic_clear(&g_app.cache);
+    g_lib.n_books = 0;
+    if (manifest_path(TUTTI_DIR, g_app.cfg.instrument, path, sizeof path) == 0)
+        manifest_load(path, &g_lib);
+    g_app.lib = &g_lib;
+    if (g_app.book >= g_lib.n_books) g_app.book = 0;
+    if (g_app.grid_page * g_app.L.grid_cols * g_app.L.grid_rows >= g_lib.n_books) g_app.grid_page = 0;
+    g_app.pos.march = g_app.pos.page = 0;
+    g_app.list_offset = 0;
+}
+
+void app_close(void) { CloseApp(); }  /* cleanup happens in EVT_EXIT */
+
+static void refresh_geometry(void) {
+    SetPanelType(PANEL_DISABLED);
+    SetShowPanelReader(0);
+    g_app.dev = device_detect();
+    g_app.L = layout_for(g_app.dev.width, g_app.dev.height);
+}
+
+/* ---- sync ------------------------------------------------------------- */
+
+static void sync_status(const char *title, const char *detail) {
+    snprintf(g_app.sync_title, sizeof g_app.sync_title, "%s", title);
+    snprintf(g_app.sync_detail, sizeof g_app.sync_detail, "%s", detail ? detail : "");
+    app_show(V_SYNC);
+}
+
+static void sync_finish(const char *title, const char *detail, ViewId close_to) {
+    g_app.sync_running = 0;
+    g_app.sync_close_to = close_to;
+    sync_status(title, detail);
+}
+
+static void on_progress(void *ctx, int done, int total) {
+    (void)ctx;
+    g_app.sync_done = done;
+    g_app.sync_total = total;
+    if (g_app.view == V_SYNC) sync_view_progress();
+}
+
+static int wlan_up(void) {
+    int i;
+    if (GetNetState() == NET_CONNECTED) return 1;
+    NetConnect(NULL);
+    /* hotspots need a moment after NetConnect before UDP works (v1 finding) */
+    for (i = 0; i < 10 && GetNetState() != NET_CONNECTED; i++) usleep(500000);
+    return GetNetState() == NET_CONNECTED;
+}
+
+static void report_done(const SyncReport *r) {
+    char detail[200];
+    snprintf(detail, sizeof detail, "%d neu   \xc2\xb7   %d unver\xc3\xa4ndert   \xc2\xb7   %d entfernt%s",
+             r->downloaded, r->unchanged, r->removed,
+             r->dropped ? "   \xc2\xb7   Hinweis: nicht alle Eintr\xc3\xa4ge passen aufs Ger\xc3\xa4t" : "");
+    sync_finish(api_result_text(API_OK), detail, V_BOOKS);
+}
+
+static void wait_for_assignment(int reregistered) {
+    char detail[200];
+    snprintf(detail, sizeof detail,
+             "%sIm Web unter \xe2\x80\x9eGer\xc3\xa4te\xe2\x80\x9c ein Instrument zuweisen, dann erneut synchronisieren.   "
+             "Seriennummer: %s",
+             reregistered ? "Das Ger\xc3\xa4t wurde neu angemeldet. " : "", device_serial());
+    sync_finish("Warten auf Zuweisung", detail, V_SETTINGS);
+}
+
+static void sync_error(ApiResult r, const char *extra) {
+    sync_finish(api_result_text(r), extra, V_SETTINGS);
+}
+
+/* want_pick: show the instrument choice even if the current one is fine. */
+void app_start_sync(int want_pick) {
+    static int depth;   /* choose -> sync -> 403 -> choose ... must end */
+    SyncReport rep;
+    ApiResult r;
+    int attempt, registered = 0, had_token = g_app.cfg.token[0] != '\0';
+
+    if (g_app.sync_running) return;
+    if (depth > 2) { sync_error(API_FORBIDDEN, "Instrumentzuweisung Ã¤ndert sich gerade. Bitte erneut synchronisieren."); return; }
+    depth++;
+    g_app.sync_running = 1;
+    g_app.sync_done = g_app.sync_total = 0;
+    sync_status("Verbinde mit WLAN \xe2\x80\xa6", NULL);
+    if (!wlan_up()) { sync_error(API_NO_NETWORK, "WLAN einschalten und erneut versuchen."); goto out; }
+
+    sync_status("Suche Server \xe2\x80\xa6", NULL);
+    if (resolve_server(&g_app.cfg, discover, DISCOVERY_TIMEOUT_MS) == RESOLVE_NONE) {
+        sync_error(API_UNREACHABLE, "Kein Tutti-Server im WLAN gefunden. L\xc3\xa4uft der Server am PC?");
+        goto out;
+    }
+    app_save_config();
+    api_global_init();
+
+    for (attempt = 0; attempt < 4; attempt++) {
+        SyncStep step;
+        r = api_me(&g_app.cfg, &g_app.info);
+        g_app.info_valid = r == API_OK;
+        step = flow_next(&g_app.cfg, &g_app.info, r);
+
+        if (step == STEP_REGISTER) {
+            if (registered) { sync_error(API_UNAUTHORIZED, "Anmeldung wird vom Server abgelehnt."); goto out; }
+            sync_status("Melde Ger\xc3\xa4t an \xe2\x80\xa6", NULL);
+            r = api_register(&g_app.cfg);
+            if (r != API_OK) { sync_error(r, NULL); goto out; }
+            registered = 1;
+            app_save_config();
+            continue;
+        }
+        if (step == STEP_WAIT_ASSIGNMENT) { wait_for_assignment(registered && had_token); goto out; }
+        if (step == STEP_ERROR) { sync_error(r, NULL); goto out; }
+        if (step == STEP_PICK_INSTRUMENT || want_pick) {
+            g_app.sync_running = 0;
+            instrument_open();
+            goto out;
+        }
+
+        sync_status("Lade Noten \xe2\x80\xa6", NULL);
+        r = sync_run(&g_app.cfg, on_progress, NULL, &rep);
+        app_reload_library();
+        switch (flow_after_sync(r)) {
+        case STEP_DONE:
+            report_done(&rep);
+            goto out;
+        case STEP_PICK_INSTRUMENT:      /* revoked between /me and manifest */
+            continue;
+        case STEP_REGISTER:             /* deleted meanwhile */
+            g_app.cfg.token[0] = '\0';
+            continue;
+        default:
+            sync_error(r, rep.bad_hash ? "Eine Seite kam besch\xc3\xa4" "digt an. Bitte erneut versuchen."
+                                       : "Die bisherigen Noten bleiben erhalten.");
+            goto out;
+        }
+    }
+    sync_error(API_SERVER_ERROR, NULL);
+out:
+    g_app.sync_running = 0;
+    depth--;
+}
+
+/* ---- events ----------------------------------------------------------- */
+
+static void *load_png(const char *path) { return LoadPNG(path, 0); }
+static void free_png(void *p) { free(p); }
+
+static int map_key(int key) {
+    if (key == g_app.dev.key_prev) return KEY_PREV;
+    if (key == g_app.dev.key_next) return KEY_NEXT;
+    if (key == g_app.dev.key_home) return KEY_HOME;
+    return 0;
+}
+
+static void set_global_orientation(int keep) {
+    iconfig *gc = GetGlobalConfig();
+    if (!gc) return;
+    WriteInt(gc, "keeporient", keep);
+    WriteInt(gc, "orientation", keep ? 2 : 0);
+    SaveConfig(gc);
+}
+
+static int handler(int type, int p1, int p2) {
+    int k;
     switch (type) {
-    case EVT_INIT: case EVT_SHOW: case EVT_REPAINT: case EVT_FOREGROUND:
-        render();
+    case EVT_INIT:
+        refresh_geometry();
+        set_global_orientation(1);
+        ui_open_fonts(&g_app.L);
+        mkdirs(TUTTI_DIR);
+        if (config_load(CONFIG_PATH, &g_app.cfg) == CONFIG_MISSING) {
+            int fl = GetFrontlightState();
+            if (fl >= 0 && fl <= 100) g_app.cfg.brightness = fl;
+        } else {
+            SetFrontlightState(g_app.cfg.brightness);
+        }
+        ic_init(&g_app.cache, load_png, free_png);
+        app_reload_library();
+        g_app.view = V_BOOKS;
+        app_render();
         break;
+    case EVT_SHOW:
+    case EVT_REPAINT:
+    case EVT_FOREGROUND:
+    case EVT_ORIENTATION: {
+        /* after standby the screen can be white: always redraw (v1 fix) */
+        Layout old = g_app.L;
+        refresh_geometry();
+        if (old.width != g_app.L.width || old.height != g_app.L.height) ui_open_fonts(&g_app.L);
+        if (!g_app.sync_running) app_render();
+        break;
+    }
     case EVT_KEYPRESS:
-        if (par1 == IV_KEY_HOME) CloseApp();
+        k = map_key(p1);
+        if (k && !g_app.sync_running) k_views[g_app.view]->on_key(k);
+        break;
+    case EVT_POINTERUP:
+        if (!g_app.sync_running) k_views[g_app.view]->on_tap(p1, p2);
         break;
     case EVT_EXIT:
-        if (g_font) CloseFont(g_font);
-        g_font = NULL;
+        app_save_config();
+        ic_clear(&g_app.cache);
+        ui_close_fonts();
+        SetPanelType(PANEL_ENABLED);
+        set_global_orientation(0);
         break;
     default:
         break;
@@ -37,6 +254,10 @@ static int handler(int type, int par1, int par2) {
 }
 
 int main(void) {
+    memset(&g_app, 0, sizeof g_app);
+    config_defaults(&g_app.cfg);
+    g_app.pick_reg = -1;
+    SetOrientation(2);
     InkViewMain(handler);
     return 0;
 }
