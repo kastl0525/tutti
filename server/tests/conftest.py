@@ -50,3 +50,13 @@ def services(settings, app):
     repos = Repos(connect(settings.db_path))
     yield repos, PageService(repos, PageStore(settings.data_dir))
     repos.conn.close()
+
+
+def register(client, serial="JZ4E0800667221W000U9", model="PB700"):
+    r = client.post("/api/device/register", json={"serial": serial, "model": model})
+    assert r.status_code == 200, r.get_json()
+    return r.get_json()
+
+
+def bearer(token):
+    return {"Authorization": f"Bearer {token}"}

@@ -1,0 +1,54 @@
+{
+  "books": [
+    {
+      "id": 2,
+      "marches": [
+        {
+          "id": 3,
+          "label": "",
+          "name": "..",
+          "pages": [
+            {
+              "hash": "2ffcaa1d8feeb8f23322bc1418ef2bfe7ea96c3b7cb218afddaeba28e93fb012",
+              "id": 4
+            }
+          ]
+        },
+        {
+          "id": 1,
+          "label": "12a",
+          "name": "Kaiser's / Marsch",
+          "pages": [
+            {
+              "hash": "646f345335082220d697412387ad12c4f99ae950460d938ecd00fb94e138d1be",
+              "id": 1
+            },
+            {
+              "hash": "9c1ce1dc81ce16a762d5352452754484fb23fa4d7cd2aab189890247f05784fa",
+              "id": 2
+            }
+          ]
+        }
+      ],
+      "name": "Gruß aus Seeham"
+    },
+    {
+      "id": 1,
+      "marches": [
+        {
+          "id": 4,
+          "label": "",
+          "name": "Abendlied",
+          "pages": [
+            {
+              "hash": "8e89da8d91d7c05aaf27d54f35b6c6789de62210ab6257b499a5afe3df5b2be6",
+              "id": 5
+            }
+          ]
+        }
+      ],
+      "name": "Zapfenstreich"
+    }
+  ],
+  "generated_at": "2026-12-16T00:00:00Z"
+}

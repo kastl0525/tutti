@@ -33,13 +33,15 @@ def create_app(settings: Settings) -> Flask:
     conn.close()
     app.extensions["tutti_store"] = PageStore(settings.data_dir)
 
-    from .api import auth, deps, library, meta, pages
+    from .api import auth, deps, device, devices, library, meta, pages
 
     app.before_request(auth.require_admin)
     app.register_blueprint(meta.bp)
     app.register_blueprint(auth.bp)
     app.register_blueprint(library.bp)
     app.register_blueprint(pages.bp)
+    app.register_blueprint(devices.bp)
+    app.register_blueprint(device.bp)
     app.teardown_appcontext(deps.close)
 
     @app.errorhandler(NotFoundError)

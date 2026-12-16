@@ -1,0 +1,108 @@
+"""Routen für PocketBooks: Registrierung, eigene Daten, Manifest, Seiten-Download."""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import re
+import secrets
+from datetime import UTC, datetime
+
+from flask import Blueprint, g, request
+
+from ..catalog import INSTRUMENT_SET
+from ..db import transaction
+from ..errors import ApiError
+from .deps import json_body, repos
+from .pages import image_response
+
+bp = Blueprint("device", __name__, url_prefix="/api/device")
+
+_SERIAL = re.compile(r"^[\x21-\x7e]{1,64}$")
+
+
+def hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+@bp.before_request
+def _authenticate():
+    if request.endpoint == "device.register":
+        return
+    header = request.headers.get("Authorization", "")
+    token = header[7:].strip() if header.startswith("Bearer ") else ""
+    th = hash_token(token)
+    dev = repos().devices.by_token_hash(th) if token else None
+    if dev is None:
+        raise ApiError(401, "device_unknown", "Gerät unbekannt – bitte neu registrieren")
+    stored = repos().conn.execute("SELECT token_hash FROM devices WHERE id = ?", (dev.id,)).fetchone()[0]
+    if not hmac.compare_digest(stored, th):
+        raise ApiError(401, "device_unknown", "Gerät unbekannt – bitte neu registrieren")
+    g.device = dev
+
+
+@bp.post("/register")
+def register():
+    body = json_body()
+    serial, model = body.get("serial"), body.get("model", "")
+    if not isinstance(serial, str) or not _SERIAL.match(serial):
+        raise ApiError(400, "invalid", "Seriennummer fehlt oder ist ungültig")
+    if not isinstance(model, str) or len(model) > 40:
+        raise ApiError(400, "invalid", "Modell ist ungültig")
+    token = secrets.token_urlsafe(32)
+    r = repos()
+    with transaction(r.conn):
+        dev = r.devices.by_serial(serial)
+        if dev is None:
+            dev = r.devices.create(serial, model, hash_token(token))
+        else:
+            r.devices.set_token(dev.id, model, hash_token(token))  # altes Token wird ungültig
+    return {"device_id": dev.id, "token": token}
+
+
+@bp.get("/me")
+def me():
+    repos().devices.touch(g.device.id)
+    return {"name": g.device.name, "instruments": g.device.instruments}
+
+
+def _assigned(instrument: str) -> str:
+    if instrument not in INSTRUMENT_SET:
+        raise ApiError(404, "unknown_instrument", f"Unbekanntes Instrument: {instrument}")
+    if instrument not in g.device.instruments:
+        raise ApiError(403, "instrument_not_assigned", "Dieses Instrument ist dem Gerät nicht zugewiesen")
+    return instrument
+
+
+@bp.get("/manifest/<instrument>")
+def manifest(instrument: str):
+    _assigned(instrument)
+    rows = repos().conn.execute(
+        """SELECT b.id AS book_id, b.name AS book_name, m.id AS march_id, m.name AS march_name,
+                  m.label, p.id AS page_id, p.hash
+           FROM pages p JOIN marches m ON m.id = p.march_id JOIN books b ON b.id = m.book_id
+           WHERE p.instrument = ?
+           ORDER BY b.name COLLATE NOCASE, b.id, m.position, m.id, p.number""",
+        (instrument,),
+    ).fetchall()
+    books: list[dict] = []
+    for row in rows:
+        if not books or books[-1]["id"] != row["book_id"]:
+            books.append({"id": row["book_id"], "name": row["book_name"], "marches": []})
+        marches = books[-1]["marches"]
+        if not marches or marches[-1]["id"] != row["march_id"]:
+            marches.append(
+                {"id": row["march_id"], "name": row["march_name"], "label": row["label"], "pages": []}
+            )
+        marches[-1]["pages"].append({"id": row["page_id"], "hash": row["hash"]})
+    repos().devices.touch(g.device.id)
+    generated = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return {"generated_at": generated, "books": books}
+
+
+@bp.get("/pages/<int:page_id>")
+def page(page_id: int):
+    p = repos().pages.get(page_id)
+    if p.instrument not in g.device.instruments:
+        raise ApiError(403, "instrument_not_assigned", "Seite gehört zu keinem zugewiesenen Instrument")
+    return image_response(page_id)

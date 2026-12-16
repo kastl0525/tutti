@@ -22,10 +22,7 @@ def require_admin():
     if not path.startswith("/api/") or path in PUBLIC or request.method == "OPTIONS":
         return None
     if path.startswith("/api/device/"):
-        # Geräte-Routen prüfen ihr Token selbst; ohne Bearer-Header sofort 401.
-        if not request.headers.get("Authorization", "").startswith("Bearer "):
-            return error_response(401, "unauthorized", "Geräte-Token fehlt")
-        return None
+        return None  # Geräte-Routen prüfen ihr Token selbst (api/device.py)
     if _ext().store.get() is None:
         return error_response(503, "not_configured", NOT_CONFIGURED)
     if not session.get("user"):
