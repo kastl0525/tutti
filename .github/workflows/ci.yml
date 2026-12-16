@@ -35,10 +35,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: echo ok
+      - name: Host unit tests (gcc, Unity, ASan/UBSan)
+        run: make -C app test
 
   app-cross:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: echo ok
+      - name: Cache PocketBook SDK_481
+        id: sdk-cache
+        uses: actions/cache@v4
+        with:
+          path: app/.sdk
+          key: pocketbook-sdk481-${{ hashFiles('app/scripts/fetch_sdk.sh') }}
+      - name: Fetch PocketBook SDK_481 (sparse clone, pinned)
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        run: app/scripts/fetch_sdk.sh
+      - name: Cross-build tutti.app
+        run: make -C app SDK="$PWD/app/.sdk/SDK_481"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tutti.app
+          path: app/build/tutti.app
