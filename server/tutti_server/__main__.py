@@ -43,14 +43,26 @@ def cmd_serve(settings) -> int:
     from cheroot import wsgi
 
     from .app import create_app
+    from .backup import BackupScheduler
+    from .discovery import Announcer, QueryResponder
 
     app = create_app(settings)
+    workers = [BackupScheduler(settings), Announcer(settings)]
+    try:
+        workers.append(QueryResponder(settings))
+    except OSError as e:
+        log.warning("UDP-Port %s belegt, Server-Erkennung per Anfrage aus: %s", settings.discovery_port, e)
+    for w in workers:
+        w.start()
     print(f"Tutti-Server {get_version()} – http://0.0.0.0:{settings.http_port}")
     server = wsgi.Server(("0.0.0.0", settings.http_port), app, numthreads=8)
     try:
         server.start()
     except KeyboardInterrupt:
         server.stop()
+    finally:
+        for w in workers:
+            w.stop()
     return 0
 
 
