@@ -42,6 +42,19 @@ static void test_fixture_parses_with_umlauts(void) {
     TEST_ASSERT_EQUAL_INT(6, manifest_page_count(&g_m));
 }
 
+/* Copy of server/tests/fixtures/manifest_horn1.json (written by the server tests). */
+static void test_server_fixture_parses(void) {
+    TEST_ASSERT_EQUAL_INT(0, manifest_load(FIXTURE_DIR "/server_manifest_horn1.json", &g_m));
+    TEST_ASSERT_EQUAL_INT(0, g_m.dropped);
+    TEST_ASSERT_EQUAL_INT(2, g_m.n_books);
+    TEST_ASSERT_EQUAL_STRING("Gru\xc3\x9f aus Seeham", g_m.books[0].name);
+    TEST_ASSERT_EQUAL_STRING("..", g_m.books[0].marches[0].name);
+    TEST_ASSERT_EQUAL_STRING("Kaiser's / Marsch", g_m.books[0].marches[1].name);
+    TEST_ASSERT_EQUAL_STRING("12a", g_m.books[0].marches[1].label);
+    TEST_ASSERT_EQUAL_INT(2, g_m.books[0].marches[1].n_pages);
+    TEST_ASSERT_EQUAL_INT(4, manifest_page_count(&g_m));
+}
+
 static void test_invalid_json_is_error(void) {
     TEST_ASSERT_EQUAL_INT(-1, manifest_parse("{\"books\": [", &g_m));
     TEST_ASSERT_EQUAL_INT(0, g_m.n_books);
@@ -134,6 +147,7 @@ static void test_paths_reject_non_catalog_instruments(void) {
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_fixture_parses_with_umlauts);
+    RUN_TEST(test_server_fixture_parses);
     RUN_TEST(test_invalid_json_is_error);
     RUN_TEST(test_empty_books_is_valid);
     RUN_TEST(test_long_name_is_cut_on_utf8_boundary);
