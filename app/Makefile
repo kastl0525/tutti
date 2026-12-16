@@ -50,6 +50,9 @@ TEST_BIN := $(TESTS:%=$(BUILD)/host/tests/%)
 
 APP      := $(BUILD)/tutti.app
 
+# V=1 shows full command lines
+Q := $(if $(V),,@)
+
 .PHONY: all test sdk clean
 .SECONDARY:
 all: $(APP)
@@ -59,17 +62,20 @@ ARM_FLAGS := $(WARN) $(COMMON) -O2 -I$(SYSROOT)/usr/local/include
 ARM_LIBS  := -L$(SYSROOT)/usr/local/lib -L$(SYSROOT)/usr/lib -linkview -lcurl -lm
 
 $(APP): $(ARM_OBJ) $(BUILD)/arm/vendor/cJSON.o
-	$(CC) -o $@ $^ $(ARM_LIBS)
-	$(SDK)/bin/arm-obreey-linux-gnueabi-strip $@
+	@echo "LD    $(notdir $@)"
+	$(Q)$(CC) -o $@ $^ $(ARM_LIBS)
+	$(Q)$(SDK)/bin/arm-obreey-linux-gnueabi-strip $@
 	@ls -l $@
 
 $(BUILD)/arm/%.o: $(APP_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	$(CC) $(ARM_FLAGS) -c $< -o $@
+	@echo "CC    arm/$*.c"
+	$(Q)$(CC) $(ARM_FLAGS) -c $< -o $@
 
 $(BUILD)/arm/vendor/cJSON.o: $(APP_DIR)/vendor/cjson/cJSON.c
 	@mkdir -p $(dir $@)
-	$(CC) $(VENDOR_FLAGS) -O2 -c $< -o $@
+	@echo "CC    arm/cJSON.c"
+	$(Q)$(CC) $(VENDOR_FLAGS) -O2 -c $< -o $@
 
 # ---- host tests ----------------------------------------------------------
 HOST_FLAGS := $(WARN) $(COMMON) -g -O1 $(SAN) -I$(APP_DIR)/vendor/unity \
@@ -77,24 +83,26 @@ HOST_FLAGS := $(WARN) $(COMMON) -g -O1 $(SAN) -I$(APP_DIR)/vendor/unity \
 HOST_VENDOR := $(BUILD)/host/vendor/cJSON.o $(BUILD)/host/vendor/unity.o
 
 test: $(TEST_BIN)
-	@fail=0; for t in $(TEST_BIN); do echo "== $$(basename $$t)"; $$t || fail=1; done; \
+	@fail=0; for t in $(TEST_BIN); do $$t > $$t.log 2>&1 && grep -E "^[0-9]+ Tests" $$t.log | sed "s|^|$$(basename $$t): |" || { cat $$t.log; fail=1; }; done; \
 	if [ $$fail -ne 0 ]; then echo "HOST TESTS FAILED"; exit 1; fi; echo "ALL HOST TESTS PASSED"
 
 $(BUILD)/host/tests/%: $(APP_DIR)/tests/%.c $(HOST_OBJ) $(HOST_VENDOR)
 	@mkdir -p $(dir $@)
-	$(HOST_CC) $(HOST_FLAGS) $< $(HOST_OBJ) $(HOST_VENDOR) -o $@ -lm
+	@echo "LD    host/$*"
+	$(Q)$(HOST_CC) $(HOST_FLAGS) $< $(HOST_OBJ) $(HOST_VENDOR) -o $@ -lm
 
 $(BUILD)/host/%.o: $(APP_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	$(HOST_CC) $(HOST_FLAGS) -c $< -o $@
+	@echo "CC    host/$*.c"
+	$(Q)$(HOST_CC) $(HOST_FLAGS) -c $< -o $@
 
 $(BUILD)/host/vendor/cJSON.o: $(APP_DIR)/vendor/cjson/cJSON.c
 	@mkdir -p $(dir $@)
-	$(HOST_CC) $(VENDOR_FLAGS) -g $(SAN) -c $< -o $@
+	$(Q)$(HOST_CC) $(VENDOR_FLAGS) -g $(SAN) -c $< -o $@
 
 $(BUILD)/host/vendor/unity.o: $(APP_DIR)/vendor/unity/unity.c
 	@mkdir -p $(dir $@)
-	$(HOST_CC) $(VENDOR_FLAGS) -g $(SAN) -c $< -o $@
+	$(Q)$(HOST_CC) $(VENDOR_FLAGS) -g $(SAN) -c $< -o $@
 
 # ---- misc ----------------------------------------------------------------
 sdk:

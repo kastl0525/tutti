@@ -1,0 +1,90 @@
+#include "config.h"
+#include "catalog.h"
+#include "util.h"
+
+#include <ctype.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+void config_defaults(AppConfig *cfg) {
+    memset(cfg, 0, sizeof *cfg);
+    cfg->port = 5000;
+    cfg->brightness = 50;
+}
+
+/* Host name or IPv4: letters, digits, '.', '-'. Goes into a URL. */
+int config_valid_server(const char *s) {
+    size_t i, n = strlen(s);
+    if (n == 0 || n >= sizeof(((AppConfig *)0)->server)) return 0;
+    for (i = 0; i < n; i++)
+        if (!isalnum((unsigned char)s[i]) && s[i] != '.' && s[i] != '-') return 0;
+    return 1;
+}
+
+/* Visible ASCII without space: goes into an HTTP header. */
+int config_valid_token(const char *s) {
+    size_t i, n = strlen(s);
+    if (n == 0 || n >= sizeof(((AppConfig *)0)->token)) return 0;
+    for (i = 0; i < n; i++)
+        if (s[i] <= 0x20 || s[i] >= 0x7f) return 0;
+    return 1;
+}
+
+static void chomp(char *s) {
+    size_t n = strlen(s);
+    while (n > 0 && (s[n - 1] == '\n' || s[n - 1] == '\r' || s[n - 1] == ' ' || s[n - 1] == '\t'))
+        s[--n] = '\0';
+}
+
+static int to_int(const char *v, int *out) {
+    char *end;
+    long x = strtol(v, &end, 10);
+    if (end == v || *end != '\0' || x < -100000 || x > 100000) return 0;
+    *out = (int)x;
+    return 1;
+}
+
+int config_load(const char *path, AppConfig *cfg) {
+    FILE *f;
+    char line[512];
+    int x;
+
+    config_defaults(cfg);
+    f = fopen(path, "r");
+    if (!f) return CONFIG_MISSING;
+    while (fgets(line, sizeof line, f)) {
+        char *eq, *key = line, *val;
+        chomp(line);
+        if (line[0] == '#' || line[0] == '\0') continue;
+        eq = strchr(line, '=');
+        if (!eq) continue;
+        *eq = '\0';
+        val = eq + 1;
+        if (strcmp(key, "server") == 0) {
+            if (config_valid_server(val)) str_copy(cfg->server, sizeof cfg->server, val);
+        } else if (strcmp(key, "server_name") == 0) {
+            str_copy(cfg->server_name, sizeof cfg->server_name, val);
+        } else if (strcmp(key, "port") == 0) {
+            if (to_int(val, &x) && x >= 1 && x <= 65535) cfg->port = x;
+        } else if (strcmp(key, "token") == 0) {
+            if (config_valid_token(val)) str_copy(cfg->token, sizeof cfg->token, val);
+        } else if (strcmp(key, "instrument") == 0) {
+            if (catalog_find(val) >= 0) str_copy(cfg->instrument, sizeof cfg->instrument, val);
+        } else if (strcmp(key, "brightness") == 0) {
+            if (to_int(val, &x)) cfg->brightness = x < 0 ? 0 : x > 100 ? 100 : x;
+        }
+    }
+    fclose(f);
+    return CONFIG_OK;
+}
+
+int config_save(const char *path, const AppConfig *cfg) {
+    char buf[600];
+    int n = snprintf(buf, sizeof buf,
+                     "server=%s\nport=%d\nserver_name=%s\ntoken=%s\ninstrument=%s\nbrightness=%d\n",
+                     cfg->server, cfg->port, cfg->server_name, cfg->token, cfg->instrument,
+                     cfg->brightness);
+    if (n < 0 || n >= (int)sizeof buf) return -1;
+    return write_file_atomic(path, buf, (size_t)n);
+}
