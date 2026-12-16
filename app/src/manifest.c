@@ -43,11 +43,13 @@ static void parse_pages(const cJSON *arr, March *mr, Manifest *m) {
     const cJSON *p;
     cJSON_ArrayForEach(p, arr) {
         int id = cJSON_IsObject(p) ? json_id(p) : -1;
-        if (id < 0 || norm_hash(json_str(p, "hash"), mr->hashes[mr->n_pages]) != 0) {
+        char hash[65];
+        if (mr->n_pages >= MAX_PAGES) { m->dropped++; continue; }  /* before any write */
+        if (id < 0 || norm_hash(json_str(p, "hash"), hash) != 0) {
             m->dropped++;
             continue;
         }
-        if (mr->n_pages >= MAX_PAGES) { m->dropped++; continue; }
+        memcpy(mr->hashes[mr->n_pages], hash, sizeof hash);
         mr->page_ids[mr->n_pages++] = id;
     }
 }

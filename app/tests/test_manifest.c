@@ -97,6 +97,39 @@ static void test_too_many_entries_are_capped(void) {
     free(json);
 }
 
+static const char *HASH64 = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+static void test_too_many_pages_are_capped(void) {
+    size_t cap = 128 + (MAX_PAGES + 5) * 96;
+    char *json = malloc(cap);
+    size_t n = 0;
+    int i;
+    n += (size_t)snprintf(json + n, cap - n, "{\"books\":[{\"id\":1,\"name\":\"B\",\"marches\":[{\"id\":1,\"name\":\"M\",\"pages\":[");
+    for (i = 0; i < MAX_PAGES + 5; i++)
+        n += (size_t)snprintf(json + n, cap - n, "%s{\"id\":%d,\"hash\":\"%s\"}", i ? "," : "", i + 1, HASH64);
+    snprintf(json + n, cap - n, "]}]}]}");
+    TEST_ASSERT_EQUAL_INT(0, manifest_parse(json, &g_m));
+    TEST_ASSERT_EQUAL_INT(MAX_PAGES, g_m.books[0].marches[0].n_pages);
+    TEST_ASSERT_EQUAL_INT(MAX_PAGES, g_m.books[0].marches[0].page_ids[MAX_PAGES - 1]);
+    TEST_ASSERT_EQUAL_INT(5, g_m.dropped);
+    free(json);
+}
+
+static void test_too_many_marches_are_capped(void) {
+    size_t cap = 128 + (MAX_MARCHES + 5) * 64;
+    char *json = malloc(cap);
+    size_t n = 0;
+    int i;
+    n += (size_t)snprintf(json + n, cap - n, "{\"books\":[{\"id\":1,\"name\":\"B\",\"marches\":[");
+    for (i = 0; i < MAX_MARCHES + 5; i++)
+        n += (size_t)snprintf(json + n, cap - n, "%s{\"id\":%d,\"name\":\"M\",\"pages\":[]}", i ? "," : "", i + 1);
+    snprintf(json + n, cap - n, "]}]}");
+    TEST_ASSERT_EQUAL_INT(0, manifest_parse(json, &g_m));
+    TEST_ASSERT_EQUAL_INT(MAX_MARCHES, g_m.books[0].n_marches);
+    TEST_ASSERT_EQUAL_INT(5, g_m.dropped);
+    free(json);
+}
+
 static void test_bad_entries_are_dropped(void) {
     const char *json =
         "{\"books\":[{\"id\":1,\"name\":\"B\",\"marches\":[{\"id\":2,\"name\":\"M\",\"label\":\"\",\"pages\":["
@@ -152,6 +185,8 @@ int main(void) {
     RUN_TEST(test_empty_books_is_valid);
     RUN_TEST(test_long_name_is_cut_on_utf8_boundary);
     RUN_TEST(test_too_many_entries_are_capped);
+    RUN_TEST(test_too_many_pages_are_capped);
+    RUN_TEST(test_too_many_marches_are_capped);
     RUN_TEST(test_bad_entries_are_dropped);
     RUN_TEST(test_missing_label_is_empty);
     RUN_TEST(test_names_never_appear_in_paths);

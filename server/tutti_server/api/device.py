@@ -56,7 +56,10 @@ def register():
         if dev is None:
             dev = r.devices.create(serial, model, hash_token(token))
         else:
-            r.devices.set_token(dev.id, model, hash_token(token))  # altes Token wird ungültig
+            # Altes Token wird ungültig. Die Seriennummer ist kein Geheimnis, deshalb verliert ein
+            # neu registriertes Gerät seine Instrumente; der Admin weist sie im Web erneut zu.
+            r.devices.set_token(dev.id, model, hash_token(token))
+            r.conn.execute("DELETE FROM device_instruments WHERE device_id = ?", (dev.id,))
     return {"device_id": dev.id, "token": token}
 
 

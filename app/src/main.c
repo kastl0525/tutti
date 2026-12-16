@@ -121,7 +121,7 @@ void app_start_sync(int want_pick) {
     int attempt, registered = 0, had_token = g_app.cfg.token[0] != '\0';
 
     if (g_app.sync_running) return;
-    if (depth > 2) { sync_error(API_FORBIDDEN, "Instrumentzuweisung Ã¤ndert sich gerade. Bitte erneut synchronisieren."); return; }
+    if (depth > 2) { sync_error(API_FORBIDDEN, "Instrumentzuweisung \xc3\xa4ndert sich gerade. Bitte erneut synchronisieren."); return; }
     depth++;
     g_app.sync_running = 1;
     g_app.sync_done = g_app.sync_total = 0;

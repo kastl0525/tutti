@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import os
+import threading
+import uuid
 from pathlib import Path
 
 from .catalog import INSTRUMENT_SET
@@ -27,38 +29,36 @@ class PageStore:
         self.root = Path(root)
         self.pages_dir = self.root / "pages"
         self.pages_dir.mkdir(parents=True, exist_ok=True)
+        # Hält DB-Hash und Dateitausch beim Ersetzen zusammen (kein Mischen paralleler Speicherungen).
+        self.lock = threading.Lock()
 
     def path(self, page_id: int) -> Path:
         if type(page_id) is not int or page_id <= 0:
             raise ValueError(f"Ungültige Seiten-ID: {page_id!r}")
         return self.pages_dir / f"{page_id}.png"
 
-    def _tmp(self, page_id: int) -> Path:
-        return self.path(page_id).with_name(f"{page_id}.png.tmp")
-
     def stage(self, page_id: int, png: bytes) -> Path:
-        """Schreibt die Bytes in <id>.png.tmp; commit() macht sie sichtbar."""
-        tmp = self._tmp(page_id)
+        """Schreibt die Bytes in eine eigene Temp-Datei; commit() macht sie sichtbar."""
+        tmp = self.path(page_id).with_name(f"{page_id}.png.{uuid.uuid4().hex}.tmp")
         with open(tmp, "wb") as f:
             f.write(png)
             f.flush()
             os.fsync(f.fileno())
         return tmp
 
-    def commit(self, page_id: int) -> None:
-        os.replace(self._tmp(page_id), self.path(page_id))
+    def commit(self, page_id: int, tmp: Path) -> None:
+        os.replace(tmp, self.path(page_id))
 
-    def discard(self, page_id: int) -> None:
-        self._tmp(page_id).unlink(missing_ok=True)
+    @staticmethod
+    def discard(tmp: Path) -> None:
+        Path(tmp).unlink(missing_ok=True)
 
     def write(self, page_id: int, png: bytes) -> str:
-        self.stage(page_id, png)
-        self.commit(page_id)
+        self.commit(page_id, self.stage(page_id, png))
         return sha256_bytes(png)
 
     def delete(self, page_id: int) -> None:
         self.path(page_id).unlink(missing_ok=True)
-        self.discard(page_id)
 
     def exists(self, page_id: int) -> bool:
         return self.path(page_id).is_file()
@@ -86,14 +86,15 @@ class PageService:
         existing = pages.find(march_id, instrument, number) if number is not None else None
         if existing is not None:
             # Ersetzen: neue Bytes bereitstellen, DB aktualisieren, dann Datei tauschen.
-            self.store.stage(existing.id, png)
+            tmp = self.store.stage(existing.id, png)
             try:
-                with transaction(self.repos.conn):
-                    pages.set_hash(existing.id, hash_)
+                with self.store.lock:
+                    with transaction(self.repos.conn):
+                        pages.set_hash(existing.id, hash_)
+                    self.store.commit(existing.id, tmp)
             except BaseException:
-                self.store.discard(existing.id)
+                self.store.discard(tmp)
                 raise
-            self.store.commit(existing.id)
             return pages.get(existing.id)
 
         # Anfügen: Die ID entsteht erst beim INSERT, daher Datei innerhalb der Transaktion
@@ -132,6 +133,6 @@ class PageService:
         orphans = self.store.ids() - known
         for pid in orphans:
             self.store.delete(pid)
-        for tmp in self.store.pages_dir.glob("*.png.tmp"):
+        for tmp in self.store.pages_dir.glob("*.tmp"):
             tmp.unlink(missing_ok=True)
         return len(orphans)

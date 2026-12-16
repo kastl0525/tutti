@@ -151,3 +151,12 @@ def test_device_token_does_not_open_admin_routes(device_client, settings):
 
     set_password(settings, "k", "geheim123")
     assert device_client.get("/api/books").status_code == 401
+
+
+def test_reregistration_clears_assignments(client, services):
+    a = register(client)
+    services[0].devices.set_instruments(a["device_id"], ["Horn_1"])
+    b = register(client)  # z. B. jemand, der nur die Seriennummer kennt
+    r = me(client, b["token"])
+    assert r.get_json()["instruments"] == []
+    assert services[0].devices.get(a["device_id"]).instruments == []

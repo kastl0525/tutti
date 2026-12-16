@@ -71,7 +71,7 @@ Datenablage des Servers: `TUTTI_HOME` bzw. Ordner der exe bzw. aktuelles Verzeic
 ## Auth
 
 - **Web**: Session-Login (`POST /api/auth/login`), 30 Tage. Ohne `data/auth.json` antworten Admin-Routen `503 not_configured`. Passwortwechsel erzeugt neues Session-Secret → alle abgemeldet. Max. 5 Fehlversuche je IP in 5 min, dann `429` + `Retry-After`.
-- **Gerät**: `POST /api/device/register {serial, model}` → Token (nur der Hash wird gespeichert); danach `Authorization: Bearer`. Erneute Registrierung derselben Seriennummer macht das alte Token ungültig.
+- **Gerät**: `POST /api/device/register {serial, model}` → Token (nur der Hash wird gespeichert); danach `Authorization: Bearer`. Erneute Registrierung derselben Seriennummer macht das alte Token ungültig und löscht die Zuweisungen (Seriennummer ist kein Geheimnis).
 
 ## Geräteablauf
 

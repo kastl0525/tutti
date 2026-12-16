@@ -103,3 +103,34 @@ def test_unknown_instrument_rejected(env):
     _, svc, m = env
     with pytest.raises(ValueError):
         svc.add(m.id, "Tuba_9", PNG_A)
+
+
+def test_concurrent_replace_keeps_hash_and_file_in_step(env, store):
+    import threading
+
+    repos, svc, m = env
+    from tutti_server.db import Repos, connect
+
+    first = svc.add(m.id, "Horn_1", PNG_A)
+    db_path = repos.conn.execute("PRAGMA database_list").fetchone()[2]
+    errors = []
+
+    def worker(seed):
+        own = Repos(connect(db_path))
+        s = PageService(own, store)
+        try:
+            for i in range(40):
+                s.add(m.id, "Horn_1", f"page-{seed}-{i}".encode(), number=1)
+        except Exception as e:  # noqa: BLE001
+            errors.append(e)
+        finally:
+            own.conn.close()
+
+    threads = [threading.Thread(target=worker, args=(n,)) for n in range(4)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert errors == []
+    assert repos.pages.get(first.id).hash == sha256_file(store.path(first.id))
+    assert not list(store.pages_dir.glob("*.tmp"))

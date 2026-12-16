@@ -81,6 +81,7 @@ HOST_FLAGS := $(WARN) $(COMMON) -g -O1 $(SAN) -I$(APP_DIR)/vendor/unity \
 HOST_VENDOR := $(BUILD)/host/vendor/cJSON.o $(BUILD)/host/vendor/unity.o
 
 test: $(TEST_BIN)
+	@if LC_ALL=C grep -rlE "$$(printf '\303[\202\203]')" $(APP_DIR)/src $(APP_DIR)/include; then echo "Doppelt kodiertes UTF-8 (Mojibake) in obigen Dateien"; exit 1; fi
 	@fail=0; for t in $(TEST_BIN); do $$t > $$t.log 2>&1 && grep -E "^[0-9]+ Tests" $$t.log | sed "s|^|$$(basename $$t): |" || { cat $$t.log; fail=1; }; done; \
 	if [ $$fail -ne 0 ]; then echo "HOST TESTS FAILED"; exit 1; fi; echo "ALL HOST TESTS PASSED"
 

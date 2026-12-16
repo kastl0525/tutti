@@ -84,6 +84,6 @@ GET    /api/device/manifest/{instrument}     → {generated_at, books:[{id, name
 GET    /api/device/pages/{id}                → PNG (Bytes exakt wie gespeichert, SHA-256 = hash; ETag = hash)
 ```
 
-- `register`: Seriennummer 1–64 sichtbare ASCII-Zeichen, Modell höchstens 40 Zeichen. Bekannte Seriennummer bekommt ein neues Token, das alte wird ungültig. Token = `secrets.token_urlsafe(32)` (43 Zeichen); gespeichert wird nur der SHA-256-Hash.
+- `register`: Seriennummer 1–64 sichtbare ASCII-Zeichen, Modell höchstens 40 Zeichen. Bekannte Seriennummer bekommt ein neues Token, das alte wird ungültig, und die Instrument-Zuweisungen werden gelöscht (die Seriennummer ist kein Geheimnis) – der Admin weist im Web neu zu. Token = `secrets.token_urlsafe(32)` (43 Zeichen); gespeichert wird nur der SHA-256-Hash.
 - Manifest: Bücher alphabetisch, Märsche nach Position, Seiten nach Nummer; nur Märsche mit mindestens einer Seite des Instruments; jede Seiten-ID kommt genau einmal vor.
 - Beispiel: `server/tests/fixtures/manifest_horn1.json` (wird von den Server-Tests aktuell gehalten, die App testet ihren Parser dagegen).
