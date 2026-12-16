@@ -1,0 +1,155 @@
+"""Bildbearbeitung für Notenseiten und Import von PDF/Bilddateien."""
+
+from __future__ import annotations
+
+import io
+from dataclasses import dataclass, fields
+
+from PIL import Image, ImageEnhance, ImageFilter, ImageOps, UnidentifiedImageError
+
+CANONICAL_SIZE = (1680, 1264)
+MAX_PAGES = 200
+PDF_DPI = 200
+Image.MAX_IMAGE_PIXELS = 120_000_000  # schützt vor Dekompressionsbomben
+
+
+@dataclass(frozen=True)
+class EditOps:
+    rotate: int = 0
+    crop: tuple[float, float, float, float] | None = None
+    brightness: float = 1.0
+    contrast: float = 1.0
+    sharpen: bool = False
+    bw: bool = False
+    bw_threshold: int = 128
+
+    @classmethod
+    def from_json(cls, d: object) -> EditOps:
+        if not isinstance(d, dict):
+            raise ValueError("Bearbeitungsschritte müssen ein Objekt sein")
+        allowed = {f.name for f in fields(cls)}
+        extra = set(d) - allowed
+        if extra:
+            raise ValueError(f"Unbekannte Bearbeitungsschritte: {', '.join(sorted(extra))}")
+
+        def num(key, lo, hi, default):
+            v = d.get(key, default)
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not lo <= v <= hi:
+                raise ValueError(f"{key} muss zwischen {lo} und {hi} liegen")
+            return v
+
+        def flag(key):
+            v = d.get(key, False)
+            if not isinstance(v, bool):
+                raise ValueError(f"{key} muss true oder false sein")
+            return v
+
+        rotate = d.get("rotate", 0)
+        if isinstance(rotate, bool) or rotate not in (0, 90, 180, 270):
+            raise ValueError("rotate muss 0, 90, 180 oder 270 sein")
+        crop = d.get("crop")
+        if crop is not None:
+            if (
+                not isinstance(crop, (list, tuple))
+                or len(crop) != 4
+                or not all(isinstance(c, (int, float)) and not isinstance(c, bool) for c in crop)
+            ):
+                raise ValueError("crop muss [links, oben, rechts, unten] sein")
+            left, top, right, bottom = (float(c) for c in crop)
+            if not (0 <= left < right <= 1 and 0 <= top < bottom <= 1):
+                raise ValueError("crop muss innerhalb 0..1 liegen, links < rechts, oben < unten")
+            crop = (left, top, right, bottom)
+        threshold = num("bw_threshold", 0, 255, 128)
+        if not isinstance(threshold, int):
+            raise ValueError("bw_threshold muss eine ganze Zahl sein")
+        return cls(
+            rotate=rotate,
+            crop=crop,
+            brightness=float(num("brightness", 0.2, 3.0, 1.0)),
+            contrast=float(num("contrast", 0.2, 3.0, 1.0)),
+            sharpen=flag("sharpen"),
+            bw=flag("bw"),
+            bw_threshold=threshold,
+        )
+
+
+_ROTATE = {90: Image.Transpose.ROTATE_270, 180: Image.Transpose.ROTATE_180, 270: Image.Transpose.ROTATE_90}
+
+
+def apply_ops(img: Image.Image, ops: EditOps) -> Image.Image:
+    """Reihenfolge: Drehen (im Uhrzeigersinn), Zuschneiden, Helligkeit, Kontrast, Schärfen, S/W."""
+    out = img.convert("L")
+    if ops.rotate:
+        out = out.transpose(_ROTATE[ops.rotate])
+    if ops.crop:
+        w, h = out.size
+        left, top, right, bottom = ops.crop
+        box = (round(left * w), round(top * h), round(right * w), round(bottom * h))
+        box = (box[0], box[1], max(box[2], box[0] + 1), max(box[3], box[1] + 1))
+        out = out.crop(box)
+    if ops.brightness != 1.0:
+        out = ImageEnhance.Brightness(out).enhance(ops.brightness)
+    if ops.contrast != 1.0:
+        out = ImageEnhance.Contrast(out).enhance(ops.contrast)
+    if ops.sharpen:
+        out = out.filter(ImageFilter.SHARPEN)
+    if ops.bw:
+        t = ops.bw_threshold
+        out = out.point(lambda v: 255 if v >= t else 0)
+    return out
+
+
+def fit_canonical(img: Image.Image) -> Image.Image:
+    """Skaliert auf 1680×1264 (Seitenverhältnis bleibt), Rest weiß, Graustufen."""
+    src = img.convert("L")
+    tw, th = CANONICAL_SIZE
+    scale = min(tw / src.width, th / src.height)
+    size = (max(1, round(src.width * scale)), max(1, round(src.height * scale)))
+    resized = src.resize(size, Image.Resampling.LANCZOS)
+    canvas = Image.new("L", CANONICAL_SIZE, 255)
+    canvas.paste(resized, ((tw - size[0]) // 2, (th - size[1]) // 2))
+    return canvas
+
+
+def to_png(img: Image.Image) -> bytes:
+    buf = io.BytesIO()
+    img.save(buf, format="PNG", optimize=True)
+    return buf.getvalue()
+
+
+def _load_pdf(data: bytes) -> list[Image.Image]:
+    import pypdfium2 as pdfium
+
+    try:
+        pdf = pdfium.PdfDocument(data)
+    except pdfium.PdfiumError as e:
+        raise ValueError("PDF kann nicht gelesen werden") from e
+    try:
+        if len(pdf) > MAX_PAGES:
+            raise ValueError(f"PDF hat mehr als {MAX_PAGES} Seiten")
+        images = []
+        for page in pdf:
+            bitmap = page.render(scale=PDF_DPI / 72, grayscale=True)
+            images.append(bitmap.to_pil().convert("L"))
+            page.close()
+        return images
+    finally:
+        pdf.close()
+
+
+def load_upload(filename: str, data: bytes) -> list[Image.Image]:
+    if filename.lower().endswith(".pdf") or data[:5] == b"%PDF-":
+        return _load_pdf(data)
+    try:
+        img = Image.open(io.BytesIO(data))
+        img.load()
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as e:
+        raise ValueError("Datei ist kein lesbares Bild oder PDF") from e
+    frames = getattr(img, "n_frames", 1)
+    if frames > MAX_PAGES:
+        raise ValueError(f"Datei hat mehr als {MAX_PAGES} Seiten")
+    out = []
+    for i in range(frames):  # mehrseitige TIFFs
+        img.seek(i)
+        out.append(ImageOps.exif_transpose(img).convert("L"))
+    return out
