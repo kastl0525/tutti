@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+from getpass import getpass
 
 from .config import ensure_dirs, load_settings
 from .version import get_version
@@ -17,6 +18,24 @@ def cmd_selftest(settings) -> int:
     create_app(settings)
     ensure_dirs(settings)
     print(f"Tutti {get_version()} ok – Daten in {settings.data_dir}")
+    return 0
+
+
+def cmd_set_password(settings) -> int:
+    from .auth import set_password
+
+    username = input("Benutzername [kapellmeister]: ").strip() or "kapellmeister"
+    pw = getpass("Neues Passwort (mind. 8 Zeichen): ")
+    if pw != getpass("Passwort wiederholen: "):
+        print("Passwörter stimmen nicht überein.", file=sys.stderr)
+        return 1
+    ensure_dirs(settings)
+    try:
+        set_password(settings, username, pw)
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        return 1
+    print(f"Passwort für '{username}' gesetzt. Bestehende Anmeldungen sind abgemeldet.")
     return 0
 
 
@@ -37,11 +56,12 @@ def cmd_serve(settings) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="tutti-server", description="Tutti Notenserver")
-    parser.add_argument("command", nargs="?", default="serve", choices=["serve", "selftest"])
+    parser.add_argument("command", nargs="?", default="serve", choices=["serve", "set-password", "selftest"])
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     settings = load_settings()
-    return {"serve": cmd_serve, "selftest": cmd_selftest}[args.command](settings)
+    commands = {"serve": cmd_serve, "set-password": cmd_set_password, "selftest": cmd_selftest}
+    return commands[args.command](settings)
 
 
 if __name__ == "__main__":
