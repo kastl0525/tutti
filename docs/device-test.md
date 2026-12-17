@@ -23,6 +23,7 @@ Manueller Abnahmetest der App auf einer echten Era (Firmware U700.6.8.x). Alles,
 | 10 | Gerät im Web löschen, am Gerät synchronisieren | Gerät meldet sich neu an: „Warten auf Zuweisung … Das Gerät wurde neu angemeldet“, erscheint wieder im Web; lokale Noten bleiben | [ ] |
 | 11 | Sync mit vielen Seiten starten, WLAN mittendrin ausschalten | Meldung „Server nicht erreichbar“ bzw. „Kein WLAN“, „Die bisherigen Noten bleiben erhalten“; alte Bibliothek weiter nutzbar | [ ] |
 | 12 | WLAN an, erneut synchronisieren | Nur die fehlenden Seiten werden geladen, danach vollständig | [ ] |
+| 12a | Zwei Instrumente zuweisen, beide einmal synchronisieren; dann WLAN aus, Einstellungen › Instrument „Ändern“ | Auswahl erscheint mit Hinweis „Offline: Stand vom letzten Sync …“, nur Instrumente mit Noten auf dem Gerät; Wahl wechselt sofort zu deren Noten, ohne Sync | [ ] |
 | 13 | Blättern per Taste (vor/zurück) über Marschgrenzen | Letzte Seite → erste Seite des nächsten Marsches; erste Seite → letzte des vorigen; an den Enden bleibt die Seite stehen | [ ] |
 | 14 | Blättern per Touch (rechte/linke Hälfte) | wie 13; Tipp auf die Fußzeile → Marschliste | [ ] |
 | 15 | Ziffernblock (`123`) mit `31a`, dann mit `2` | `31a` öffnet den Marsch mit dieser Anzeigenummer; `2` ohne passendes Label öffnet den zweiten Marsch | [ ] |

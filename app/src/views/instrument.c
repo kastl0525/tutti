@@ -45,7 +45,9 @@ static void render(void) {
     if (g_n_regs == 0)
         ui_text(F_MD, BLACK, L->margin, L->height / 2 - L->row_h, L->width - 2 * L->margin, L->row_h,
                 "Keine Instrumente zugewiesen.", ALIGN_CENTER);
-    ui_footer("Nur die im Web zugewiesenen Instrumente   \xc2\xb7   Antippen: w\xc3\xa4hlen");
+    ui_footer(g_app.pick_offline
+                  ? "Offline: Stand vom letzten Sync, nur Instrumente mit Noten auf dem Ger\xc3\xa4t"
+                  : "Nur die im Web zugewiesenen Instrumente   \xc2\xb7   Antippen: w\xc3\xa4hlen");
     FullUpdate();
 }
 
@@ -53,6 +55,11 @@ static void choose(const char *id) {
     snprintf(g_app.cfg.instrument, sizeof g_app.cfg.instrument, "%s", id);
     app_save_config();
     app_reload_library();
+    if (g_app.pick_offline) {   /* no server: just switch to the notes already here */
+        g_app.pick_offline = 0;
+        app_show(V_BOOKS);
+        return;
+    }
     app_start_sync(0);
 }
 

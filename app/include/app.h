@@ -41,6 +41,7 @@ typedef struct {
 
     int pick_reg;           /* -1: register list, else stimme list of that register */
     int pick_then_sync;
+    int pick_offline;       /* choice from the saved list, no sync afterwards */
 
     int sync_running;
     int sync_done, sync_total;

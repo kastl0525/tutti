@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0-rc4 (2026-12-17)
+
+- PocketBook: Instrument auch ohne WLAN/Server wechselbar – Auswahl aus der zuletzt bekannten Zuweisung, beschränkt auf Instrumente, deren Noten schon auf dem Gerät sind.
+
 ## 2.0.0-rc3 (2026-12-17)
 
 - Server fragt beim ersten Start (Doppelklick) das Web-Passwort direkt im Fenster ab.

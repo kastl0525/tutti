@@ -11,6 +11,7 @@
 #include "discovery.h"
 #include "device.h"
 #include "flow.h"
+#include "offline.h"
 #include "ui.h"
 #include "util.h"
 
@@ -114,6 +115,35 @@ static void sync_error(ApiResult r, const char *extra) {
     sync_finish(api_result_text(r), extra, V_SETTINGS);
 }
 
+/* ---- offline instrument choice --------------------------------------- */
+
+static void save_assigned(const DeviceInfo *info) {
+    char buf[DEVICE_MAX_INSTRUMENTS * CATALOG_ID_MAX];
+    if (assigned_format(info, buf, sizeof buf) == 0)
+        write_file_atomic(ASSIGNED_PATH, buf, strlen(buf));
+}
+
+static int has_local_notes(const char *id, void *ctx) {
+    char path[128];
+    (void)ctx;
+    return manifest_path(TUTTI_DIR, id, path, sizeof path) == 0 && access(path, R_OK) == 0;
+}
+
+/* No server: offer the last known assignment, limited to instruments whose
+ * notes are already on the device. Returns 1 if the choice was opened. */
+static int offline_pick(void) {
+    DeviceInfo cached;
+    char *text = read_file(ASSIGNED_PATH, 64 * 1024, NULL);
+    int ok = assigned_parse(text, &cached) == 0;
+    free(text);
+    if (!ok || offline_choices(&cached, has_local_notes, NULL, &g_app.info) == 0) return 0;
+    g_app.info_valid = 1;
+    g_app.pick_offline = 1;
+    g_app.sync_running = 0;
+    instrument_open();
+    return 1;
+}
+
 /* want_pick: show the instrument choice even if the current one is fine. */
 void app_start_sync(int want_pick) {
     static int depth;   /* choose -> sync -> 403 -> choose ... must end */
@@ -127,10 +157,16 @@ void app_start_sync(int want_pick) {
     g_app.sync_running = 1;
     g_app.sync_done = g_app.sync_total = 0;
     sync_status("Verbinde mit WLAN \xe2\x80\xa6", NULL);
-    if (!wlan_up()) { sync_error(API_NO_NETWORK, "WLAN einschalten und erneut versuchen."); goto out; }
+    g_app.pick_offline = 0;
+    if (!wlan_up()) {
+        if (want_pick && offline_pick()) goto out;
+        sync_error(API_NO_NETWORK, "WLAN einschalten und erneut versuchen.");
+        goto out;
+    }
 
     sync_status("Suche Server \xe2\x80\xa6", NULL);
     if (resolve_server(&g_app.cfg, discover, DISCOVERY_TIMEOUT_MS) == RESOLVE_NONE) {
+        if (want_pick && offline_pick()) goto out;
         sync_error(API_UNREACHABLE, "Kein Tutti-Server im WLAN gefunden. L\xc3\xa4uft der Server am PC?");
         goto out;
     }
@@ -141,6 +177,7 @@ void app_start_sync(int want_pick) {
         SyncStep step;
         r = api_me(&g_app.cfg, &g_app.info);
         g_app.info_valid = r == API_OK;
+        if (r == API_OK) save_assigned(&g_app.info);
         step = flow_next(&g_app.cfg, &g_app.info, r);
 
         if (step == STEP_REGISTER) {
@@ -153,7 +190,11 @@ void app_start_sync(int want_pick) {
             continue;
         }
         if (step == STEP_WAIT_ASSIGNMENT) { wait_for_assignment(registered && had_token); goto out; }
-        if (step == STEP_ERROR) { sync_error(r, NULL); goto out; }
+        if (step == STEP_ERROR) {
+            if (want_pick && (r == API_NO_NETWORK || r == API_UNREACHABLE) && offline_pick()) goto out;
+            sync_error(r, NULL);
+            goto out;
+        }
         if (step == STEP_PICK_INSTRUMENT || want_pick) {
             g_app.sync_running = 0;
             instrument_open();
