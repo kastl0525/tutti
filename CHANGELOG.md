@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0-rc3 (in Arbeit)
+
+- PocketBook: WLAN-Status richtig auswerten (`NET_CONNECTED` ist eine Bitmaske) – rc2 meldete immer „Kein WLAN“.
+
 ## 2.0.0-rc2 (2026-12-17)
 
 - PocketBook-App im Release als Zip (`tutti-<version>-pocketbook.zip`); rc1 enthielt die App nicht, weil GitHub den `.app`-Dateinamen ablehnte.

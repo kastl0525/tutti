@@ -13,3 +13,7 @@ DeviceProfile device_profile_for(const char *model, int width, int height) {
     p.key_home = DEVICE_KEY_HOME_DEFAULT;
     return p;
 }
+
+int device_net_connected(int net_state) {
+    return net_state > 0 && (net_state & DEVICE_NET_READY_MASK) != 0;
+}

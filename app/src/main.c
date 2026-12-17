@@ -9,6 +9,7 @@
 #include "api_client.h"
 #include "app.h"
 #include "discovery.h"
+#include "device.h"
 #include "flow.h"
 #include "ui.h"
 #include "util.h"
@@ -84,12 +85,12 @@ static void on_progress(void *ctx, int done, int total) {
 }
 
 static int wlan_up(void) {
-    int i;
-    if (GetNetState() == NET_CONNECTED) return 1;
-    NetConnect(NULL);
+    int i, rc;
+    if (device_net_connected(GetNetState())) return 1;
+    rc = NetConnect(NULL);
     /* hotspots need a moment after NetConnect before UDP works (v1 finding) */
-    for (i = 0; i < 10 && GetNetState() != NET_CONNECTED; i++) usleep(500000);
-    return GetNetState() == NET_CONNECTED;
+    for (i = 0; i < 10 && !device_net_connected(GetNetState()); i++) usleep(500000);
+    return device_net_connected(GetNetState()) || rc == NET_OK;
 }
 
 static void report_done(const SyncReport *r) {
