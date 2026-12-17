@@ -1,9 +1,15 @@
 <script lang="ts">
+  import { route, navigate, type RouteName } from '../lib/router';
   import { theme, toggleTheme } from '../lib/stores/theme';
   import { session } from '../lib/stores/session';
   import { logout } from '../lib/api';
-  import { navigate } from '../lib/router';
   import { toastError } from '../lib/stores/toasts';
+
+  const LINKS: { href: string; label: string; match: RouteName[] }[] = [
+    { href: '#/buecher', label: 'Marschbücher', match: ['books', 'book', 'march'] },
+    { href: '#/hochladen', label: 'Noten hochladen', match: ['upload', 'editor'] },
+    { href: '#/geraete', label: 'Geräte', match: ['devices'] },
+  ];
 
   let busy = $state(false);
 
@@ -22,75 +28,121 @@
 </script>
 
 <header class="topbar">
-  <div class="spacer"></div>
-  {#if $session.status === 'authed'}
-    <span class="user">Angemeldet als <strong>{$session.username}</strong></span>
-  {/if}
-  <button
-    type="button"
-    class="btn btn-ghost btn-sm theme"
-    aria-label="Dunkles Design"
-    aria-pressed={$theme === 'dark'}
-    onclick={toggleTheme}
-  >
-    <span class="switch" aria-hidden="true"></span>
-    <span aria-hidden="true">{$theme === 'dark' ? 'Dunkel' : 'Hell'}</span>
-  </button>
-  <button type="button" class="btn btn-sm" onclick={doLogout} disabled={busy}>Abmelden</button>
+  <div class="inner">
+    <a class="brand" href="#/buecher">
+      <img src="/logo.png" alt="" width="28" height="27" />
+      <span>tutti</span>
+      <span class="sr-only">– zu den Marschbüchern</span>
+    </a>
+    <nav aria-label="Hauptnavigation">
+      <ul>
+        {#each LINKS as l (l.href)}
+          <li>
+            <a href={l.href} aria-current={l.match.includes($route.name) ? 'page' : undefined}>{l.label}</a>
+          </li>
+        {/each}
+      </ul>
+    </nav>
+    <div class="me">
+      {#if $session.status === 'authed'}
+        <span class="user" title="Angemeldet">{$session.username}</span>
+      {/if}
+      <button
+        type="button"
+        class="icon-btn"
+        aria-label="Dunkles Design"
+        aria-pressed={$theme === 'dark'}
+        title={$theme === 'dark' ? 'Helles Design' : 'Dunkles Design'}
+        onclick={toggleTheme}
+      >
+        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+          {#if $theme === 'dark'}
+            <circle cx="10" cy="10" r="4" fill="currentColor" />
+            <g stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+              <path d="M10 1.5v2M10 16.5v2M1.5 10h2M16.5 10h2M4 4l1.4 1.4M14.6 14.6 16 16M4 16l1.4-1.4M14.6 5.4 16 4" />
+            </g>
+          {:else}
+            <path d="M15.5 12.6A6.5 6.5 0 0 1 7.4 4.5a6.5 6.5 0 1 0 8.1 8.1Z" fill="currentColor" />
+          {/if}
+        </svg>
+      </button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick={doLogout} disabled={busy}>Abmelden</button>
+    </div>
+  </div>
 </header>
 
 <style>
   .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .inner {
+    max-width: var(--content-w);
+    margin: 0 auto;
+    padding: 0 28px;
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 10px 28px;
-    min-height: 56px;
-    border-bottom: 1px solid var(--border);
-    background: var(--surface-2);
+    gap: 32px;
+    min-height: 64px;
   }
-  .spacer {
-    flex: 1;
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--text);
+    text-decoration: none;
+    font-size: 22px;
+    font-weight: 700;
+    font-stretch: 88%;
+    letter-spacing: -0.02em;
+  }
+  ul {
+    list-style: none;
+    display: flex;
+    gap: 4px;
+  }
+  nav a {
+    display: block;
+    padding: 21px 10px 18px;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-weight: 550;
+    border-bottom: 3px solid transparent;
+  }
+  nav a:hover {
+    color: var(--text);
+  }
+  nav a[aria-current='page'] {
+    color: var(--text);
+    border-bottom-color: var(--brass);
+  }
+  .me {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
   .user {
     color: var(--text-muted);
-    font-size: 13px;
-  }
-  .user strong {
-    color: var(--text);
-    font-weight: 600;
-  }
-  .theme {
-    gap: 8px;
-  }
-  .switch {
-    position: relative;
-    width: 28px;
-    height: 17px;
-    border-radius: 999px;
-    background: var(--border-strong);
-    flex: none;
-  }
-  .switch::after {
-    content: '';
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 13px;
-    height: 13px;
-    border-radius: 50%;
-    background: var(--surface);
-    transition: transform 0.2s;
-  }
-  [aria-pressed='true'] .switch {
-    background: var(--accent);
-  }
-  [aria-pressed='true'] .switch::after {
-    transform: translateX(11px);
+    font-size: 15px;
+    margin-right: 4px;
   }
   @media (max-width: 760px) {
-    .topbar {
-      padding: 8px 12px;
+    .inner {
+      flex-wrap: wrap;
+      gap: 0 16px;
+      padding: 8px 16px 0;
+    }
+    nav {
+      order: 3;
+      width: 100%;
+      overflow-x: auto;
+    }
+    nav a {
+      padding: 12px 8px 10px;
     }
     .user {
       display: none;

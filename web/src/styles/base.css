@@ -14,30 +14,33 @@ body {
 }
 
 body {
-  font-family: var(--font-ui);
+  font-family: var(--font);
   background: var(--bg);
   color: var(--text);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.5;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
 h1,
 h2,
 h3 {
-  font-family: var(--font-display);
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-weight: 650;
   line-height: 1.2;
+  text-wrap: balance;
 }
 h1 {
-  font-size: 26px;
+  font-size: 32px;
+  letter-spacing: -0.02em;
+  font-stretch: 92%;
 }
 h2 {
-  font-size: 18px;
+  font-size: 21px;
+  letter-spacing: -0.01em;
 }
 h3 {
-  font-size: 15px;
+  font-size: 17px;
 }
 
 a {
@@ -74,12 +77,12 @@ img {
   justify-content: center;
   gap: 6px;
   padding: 8px 14px;
-  min-height: 36px;
+  min-height: 40px;
   border-radius: var(--radius);
   border: 1px solid var(--border-strong);
   background: var(--surface);
   color: var(--text);
-  font: 500 13.5px/1.2 var(--font-ui);
+  font: 550 15px/1.2 var(--font);
   cursor: pointer;
   white-space: nowrap;
   text-decoration: none;
@@ -99,18 +102,17 @@ img {
   font-weight: 600;
 }
 .btn-primary:hover {
-  background: var(--accent);
-  filter: brightness(1.08);
+  background: var(--accent-ink);
+  border-color: var(--accent-ink);
 }
 .btn-danger {
-  background: var(--danger-bg);
+  background: var(--surface);
   border-color: var(--danger);
   color: var(--danger);
   font-weight: 600;
 }
 .btn-danger:hover {
   background: var(--danger-bg);
-  filter: brightness(0.97);
 }
 .btn-ghost {
   background: transparent;
@@ -122,16 +124,16 @@ img {
   background: var(--sunken);
 }
 .btn-sm {
-  padding: 5px 10px;
-  min-height: 30px;
-  font-size: 12.5px;
+  padding: 6px 11px;
+  min-height: 34px;
+  font-size: 14px;
 }
 .icon-btn {
   display: inline-grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius);
   border: 1px solid transparent;
   background: transparent;
   color: var(--text-muted);
@@ -145,9 +147,9 @@ img {
 
 /* ── Formulare ── */
 label {
-  font-size: 12.5px;
+  font-size: 15px;
   font-weight: 600;
-  color: var(--text-muted);
+  color: var(--text);
 }
 input[type='text'],
 input[type='password'],
@@ -155,13 +157,13 @@ input[type='search'],
 input:not([type]),
 select {
   width: 100%;
-  padding: 8px 11px;
-  min-height: 36px;
+  padding: 9px 12px;
+  min-height: 42px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
-  font: 400 14px/1.3 var(--font-ui);
+  font: 400 16px/1.3 var(--font);
 }
 input::placeholder {
   color: var(--text-muted);
@@ -181,12 +183,12 @@ input[aria-invalid='true'] {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 18px;
+  padding: 20px;
 }
 .page {
-  max-width: 1180px;
+  max-width: var(--content-w);
   margin: 0 auto;
-  padding: 26px 28px 60px;
+  padding: 36px 28px 72px;
 }
 .page-head {
   display: flex;
@@ -194,28 +196,46 @@ input[aria-invalid='true'] {
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 22px;
+  margin-bottom: 28px;
 }
 .page-head p {
   color: var(--text-muted);
-  margin-top: 4px;
+  margin-top: 6px;
+  max-width: 60ch;
 }
 .muted {
   color: var(--text-muted);
 }
-.mono {
-  font-family: var(--font-mono);
+/* Messing-Plakette: Anzeigenummer eines Marsches, wie auf der Marschkarte */
+.plaque {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.6em;
+  height: 2em;
+  padding: 0 0.45em;
+  border-radius: var(--radius-sm);
+  background: var(--brass);
+  color: var(--brass-ink);
+  font-weight: 700;
+  font-stretch: 90%;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.plaque.empty {
+  background: transparent;
+  color: var(--text-muted);
+  box-shadow: inset 0 0 0 1px var(--border);
+  font-weight: 500;
 }
 .notice {
   border-radius: var(--radius);
   padding: 10px 13px;
-  font-size: 13px;
+  font-size: 15px;
   background: var(--danger-bg);
   color: var(--danger);
 }
 .notice code {
-  font-family: var(--font-mono);
-  font-weight: 500;
+  font-weight: 650;
 }
 .notice-warn {
   background: var(--warn-bg);

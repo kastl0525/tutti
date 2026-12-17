@@ -47,7 +47,7 @@
   <div class="field">
     <label for="target-book">Marschbuch</label>
     <select id="target-book" value={bookId ?? ''} onchange={pickBook} aria-required="true">
-      <option value="">— wählen —</option>
+      <option value="">Bitte wählen</option>
       {#each books as b (b.id)}<option value={b.id}>{b.name}</option>{/each}
     </select>
   </div>
@@ -60,8 +60,8 @@
       aria-required="true"
       onchange={(e) => (marchId = e.currentTarget.value ? Number(e.currentTarget.value) : null)}
     >
-      <option value="">— wählen —</option>
-      {#each marches as m (m.id)}<option value={m.id}>{m.label ? `${m.label} · ` : ''}{m.name}</option>{/each}
+      <option value="">Bitte wählen</option>
+      {#each marches as m (m.id)}<option value={m.id}>{m.label ? `${m.label}  ` : ''}{m.name}</option>{/each}
     </select>
   </div>
   {#if error}<p class="notice" role="alert">{error}</p>{/if}

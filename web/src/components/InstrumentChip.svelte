@@ -16,7 +16,7 @@
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    font-size: 12.5px;
+    font-size: 14px;
     font-weight: 600;
     padding: 4px 5px 4px 11px;
     border-radius: 999px;

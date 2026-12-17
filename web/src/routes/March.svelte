@@ -154,8 +154,11 @@
     />
     <div class="page-head">
       <div>
-        <h1>{march.name}</h1>
-        <p class="mono">{march.label ? `Nr. ${march.label} · ` : ''}{parts.length} von 30 Stimmen</p>
+        <div class="title">
+          {#if march.label}<span class="plaque big" title="Anzeigenummer">{march.label}</span>{/if}
+          <h1>{march.name}</h1>
+        </div>
+        <p>{parts.length} von 30 Stimmen mit Noten</p>
       </div>
       <a class="btn btn-primary" href={`#/hochladen?buch=${bookId}&marsch=${marchId}`}>Noten hochladen</a>
     </div>
@@ -188,6 +191,14 @@
 </div>
 
 <style>
+  .title {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .plaque.big {
+    font-size: 24px;
+  }
   .layout {
     display: grid;
     grid-template-columns: 250px minmax(0, 1fr);

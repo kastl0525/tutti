@@ -181,7 +181,7 @@
     <div class="page-head">
       <div>
         <h1>{bookName}</h1>
-        <p class="mono">{marchCount(marches.length)}</p>
+        <p >{marchCount(marches.length)}</p>
       </div>
       <form class="create" onsubmit={create}>
         <input
@@ -255,11 +255,10 @@
   }
   .search {
     max-width: 320px;
-    border-radius: 999px;
-    padding-left: 14px;
+    padding-left: 12px;
   }
   .hint {
-    font-size: 12.5px;
+    font-size: 14px;
     margin: -4px 0 10px;
   }
 </style>

@@ -191,8 +191,8 @@
       <div>
         <h1>Bildeditor</h1>
         <p>
-          {info.filename ?? (source ? 'Bestehende Seite' : 'Upload')} · {pageCount(pages.length)}
-          · {unsaved === 0 ? 'alle gespeichert' : `${unsaved} offen`}
+          {info.filename ?? (source ? 'Bestehende Seite' : 'Upload')}, {pageCount(pages.length)},
+          {unsaved === 0 ? 'alle gespeichert' : `${unsaved} noch nicht gespeichert`}
         </p>
       </div>
       <button type="button" class="btn" onclick={finish}>Fertig</button>
@@ -210,7 +210,7 @@
             onclick={() => goto(i)}
           >
             <img src={editorImageUrl(sid, i, 'original')} alt={`Vorschau Seite ${i + 1}`} loading="lazy" />
-            <span class="no mono" aria-hidden="true">{i + 1}</span>
+            <span class="no " aria-hidden="true">{i + 1}</span>
             {#if p.saved}<span class="check" aria-hidden="true">✓</span>{/if}
           </button>
         </li>
@@ -224,7 +224,7 @@
             <button type="button" class="btn btn-sm" aria-label="Vorherige Seite" disabled={current === 0} onclick={() => goto(current - 1)}
               >‹</button
             >
-            <span class="mono">Seite {current + 1} / {pages.length}</span>
+            <span >Seite {current + 1} / {pages.length}</span>
             <button
               type="button"
               class="btn btn-sm"
@@ -277,7 +277,7 @@
               disabled={saving || !canSave(marchId, page.instrument)}
               onclick={save}>Seite speichern</button
             >
-            <p class="muted keys">Strg+S speichert · ←/→ wechselt die Seite</p>
+            <p class="muted keys">Strg+S speichert, ← und → wechseln die Seite.</p>
           </div>
         </div>
       </div>
@@ -320,7 +320,7 @@
     position: absolute;
     left: 6px;
     bottom: 5px;
-    font-size: 11px;
+    font-size: 14px;
     padding: 0 4px;
     border-radius: 4px;
     background: var(--surface);
@@ -337,7 +337,7 @@
     border-radius: 50%;
     background: var(--success);
     color: var(--success-bg);
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 700;
   }
   .workspace {
@@ -362,9 +362,7 @@
     gap: 14px;
   }
   .pane-title {
-    font: 600 12px var(--font-ui);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
+    font: 650 14px var(--font);
     color: var(--text-muted);
     margin-bottom: 8px;
   }
@@ -393,7 +391,7 @@
     gap: 12px;
   }
   .keys {
-    font-size: 12px;
+    font-size: 14px;
   }
   @media (max-width: 1100px) {
     .workspace,

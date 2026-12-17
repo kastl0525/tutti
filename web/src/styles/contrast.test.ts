@@ -29,6 +29,7 @@ const TEXT_ON = {
   link: ['bg', 'surface', 'surface-2'],
   'toast-text': ['toast-bg'],
   'toast-error-text': ['toast-error-bg'],
+  'brass-ink': ['brass'],
 } as const;
 
 // Nicht-Text-Kontraste (WCAG 1.4.11): Eingabefeld-Rahmen und Fokusring ≥ 3:1.
@@ -61,11 +62,11 @@ for (const [themeName, t] of [
   });
 }
 
-describe('Token-Grundwerte wie v1', () => {
+describe('Token-Grundwerte (Tannengrün/Messing)', () => {
   it('helles Theme', () => {
-    expect(light.bg).toBe('#ece9e2');
-    expect(light.surface).toBe('#f7f4ee');
-    expect(light.accent).toBe('#8a3a3a');
-    expect(light['accent-ink']).toBe('#6f2a2a');
+    expect(light.bg).toBe('#f3f5f4');
+    expect(light.surface).toBe('#ffffff');
+    expect(light.accent).toBe('#1e6b52');
+    expect(light.brass).toBe('#f2c14e');
   });
 });

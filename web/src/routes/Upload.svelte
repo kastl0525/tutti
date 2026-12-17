@@ -100,9 +100,9 @@
     border-radius: 50%;
     background: var(--accent);
     color: var(--accent-text);
-    font: 600 12px var(--font-ui);
+    font: 600 14px var(--font);
   }
   .hint {
-    font-size: 12.5px;
+    font-size: 14px;
   }
 </style>

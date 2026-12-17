@@ -79,10 +79,8 @@
   }
   .glabel {
     display: block;
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
+    font-size: 14px;
+    font-weight: 650;
     color: var(--text-muted);
     padding: 8px 10px 4px;
   }
@@ -93,7 +91,7 @@
     width: 100%;
     text-align: left;
     font: inherit;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text);
     padding: 7px 10px;
     border: none;
@@ -111,7 +109,7 @@
     flex: none;
   }
   .none {
-    font-size: 12.5px;
+    font-size: 14px;
     color: var(--text-muted);
     padding: 9px 10px;
   }

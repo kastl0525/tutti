@@ -34,17 +34,15 @@
     gap: 10px;
   }
   legend {
-    font-size: 12.5px;
+    font-size: 14px;
     font-weight: 600;
     color: var(--text-muted);
     margin-bottom: 6px;
   }
   .glabel {
     display: block;
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
+    font-size: 14px;
+    font-weight: 650;
     color: var(--text-muted);
     margin-bottom: 5px;
   }
@@ -63,7 +61,7 @@
     border: 1px solid var(--border-strong);
     background: var(--surface);
     color: var(--text);
-    font-size: 12.5px;
+    font-size: 14px;
     font-weight: 500;
     cursor: pointer;
   }

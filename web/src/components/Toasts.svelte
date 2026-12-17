@@ -37,7 +37,7 @@
     background: var(--toast-bg);
     color: var(--toast-text);
     font-weight: 600;
-    font-size: 13.5px;
+    font-size: 15px;
     box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.45);
     animation: toast-in 0.2s ease-out both;
   }

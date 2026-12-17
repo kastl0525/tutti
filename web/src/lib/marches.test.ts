@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { autoNumber, sortingEnabled, filterMarches, bookColor, moveId } from './marches';
+import { autoNumber, sortingEnabled, filterMarches, moveId } from './marches';
 import type { March } from './api';
 
 const m = (id: number, name: string, label = ''): March => ({
@@ -28,10 +28,5 @@ describe('marches helpers', () => {
     expect(moveId([1, 2, 3], 3, 1)).toEqual([1, 2, 3]);
     expect(moveId([1, 2, 3], 1, -1)).toEqual([1, 2, 3]);
     expect(moveId([1, 2, 3], 3, -2)).toEqual([3, 1, 2]);
-  });
-  it('bookColor is stable per id', () => {
-    expect(bookColor(1)).toEqual(bookColor(8));
-    expect(bookColor(1)).not.toEqual(bookColor(2));
-    expect(bookColor(3)).toHaveProperty('spine');
   });
 });

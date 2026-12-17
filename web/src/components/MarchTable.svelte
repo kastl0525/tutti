@@ -74,8 +74,10 @@
         {/if}
         <td class="col-nr">
           <input
-            class="label mono"
+            class="label"
+            class:filled={m.label}
             type="text"
+            placeholder="–"
             maxlength="12"
             value={m.label}
             aria-label={`Anzeigenummer für ${m.name}`}
@@ -95,10 +97,11 @@
             />
           {:else}
             <a href={`#/maersche/${m.id}?buch=${bookId}`}>{m.name}</a>
+            {#if m.page_count === 0}<span class="nonotes">noch keine Noten</span>{/if}
           {/if}
         </td>
-        <td class="col-num mono">{m.part_count}<span class="sr-only"> {m.part_count === 1 ? 'Stimme' : 'Stimmen'}</span></td>
-        <td class="col-num mono" title={pageCount(m.page_count)}>{m.page_count}</td>
+        <td class="col-num">{m.part_count}<span class="sr-only"> {m.part_count === 1 ? 'Stimme' : 'Stimmen'}</span></td>
+        <td class="col-num" title={pageCount(m.page_count)}>{m.page_count}</td>
         <td class="col-acts">
           {#if sortable}
             <button
@@ -140,17 +143,15 @@
   }
   th {
     text-align: left;
-    font-size: 11.5px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    font-size: 14px;
+    font-weight: 650;
     color: var(--text-muted);
     padding: 10px 12px;
     background: var(--surface-2);
     border-bottom: 1px solid var(--border);
   }
   td {
-    padding: 7px 12px;
+    padding: 10px 12px;
     border-bottom: 1px solid var(--border);
     vertical-align: middle;
   }
@@ -168,19 +169,43 @@
     user-select: none;
   }
   .col-nr {
-    width: 82px;
+    width: 84px;
   }
+  /* Anzeigenummer als Messing-Plakette; leer nur als Umriss */
   .label {
-    width: 64px;
-    min-height: 30px;
-    padding: 4px 8px;
-    font-size: 13px;
+    width: 60px;
+    min-height: 36px;
+    padding: 4px 6px;
+    text-align: center;
+    font-weight: 500;
+    font-stretch: 90%;
+    border-radius: var(--radius-sm);
+    border: 1px dashed var(--border-strong);
+    background: transparent;
+  }
+  .label.filled {
+    background: var(--brass);
+    color: var(--brass-ink);
+    border: 1px solid var(--brass);
+    font-weight: 700;
+    font-size: 17px;
+  }
+  .label.filled:focus {
+    background: var(--surface);
+    color: var(--text);
   }
   .col-name a {
     color: var(--text);
-    font-weight: 500;
+    font-size: 17px;
+    font-weight: 600;
     text-decoration: none;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+  .nonotes {
+    display: block;
+    color: var(--text-muted);
+    font-size: 14px;
   }
   .col-name a:hover {
     color: var(--accent-ink);
@@ -196,10 +221,34 @@
     white-space: nowrap;
     text-align: right;
   }
-  tr.empty .col-name a::after {
-    content: ' · noch keine Noten';
-    color: var(--text-muted);
-    font-weight: 400;
-    font-size: 12.5px;
+  @media (max-width: 700px) {
+    .col-num {
+      display: none;
+    }
+    td,
+    th {
+      padding-left: 6px;
+      padding-right: 6px;
+    }
+    .col-acts {
+      white-space: normal;
+      width: 96px;
+    }
+    .col-acts :global(.btn) {
+      width: 100%;
+      justify-content: flex-end;
+    }
+    .col-name a {
+      font-size: 16px;
+    }
+    .col-nr {
+      width: 56px;
+    }
+    .label {
+      width: 46px;
+    }
+    .col-handle {
+      display: none;
+    }
   }
 </style>

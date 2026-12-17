@@ -79,7 +79,7 @@
   <div class="page-head">
     <div>
       <h1>Marschbücher</h1>
-      <p>Jedes Buch enthält Märsche in fester Reihenfolge – so wie in der Mappe.</p>
+      <p>Jedes Buch hält seine Märsche in der Reihenfolge der Mappe.</p>
     </div>
     <form class="create" onsubmit={create}>
       <input
@@ -106,7 +106,7 @@
       text="Lege oben dein erstes Marschbuch an, zum Beispiel „Marschbuch 1“. Danach kannst du Märsche hinzufügen und Noten hochladen."
     />
   {:else}
-    <ul class="grid">
+    <ul class="list">
       {#each books as b (b.id)}
         <BookTile book={b} onrename={(n) => rename(b, n)} ondelete={() => remove(b)} />
       {/each}
@@ -120,14 +120,14 @@
     gap: 8px;
   }
   .create input {
-    width: 240px;
+    width: 260px;
   }
   .notice {
     margin-bottom: 16px;
   }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    gap: 26px 20px;
+  .list {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
   }
 </style>

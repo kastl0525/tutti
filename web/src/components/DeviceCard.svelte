@@ -19,7 +19,7 @@
   let open = $state(false);
   let addBtn: HTMLButtonElement | undefined = $state();
 
-  let title = $derived(device.name || `${device.model || 'Gerät'} ${shortSerial(device.serial)}`);
+  let title = $derived(device.name || device.model || 'Neues Gerät');
   let waiting = $derived(device.instruments.length === 0);
   let headId = $derived(`device-${device.id}-name`);
 
@@ -31,18 +31,17 @@
 
 <article class="card device" class:waiting aria-labelledby={headId}>
   <div class="top">
-    <div class="ereader" aria-hidden="true"><i></i></div>
     <div class="ident">
       <h2 id={headId}>{title}</h2>
-      <p class="serial mono" title={device.serial}>{shortSerial(device.serial)}</p>
+      <p class="serial" title={device.serial}>Seriennummer {shortSerial(device.serial)}</p>
+      {#if waiting}<span class="badge">wartet auf Zuweisung</span>{/if}
     </div>
-    {#if waiting}<span class="badge">wartet auf Zuweisung</span>{/if}
   </div>
 
   <div class="instr">
     <h3>Instrumente</h3>
     {#if waiting}
-      <p class="note">Das Gerät hat sich angemeldet. Weise ihm mindestens ein Instrument zu – beim nächsten Sync kann der Musiker dann wählen.</p>
+      <p class="note">Das Gerät hat sich angemeldet. Weise ihm mindestens ein Instrument zu. Beim nächsten Sync kann der Musiker dann wählen.</p>
     {/if}
     <div class="chips">
       {#each device.instruments as id (id)}
@@ -55,7 +54,7 @@
           bind:this={addBtn}
           aria-expanded={open}
           aria-haspopup="dialog"
-          onclick={() => (open = !open)}><span aria-hidden="true">+ </span>Instrument hinzufügen</button
+          onclick={() => (open = !open)}><span aria-hidden="true">+</span> Instrument hinzufügen</button
         >
         {#if open}
           <InstrumentPopover
@@ -108,59 +107,35 @@
     gap: 14px;
   }
   .device.waiting {
-    border: 2px solid var(--warn);
-    background: var(--surface);
+    border-color: var(--brass);
+    box-shadow: inset 0 0 0 1px var(--brass);
   }
   .top {
     display: flex;
     align-items: center;
     gap: 13px;
   }
-  .ereader {
-    width: 40px;
-    height: 54px;
-    border-radius: 6px;
-    background: var(--sunken);
-    border: 1.5px solid var(--border-strong);
-    flex: none;
-    position: relative;
-  }
-  .ereader::after {
-    content: '';
-    position: absolute;
-    inset: 5px 5px 11px;
-    border-radius: 2px;
-    background: linear-gradient(160deg, #eee7da, #ddd4c2);
-  }
-  .ereader i {
-    position: absolute;
-    bottom: 4px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 12px;
-    height: 3px;
-    border-radius: 2px;
-    background: var(--border-strong);
-  }
   .ident {
     min-width: 0;
     flex: 1;
   }
   h2 {
-    font-size: 16px;
+    font-size: 19px;
     overflow-wrap: anywhere;
   }
   .serial {
-    font-size: 11.5px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .badge {
-    font-size: 12px;
-    font-weight: 600;
+    display: inline-block;
+    margin-top: 8px;
+    font-size: 14px;
+    font-weight: 650;
     padding: 4px 10px;
-    border-radius: 999px;
-    background: var(--warn-bg);
-    color: var(--warn);
+    border-radius: var(--radius-sm);
+    background: var(--brass);
+    color: var(--brass-ink);
     white-space: nowrap;
   }
   .instr {
@@ -168,14 +143,12 @@
     padding-top: 12px;
   }
   h3 {
-    font: 600 11px var(--font-ui);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font: 650 14px var(--font);
     color: var(--text-muted);
     margin-bottom: 8px;
   }
   .note {
-    font-size: 12.5px;
+    font-size: 15px;
     color: var(--text-muted);
     margin-bottom: 10px;
   }
@@ -188,11 +161,11 @@
     position: relative;
   }
   .add {
-    font: 600 12.5px var(--font-ui);
-    color: var(--accent);
-    padding: 5px 12px;
-    min-height: 30px;
-    border-radius: 999px;
+    font: 600 14px var(--font);
+    color: var(--accent-ink);
+    padding: 6px 12px;
+    min-height: 34px;
+    border-radius: var(--radius);
     border: 1px dashed var(--accent);
     background: transparent;
     cursor: pointer;
@@ -207,7 +180,7 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    font-size: 13px;
+    font-size: 15px;
   }
   .rows div {
     display: flex;
@@ -218,7 +191,7 @@
     color: var(--text-muted);
   }
   dd {
-    font-weight: 600;
+    font-weight: 550;
   }
   .foot {
     display: flex;

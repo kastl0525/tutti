@@ -28,7 +28,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
     margin-bottom: 12px;
   }

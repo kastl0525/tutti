@@ -36,16 +36,3 @@ export function moveId(ids: number[], id: number, delta: number): number[] {
 }
 
 // Buchrücken-Farben aus v1 (Text #fbf4e8 darauf ≥ 5.6:1).
-export const BOOK_COLORS = [
-  { cover: '#6b5a44', spine: '#50412e' },
-  { cover: '#5a6450', spine: '#404a38' },
-  { cover: '#4e5560', spine: '#383e48' },
-  { cover: '#6a5450', spine: '#4e3c38' },
-  { cover: '#5c5848', spine: '#444032' },
-  { cover: '#574e58', spine: '#3f3840' },
-  { cover: '#4a5e6a', spine: '#344450' },
-] as const;
-
-export function bookColor(bookId: number): { cover: string; spine: string } {
-  return BOOK_COLORS[(bookId - 1) % BOOK_COLORS.length];
-}

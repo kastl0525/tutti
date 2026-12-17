@@ -43,7 +43,7 @@
       e.currentTarget.value = '';
     }}
   />
-  <p class="muted">oder hierher ziehen · PNG, JPG oder PDF (mehrseitig)</p>
+  <p class="muted">oder hierher ziehen. PNG, JPG oder PDF, auch mehrseitig.</p>
 </div>
 
 <style>

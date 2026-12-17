@@ -3,7 +3,7 @@
   import { route, navigate, parse, syncFromLocation } from './lib/router';
   import { session, checkSession } from './lib/stores/session';
   import { loadCatalog } from './lib/catalog';
-  import Sidebar from './components/Sidebar.svelte';
+  import { getVersion } from './lib/api';
   import Topbar from './components/Topbar.svelte';
   import Toasts from './components/Toasts.svelte';
   import ConfirmDialog from './components/ConfirmDialog.svelte';
@@ -29,9 +29,14 @@
     await Promise.all([cat, checkSession()]);
   }
 
+  let version = $state<string | null>(null);
+
   onMount(() => {
     syncFromLocation();
     start();
+    getVersion()
+      .then((v) => (version = v.version))
+      .catch(() => (version = null));
   });
 
   // Ohne Session auf geschützten Seiten → Login mit Rücksprungziel.
@@ -73,9 +78,8 @@
 {:else}
   <a class="skip-link" href="#main" onclick={skip}>Zum Inhalt springen</a>
   <div class="shell">
-    <Sidebar />
+    <Topbar />
     <div class="content">
-      <Topbar />
       <main id="main" tabindex="-1" bind:this={mainEl}>
         {#key $route.path}
           {#if $route.name === 'books'}
@@ -98,6 +102,7 @@
           {/if}
         {/key}
       </main>
+      <footer class="foot">{version ? `Tutti-Server ${version}` : ''}</footer>
     </div>
   </div>
 {/if}
@@ -107,14 +112,27 @@
 
 <style>
   .shell {
-    display: grid;
-    grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
     min-height: 100vh;
+    display: flex;
+    flex-direction: column;
   }
   .content {
+    flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
+  }
+  main {
+    flex: 1;
+  }
+  .foot {
+    max-width: var(--content-w);
+    width: 100%;
+    margin: 0 auto;
+    padding: 0 28px 24px;
+    font-size: 14px;
+    color: var(--text-muted);
+    min-height: 1.5em;
   }
   main:focus {
     outline: none;
@@ -131,10 +149,5 @@
     flex-direction: column;
     gap: 14px;
     align-items: flex-start;
-  }
-  @media (max-width: 760px) {
-    .shell {
-      grid-template-columns: 1fr;
-    }
   }
 </style>

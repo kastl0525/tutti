@@ -2,6 +2,7 @@
 
 ## 2.0.0-rc4 (2026-12-17)
 
+- Web-Oberfläche neu gestaltet: Tannengrün und Messing statt Creme/Bordeaux, eine Schrift (Instrument Sans), Navigation oben, größere Schrift, Anzeigenummern als Messing-Plaketten, Marschliste auch auf dem Handy lesbar. Ein Test sperrt typische KI-Design-Muster (Monospace-Labels, Großbuchstaben-Labels, Serifen-Reflex, Creme-Hintergrund).
 - PocketBook: Instrument auch ohne WLAN/Server wechselbar – Auswahl aus der zuletzt bekannten Zuweisung, beschränkt auf Instrumente, deren Noten schon auf dem Gerät sind.
 
 ## 2.0.0-rc3 (2026-12-17)

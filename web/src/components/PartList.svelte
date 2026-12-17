@@ -21,7 +21,7 @@
       >
         <span class="dot" style:background={color(p.instrument)} aria-hidden="true"></span>
         <span class="name">{label(p.instrument)}</span>
-        <span class="count mono">{pageCount(p.page_count)}</span>
+        <span class="count ">{pageCount(p.page_count)}</span>
       </button>
     </li>
   {/each}
@@ -66,7 +66,7 @@
     flex: 1;
   }
   .count {
-    font-size: 12px;
+    font-size: 14px;
     color: inherit;
     opacity: 0.9;
   }

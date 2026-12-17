@@ -24,7 +24,7 @@
     <h3>Helligkeit &amp; Kontrast</h3>
     <div class="slider">
       <label for="ed-brightness">Helligkeit</label>
-      <output for="ed-brightness" class="mono">{Math.round(ops.brightness * 100)} %</output>
+      <output for="ed-brightness" >{Math.round(ops.brightness * 100)} %</output>
       <input
         id="ed-brightness"
         type="range"
@@ -37,7 +37,7 @@
     </div>
     <div class="slider">
       <label for="ed-contrast">Kontrast</label>
-      <output for="ed-contrast" class="mono">{Math.round(ops.contrast * 100)} %</output>
+      <output for="ed-contrast" >{Math.round(ops.contrast * 100)} %</output>
       <input
         id="ed-contrast"
         type="range"
@@ -62,7 +62,7 @@
     {#if ops.bw}
       <div class="slider">
         <label for="ed-threshold">Schwellenwert</label>
-        <output for="ed-threshold" class="mono">{ops.bw_threshold}</output>
+        <output for="ed-threshold" >{ops.bw_threshold}</output>
         <input
           id="ed-threshold"
           type="range"
@@ -89,10 +89,8 @@
     gap: 8px;
   }
   h3 {
-    font-family: var(--font-ui);
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
+    font-size: 14px;
+    font-weight: 650;
     color: var(--text-muted);
   }
   .row {
@@ -109,14 +107,14 @@
     accent-color: var(--accent);
   }
   output {
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .check {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 13.5px;
+    font-size: 15px;
     font-weight: 500;
     color: var(--text);
   }

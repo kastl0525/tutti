@@ -63,7 +63,7 @@
       <button type="button" class="btn btn-sm" aria-label="Vorherige Seite" disabled={index === 0} onclick={() => go(-1)}
         >‹ Zurück</button
       >
-      <span class="pos mono" aria-live="polite">Seite {current.number} / {total}</span>
+      <span class="pos " aria-live="polite">Seite {current.number} / {total}</span>
       <button
         type="button"
         class="btn btn-sm"
@@ -114,7 +114,7 @@
     flex-wrap: wrap;
   }
   .pos {
-    font-size: 12.5px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .spacer {

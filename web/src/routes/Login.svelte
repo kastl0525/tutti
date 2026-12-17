@@ -139,7 +139,7 @@
     height: auto;
   }
   .name {
-    font-family: var(--font-display);
+    font-family: var(--font);
     font-size: 24px;
     font-weight: 600;
   }

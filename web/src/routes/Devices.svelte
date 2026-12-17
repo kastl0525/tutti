@@ -73,7 +73,7 @@
       <h1>Geräte</h1>
       <p>
         {plural(devices.length, 'PocketBook', 'PocketBooks')} registriert{waiting
-          ? ` · ${waiting} ${waiting === 1 ? 'wartet' : 'warten'} auf Zuweisung`
+          ? `, davon ${waiting} ${waiting === 1 ? 'wartet' : 'warten'} auf Zuweisung`
           : ''}
       </p>
     </div>
