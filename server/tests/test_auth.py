@@ -95,3 +95,21 @@ def test_cli_set_password(settings, monkeypatch):
     monkeypatch.setattr(cli, "load_settings", lambda: settings)
     assert cli.main(["set-password"]) == 0
     assert settings.auth_file.exists()
+
+
+def test_first_start_asks_for_password(settings, monkeypatch):
+    from tutti_server import __main__ as cli
+
+    answers = iter(["geheim123", "geheim123"])
+    monkeypatch.setattr(cli, "getpass", lambda prompt="": next(answers))
+    monkeypatch.setattr("builtins.input", lambda prompt="": "")
+    monkeypatch.setattr(cli.sys.stdin, "isatty", lambda: True, raising=False)
+    assert cli.ensure_password(settings) is True
+    assert settings.auth_file.exists()
+
+
+def test_first_start_without_console_does_not_block(settings, monkeypatch):
+    from tutti_server import __main__ as cli
+
+    monkeypatch.setattr(cli.sys.stdin, "isatty", lambda: False, raising=False)
+    assert cli.ensure_password(settings) is False

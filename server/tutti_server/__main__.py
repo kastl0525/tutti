@@ -48,6 +48,19 @@ def cmd_set_password(settings) -> int:
     return 0
 
 
+def ensure_password(settings) -> bool:
+    """Beim ersten Start (Doppelklick) das Passwort direkt im Konsolenfenster abfragen."""
+    if settings.auth_file.exists():
+        return True
+    if not sys.stdin or not sys.stdin.isatty():
+        return False
+    print("Willkommen bei Tutti! Zuerst ein Passwort für die Web-Oberfläche festlegen.")
+    while cmd_set_password(settings) != 0:
+        print("Bitte nochmal.")
+    print()
+    return True
+
+
 def print_banner(settings) -> None:
     from .discovery import ipv4_interfaces
 
@@ -73,12 +86,18 @@ def cmd_serve(settings) -> int:
     from .backup import BackupScheduler
     from .discovery import Announcer, QueryResponder
 
+    ensure_password(settings)
     app = create_app(settings)
     workers = [BackupScheduler(settings), Announcer(settings)]
     try:
         workers.append(QueryResponder(settings))
     except OSError as e:
-        log.warning("UDP-Port %s belegt, Server-Erkennung per Anfrage aus: %s", settings.discovery_port, e)
+        log.warning(
+            "UDP-Port %s nicht verfügbar (anderes Programm oder von Windows reserviert); "
+            "Geräte finden den Server weiter über die Ankündigung: %s",
+            settings.discovery_port,
+            e,
+        )
     for w in workers:
         w.start()
     print_banner(settings)

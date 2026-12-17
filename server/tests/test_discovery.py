@@ -114,3 +114,25 @@ def test_announcer_start_stop(settings, monkeypatch):
     a.start()
     a.stop()
     assert not a._thread.is_alive()
+
+
+def test_responder_uses_exclusive_bind_on_windows(settings, monkeypatch):
+    opts = []
+
+    class FakeSock:
+        def __init__(self, *a):
+            pass
+
+        def setsockopt(self, level, opt, val):
+            opts.append(opt)
+
+        def bind(self, addr):
+            pass
+
+        def settimeout(self, t):
+            pass
+
+    monkeypatch.setattr(discovery.socket, "socket", FakeSock)
+    monkeypatch.setattr(discovery.socket, "SO_EXCLUSIVEADDRUSE", -5, raising=False)
+    QueryResponder(settings)
+    assert opts == [-5]

@@ -1,7 +1,9 @@
 # Changelog
 
-## 2.0.0-rc3 (in Arbeit)
+## 2.0.0-rc3 (2026-12-17)
 
+- Server fragt beim ersten Start (Doppelklick) das Web-Passwort direkt im Fenster ab.
+- Windows: Erkennungs-Port 5001 wird exklusiv gebunden; klarere Meldung, wenn er nicht verfügbar ist.
 - PocketBook: WLAN-Status richtig auswerten (`NET_CONNECTED` ist eine Bitmaske) – rc2 meldete immer „Kein WLAN“.
 
 ## 2.0.0-rc2 (2026-12-17)
