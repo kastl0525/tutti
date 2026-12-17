@@ -26,7 +26,7 @@ Backups: täglich und bei jedem Start ein Zip in `backups\` (Datenbank + Notenbi
 
 ## PocketBook-App installieren
 
-1. Aus dem Release `tutti-<version>.app` laden und auf dem PocketBook (per USB) in den Ordner `applications/` kopieren, Dateiname `tutti.app`.
+1. `tutti-<version>-pocketbook.zip` aus dem Release laden, entpacken und die enthaltene `tutti.app` auf dem PocketBook (per USB) in den Ordner `applications/` kopieren.
 2. Am Gerät unter „Anwendungen" Tutti starten. Beim ersten Sync registriert sich das Gerät; im Web unter „Geräte" Instrumente zuweisen, dann erneut synchronisieren.
 3. Gerätedaten liegen unter `/mnt/ext1/tutti/`.
 
