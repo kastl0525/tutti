@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0-rc2 (2026-12-17)
+
+- PocketBook-App im Release als Zip (`tutti-<version>-pocketbook.zip`); rc1 enthielt die App nicht, weil GitHub den `.app`-Dateinamen ablehnte.
+
 ## 2.0.0-rc1 (2026-12-16)
 
 Erster Release-Kandidat; vor 2.0.0 steht der Test am echten PocketBook Era und der Windows-exe aus (`docs/device-test.md`).

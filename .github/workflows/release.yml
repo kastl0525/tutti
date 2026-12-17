@@ -74,9 +74,10 @@ jobs:
         run: app/scripts/fetch_sdk.sh
       - run: make -C app test
       - run: make -C app SDK="$PWD/app/.sdk/SDK_481"
-      - run: |
+      - name: Als Zip verpacken (GitHub lehnt .app-Dateinamen als Release-Datei ab)
+        run: |
           mkdir -p out
-          cp app/build/tutti.app "out/tutti-${{ needs.check.outputs.version }}.app"
+          cd app/build && zip -X "../../out/tutti-${{ needs.check.outputs.version }}-pocketbook.zip" tutti.app
       - uses: actions/upload-artifact@v4
         with:
           name: app

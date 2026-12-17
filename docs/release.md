@@ -41,7 +41,7 @@ Testablauf am echten Gerät: `docs/device-test.md`.
    ```
 3. Der Workflow `.github/workflows/release.yml` prüft, dass der Tag genau `v$(cat VERSION)` ist (sonst Abbruch), baut die Windows-exe (inkl. Selbsttest) und die App (inkl. Host-Tests) und veröffentlicht ein GitHub-Release mit
    - `tutti-server-<version>-windows.exe`
-   - `tutti-<version>.app`
+   - `tutti-<version>-pocketbook.zip` (enthält `tutti.app`)
    - `SHA256SUMS.txt` (prüfen mit `sha256sum -c SHA256SUMS.txt`)
    und Notizen aus den Conventional Commits seit dem letzten Tag. Versionen mit `-rcN` werden als Pre-Release markiert.
 
