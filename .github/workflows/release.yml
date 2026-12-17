@@ -118,6 +118,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          flags=""
-          if [ "${{ needs.check.outputs.prerelease }}" = "true" ]; then flags="--prerelease"; fi
-          gh release create "${GITHUB_REF_NAME}" dist/* --title "Tutti ${{ needs.check.outputs.version }}" --notes-file notes.md $flags
+          pre="${{ needs.check.outputs.prerelease }}"
+          title="Tutti ${{ needs.check.outputs.version }}"
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            # Release wurde im GitHub-Webformular angelegt: Dateien und Notizen ergänzen
+            gh release upload "${GITHUB_REF_NAME}" dist/* --clobber
+            gh release edit "${GITHUB_REF_NAME}" --title "$title" --notes-file notes.md --prerelease="$pre"
+          else
+            flags=""
+            if [ "$pre" = "true" ]; then flags="--prerelease"; fi
+            gh release create "${GITHUB_REF_NAME}" dist/* --title "$title" --notes-file notes.md $flags
+          fi
