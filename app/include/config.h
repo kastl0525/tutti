@@ -6,6 +6,8 @@
 #define TUTTI_DIR    "/mnt/ext1/tutti"
 #define CONFIG_PATH  TUTTI_DIR "/config.ini"
 
+#include <stddef.h>
+
 typedef struct {
     char server[64];       /* IPv4 address or host name, "" = unknown */
     int  port;             /* HTTP port, default 5000 */
@@ -30,5 +32,11 @@ int config_save(const char *path, const AppConfig *cfg);
 /* Validators, shared with the API client. */
 int config_valid_server(const char *s);
 int config_valid_token(const char *s);
+
+/* Parses a manually typed server address: "host", "host:port", optionally
+ * with "http://" and a trailing "/"; surrounding spaces are ignored.
+ * Port defaults to 5000. On success fills host/port and returns 1; otherwise
+ * leaves both untouched and returns 0. */
+int config_parse_address(const char *in, char *host, size_t host_size, int *port);
 
 #endif

@@ -22,6 +22,34 @@ int config_valid_server(const char *s) {
     return 1;
 }
 
+int config_parse_address(const char *in, char *host, size_t host_size, int *port) {
+    char buf[96], *s, *end, *colon;
+    long p = 5000;
+    size_t n = strlen(in);
+
+    if (n >= sizeof buf) return 0;
+    memcpy(buf, in, n + 1);
+    s = buf;
+    while (*s == ' ') s++;
+    end = s + strlen(s);
+    while (end > s && end[-1] == ' ') *--end = '\0';
+    if (strncmp(s, "http://", 7) == 0) s += 7;
+    if (end > s && end[-1] == '/') *--end = '\0';
+
+    colon = strchr(s, ':');
+    if (colon) {
+        char *stop;
+        *colon = '\0';
+        if (!colon[1]) return 0;
+        p = strtol(colon + 1, &stop, 10);
+        if (*stop || p < 1 || p > 65535) return 0;
+    }
+    if (!config_valid_server(s) || strlen(s) >= host_size) return 0;
+    memcpy(host, s, strlen(s) + 1);
+    *port = (int)p;
+    return 1;
+}
+
 /* Visible ASCII without space: goes into an HTTP header. */
 int config_valid_token(const char *s) {
     size_t i, n = strlen(s);
