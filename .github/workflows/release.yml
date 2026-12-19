@@ -1,36 +1,55 @@
 name: Release
 
+# Ein Release entsteht, wenn
+#  - VERSION (oder dieser Workflow) auf main geändert wird und es den Tag v$VERSION noch nicht gibt,
+#  - jemand in Actions „Run workflow“ klickt, oder
+#  - ein Tag vX.Y.Z[-rcN] gepusht wird.
 on:
   push:
     tags: ["v*"]
+    branches: [main]
+    paths: [VERSION, .github/workflows/release.yml]
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   check:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
       prerelease: ${{ steps.v.outputs.prerelease }}
+      skip: ${{ steps.v.outputs.skip }}
     steps:
       - uses: actions/checkout@v4
       - id: v
-        name: Tag muss zu VERSION passen
+        name: Version und Tag bestimmen
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           version="$(tr -d '[:space:]' < VERSION)"
-          tag="${GITHUB_REF_NAME}"
-          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$ ]]; then
-            echo "::error::Tag '$tag' hat nicht das Format vX.Y.Z oder vX.Y.Z-rcN"; exit 1
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$ ]]; then
+            echo "::error::VERSION '$version' hat nicht das Format X.Y.Z oder X.Y.Z-rcN"; exit 1
           fi
-          if [ "$tag" != "v$version" ]; then
-            echo "::error::Tag '$tag' passt nicht zu VERSION '$version'"; exit 1
+          tag="v$version"
+          skip=false
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            if [ "$GITHUB_REF_NAME" != "$tag" ]; then
+              echo "::error::Tag '$GITHUB_REF_NAME' passt nicht zu VERSION '$version'"; exit 1
+            fi
+          elif gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag gibt es schon – nichts zu tun."; skip=true
           fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          if [[ "$version" == *-rc* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
+          {
+            echo "version=$version"; echo "tag=$tag"; echo "skip=$skip"
+            if [[ "$version" == *-rc* ]]; then echo "prerelease=true"; else echo "prerelease=false"; fi
+          } >> "$GITHUB_OUTPUT"
 
   server-exe:
     needs: check
+    if: needs.check.outputs.skip != 'true'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -60,6 +79,7 @@ jobs:
 
   app:
     needs: check
+    if: needs.check.outputs.skip != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -85,7 +105,10 @@ jobs:
 
   release:
     needs: [check, server-exe, app]
+    if: needs.check.outputs.skip != 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -102,8 +125,8 @@ jobs:
           sha256sum -c SHA256SUMS.txt
       - name: Release-Notizen aus Conventional Commits
         run: |
-          prev="$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)"
-          range="${prev:+$prev..}${GITHUB_REF_NAME}"
+          prev="$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)"
+          range="${prev:+$prev..}HEAD"
           {
             echo "## Tutti ${{ needs.check.outputs.version }}"
             echo
@@ -121,12 +144,12 @@ jobs:
         run: |
           pre="${{ needs.check.outputs.prerelease }}"
           title="Tutti ${{ needs.check.outputs.version }}"
-          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+          if gh release view "${{ needs.check.outputs.tag }}" >/dev/null 2>&1; then
             # Release wurde im GitHub-Webformular angelegt: Dateien und Notizen ergänzen
-            gh release upload "${GITHUB_REF_NAME}" dist/* --clobber
-            gh release edit "${GITHUB_REF_NAME}" --title "$title" --notes-file notes.md --prerelease="$pre"
+            gh release upload "${{ needs.check.outputs.tag }}" dist/* --clobber
+            gh release edit "${{ needs.check.outputs.tag }}" --title "$title" --notes-file notes.md --prerelease="$pre"
           else
             flags=""
             if [ "$pre" = "true" ]; then flags="--prerelease"; fi
-            gh release create "${GITHUB_REF_NAME}" dist/* --title "$title" --notes-file notes.md $flags
+            gh release create "${{ needs.check.outputs.tag }}" dist/* --target "$GITHUB_SHA" --title "$title" --notes-file notes.md $flags
           fi
