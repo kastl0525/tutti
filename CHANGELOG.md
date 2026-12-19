@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0 (2026-12-19)
+
+Erste vollständige Version 2: Server, Web-Oberfläche und PocketBook-App neu aufgebaut. Gegenüber 2.0.0-rc6 keine Änderungen. Details stehen in den Einträgen der Release-Kandidaten darunter.
+
 ## 2.0.0-rc6 (2026-12-19)
 
 - Geräte: Schnelle Klicks beim Zuweisen oder Entfernen von Instrumenten gehen nicht mehr verloren. Die Änderung erscheint sofort, die Anfragen gehen der Reihe nach an den Server.
