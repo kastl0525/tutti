@@ -1,7 +1,7 @@
 /* UDP server discovery, protocol v2 (see docs/discovery.md).
  * Client sends "TUTTI?2" to UDP 5001 (broadcast); the server answers
  * "TUTTI!2 <port> <name>" by unicast and also announces the same string on
- * UDP 5002. discovery_parse() and resolve_server() are host-tested;
+ * UDP 5002. discovery_parse(), discovery_add() and resolve_candidates() are host-tested;
  * discover() uses sockets (discovery_net.c). */
 #ifndef TUTTI_DISCOVERY_H
 #define TUTTI_DISCOVERY_H
@@ -20,21 +20,34 @@
  * one trailing "\n" or "\r\n" tolerated) -> 0, else -1. */
 int discovery_parse(const char *buf, size_t len, int *port, char *name, size_t name_n);
 
-typedef int (*DiscoverFn)(const char *hint_ip, char *ip, size_t ip_n, int *port,
-                          char *name, size_t name_n, int timeout_ms);
+#define DISCOVERY_MAX_CANDIDATES 4
+#define DISCOVERY_SETTLE_MS      700   /* keep listening after the first hit */
+
+/* One address a server answered from. A PC with several network adapters
+ * (VPN, VirtualBox, Hyper-V ...) can be heard under more than one address,
+ * and not every one is reachable from the device. */
+typedef struct {
+    char ip[64];
+    int  port;
+    char name[DISCOVERY_NAME_MAX + 1];
+} ServerCandidate;
+
+/* Appends (ip, port, name) unless invalid, already listed or list full.
+ * Returns the new count. */
+int discovery_add(ServerCandidate *list, int n, int max, const char *ip, int port, const char *name);
+
+/* Collects up to max candidates; returns how many. */
+typedef int (*DiscoverFn)(const char *hint_ip, ServerCandidate *out, int max, int timeout_ms);
 
 /* Sends the query to 255.255.255.255:5001 and, if hint_ip is a valid IPv4
  * address (the stored server), also unicast to hint_ip:5001; repeated every
- * second. Listens on 5002 at the same time; the first valid message wins.
- * 0 on success. Call only after NetConnect. */
-int discover(const char *hint_ip, char *ip, size_t ip_n, int *port, char *name, size_t name_n,
-             int timeout_ms);
+ * second. Listens on 5002 at the same time. Stops DISCOVERY_SETTLE_MS after
+ * the first valid message or at the timeout. Call only after NetConnect. */
+int discover(const char *hint_ip, ServerCandidate *out, int max, int timeout_ms);
 
-enum { RESOLVE_NONE = -1, RESOLVE_STORED = 0, RESOLVE_FOUND = 1 };
-
-/* Always searches first; a hit replaces server/port/server_name in cfg
- * (caller saves cfg). Without a hit the stored address is kept.
- * RESOLVE_FOUND / RESOLVE_STORED when a server is known, else RESOLVE_NONE. */
-int resolve_server(AppConfig *cfg, DiscoverFn fn, int timeout_ms);
+/* Addresses to try, in order: the stored one (last that worked, or typed in
+ * by hand) first, then every address found by searching. Returns the count;
+ * 0 means no server is known. The caller tries each until one answers. */
+int resolve_candidates(const AppConfig *cfg, DiscoverFn fn, int timeout_ms, ServerCandidate *out, int max);
 
 #endif

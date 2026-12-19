@@ -24,9 +24,9 @@ Umsetzung: `app/src/discovery_proto.c` (Parser, `resolve_server`, auf dem Host g
 
 1. WLAN verbinden (`NetConnect`, bis zu 5 s auf `NET_CONNECTED` warten) – ohne aktives WLAN kein UDP-Empfang.
 2. Ein Socket ist an `0.0.0.0:5002` gebunden (`SO_REUSEADDR`) und empfängt Ankündigungen; ein zweiter sendet `TUTTI?2` an `255.255.255.255:5001` und zusätzlich per Unicast an die gespeicherte Adresse, jede Sekunde erneut, und empfängt darauf die Unicast-Antwort. Beide werden mit `select` gleichzeitig abgefragt, insgesamt höchstens 3 s.
-3. Das erste gültige `TUTTI!2`-Paket von einem der beiden Sockets gewinnt. Gültig heißt: genau `TUTTI!2 <port> <name>`, Port 1–65535 ohne Vorzeichen, Name 1–32 sichtbare ASCII-Zeichen ohne Leerzeichen; ein abschließendes `\n`/`\r\n` wird toleriert. Alles andere wird verworfen.
-4. Treffer: Absenderadresse, Port und Name werden in `/mnt/ext1/tutti/config.ini` (`server`, `port`, `server_name`) gespeichert.
-5. Kein Treffer: die gespeicherte Adresse wird verwendet; ist keine gespeichert, meldet die App „Server nicht gefunden“.
+3. Jedes gültige `TUTTI!2`-Paket von einem der beiden Sockets ergibt eine Kandidaten-Adresse (Absenderadresse + Port, doppelte zählen einmal, höchstens 4). Nach dem ersten Treffer wird noch 0,7 s weiter gehört, weil ein PC mit mehreren Netzwerkadaptern (VPN, VirtualBox, Hyper-V, WSL) unter mehreren Adressen antworten kann, von denen nicht jede vom Gerät erreichbar ist. Gültig heißt: genau `TUTTI!2 <port> <name>`, Port 1–65535 ohne Vorzeichen, Name 1–32 sichtbare ASCII-Zeichen ohne Leerzeichen; ein abschließendes `\n`/`\r\n` wird toleriert. Alles andere wird verworfen.
+4. Reihenfolge der Versuche: zuerst die gespeicherte Adresse (die zuletzt funktionierende oder von Hand eingegebene), dann die gefundenen in Empfangsreihenfolge. Die App ruft `GET /api/device/me` der Reihe nach auf; die erste Adresse, die überhaupt antwortet, wird genommen und in `/mnt/ext1/tutti/config.ini` (`server`, `port`, `server_name`) gespeichert.
+5. Keine Adresse bekannt: „Kein Tutti-Server im WLAN gefunden“. Keine antwortet: „Server nicht erreichbar“ mit der versuchten Adresse.
 
 Es wird bei jedem Sync zuerst gesucht, damit ein Wechsel des Netzes (Probelokal-WLAN ↔ Handy-Hotspot) ohne Eingabe funktioniert.
 

@@ -165,13 +165,33 @@ void app_start_sync(int want_pick) {
     }
 
     sync_status("Suche Server \xe2\x80\xa6", NULL);
-    if (resolve_server(&g_app.cfg, discover, DISCOVERY_TIMEOUT_MS) == RESOLVE_NONE) {
-        if (want_pick && offline_pick()) goto out;
-        sync_error(API_UNREACHABLE, "Kein Tutti-Server im WLAN gefunden. L\xc3\xa4uft der Server am PC?");
-        goto out;
+    {
+        ServerCandidate cand[DISCOVERY_MAX_CANDIDATES];
+        int i, n = resolve_candidates(&g_app.cfg, discover, DISCOVERY_TIMEOUT_MS, cand, DISCOVERY_MAX_CANDIDATES);
+        if (n == 0) {
+            if (want_pick && offline_pick()) goto out;
+            sync_error(API_UNREACHABLE, "Kein Tutti-Server im WLAN gefunden. L\xc3\xa4uft der Server am PC?");
+            goto out;
+        }
+        api_global_init();
+        /* A PC with several adapters answers under several addresses; take the first that responds. */
+        for (i = 0; i < n; i++) {
+            str_copy(g_app.cfg.server, sizeof g_app.cfg.server, cand[i].ip);
+            g_app.cfg.port = cand[i].port;
+            str_copy(g_app.cfg.server_name, sizeof g_app.cfg.server_name, cand[i].name);
+            r = api_me(&g_app.cfg, &g_app.info);
+            if (r != API_UNREACHABLE) break;
+        }
+        if (i == n) {
+            char detail[160];
+            if (want_pick && offline_pick()) goto out;
+            snprintf(detail, sizeof detail, "Versucht: %s%s. Firewall am PC pr\xc3\xbc" "fen (Port %d) oder Adresse in den Einstellungen eingeben.",
+                     cand[0].ip, n > 1 ? " und weitere" : "", cand[0].port);
+            sync_error(API_UNREACHABLE, detail);
+            goto out;
+        }
     }
     app_save_config();
-    api_global_init();
 
     for (attempt = 0; attempt < 4; attempt++) {
         SyncStep step;
