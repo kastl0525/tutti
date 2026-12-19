@@ -97,6 +97,34 @@ static void test_save_is_atomic_no_tmp_left(void) {
     TEST_ASSERT_NOT_EQUAL(0, access(tmp, F_OK));
 }
 
+static void test_parse_address(void) {
+    char host[64];
+    int port = 0;
+    TEST_ASSERT_TRUE(config_parse_address("192.168.1.20", host, sizeof host, &port));
+    TEST_ASSERT_EQUAL_STRING("192.168.1.20", host);
+    TEST_ASSERT_EQUAL(5000, port);
+    TEST_ASSERT_TRUE(config_parse_address("  notenpc.local:8080 ", host, sizeof host, &port));
+    TEST_ASSERT_EQUAL_STRING("notenpc.local", host);
+    TEST_ASSERT_EQUAL(8080, port);
+    TEST_ASSERT_TRUE(config_parse_address("http://10.0.0.5:5000/", host, sizeof host, &port));
+    TEST_ASSERT_EQUAL_STRING("10.0.0.5", host);
+    TEST_ASSERT_EQUAL(5000, port);
+}
+
+static void test_parse_address_rejects(void) {
+    char host[64] = "keep";
+    int port = 1234;
+    TEST_ASSERT_FALSE(config_parse_address("", host, sizeof host, &port));
+    TEST_ASSERT_FALSE(config_parse_address("   ", host, sizeof host, &port));
+    TEST_ASSERT_FALSE(config_parse_address("10.0.0.5:0", host, sizeof host, &port));
+    TEST_ASSERT_FALSE(config_parse_address("10.0.0.5:70000", host, sizeof host, &port));
+    TEST_ASSERT_FALSE(config_parse_address("10.0.0.5:abc", host, sizeof host, &port));
+    TEST_ASSERT_FALSE(config_parse_address("bad host", host, sizeof host, &port));
+    TEST_ASSERT_FALSE(config_parse_address("a/b", host, sizeof host, &port));
+    TEST_ASSERT_EQUAL_STRING("keep", host);
+    TEST_ASSERT_EQUAL(1234, port);
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_defaults);
@@ -105,5 +133,7 @@ int main(void) {
     RUN_TEST(test_crlf_and_unknown_keys);
     RUN_TEST(test_invalid_values_fall_back);
     RUN_TEST(test_save_is_atomic_no_tmp_left);
+    RUN_TEST(test_parse_address);
+    RUN_TEST(test_parse_address_rejects);
     return UNITY_END();
 }

@@ -32,7 +32,7 @@ VENDOR_FLAGS := -std=c99 -D_GNU_SOURCE -Wall
 # Host tests run with sanitizers when the compiler supports them (SAN= to disable).
 SAN     ?= -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
 
-CORE_SRC := layout.c device.c config.c catalog.c manifest.c sha256.c \
+CORE_SRC := layout.c device.c config.c logo.c catalog.c manifest.c sha256.c \
             sync_plan.c sync.c api_status.c discovery_proto.c flow.c nav.c \
             image_cache.c util.c offline.c
 DEVICE_SRC := main.c ui.c device_detect.c api_client.c discovery_net.c \

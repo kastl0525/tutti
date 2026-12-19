@@ -33,12 +33,24 @@
 
   const replace = (d: Device) => (devices = devices.map((x) => (x.id === d.id ? d : x)));
 
-  async function assign(d: Device, ids: string[]) {
-    try {
-      replace(await setDeviceInstruments(d.id, sortByCatalog(ids)));
-    } catch (e) {
-      toast(errorText(e), 'error');
-    }
+  // Zuweisungen sofort anzeigen und pro Gerät nacheinander senden, damit schnelle Klicks
+  // auf dem jeweils neuesten Stand aufbauen und keine Änderung verloren geht.
+  const queues: Record<number, Promise<void>> = {};
+
+  function assign(d: Device, ids: string[]) {
+    const wanted = sortByCatalog(ids);
+    replace({ ...d, instruments: wanted });
+    const run = async () => {
+      try {
+        const fresh = await setDeviceInstruments(d.id, wanted);
+        const current = devices.find((x) => x.id === d.id);
+        if (current && current.instruments.join() === wanted.join()) replace(fresh);
+      } catch (e) {
+        toast(errorText(e), 'error');
+        await load();
+      }
+    };
+    queues[d.id] = (queues[d.id] ?? Promise.resolve()).then(run);
   }
 
   async function rename(d: Device, name: string) {

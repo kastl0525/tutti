@@ -12,13 +12,14 @@ Manueller Abnahmetest der App auf einer echten Era (Firmware U700.6.8.x). Alles,
 | # | Schritt | Erwartung | ok |
 |---|---|---|---|
 | 1 | App starten | Leeres Bücherraster „Noch kein Instrument gewählt.“, Querformat, kein Systempanel | [ ] |
-| 2 | Einstellungen (`=`) → „Jetzt synchronisieren“ | „Verbinde mit WLAN …“ → „Suche Server …“ → „Melde Gerät an …“ → „Warten auf Zuweisung“ mit Seriennummer | [ ] |
+| 2 | Einstellungen (`=`) → „Jetzt synchronisieren“ | Tutti-Logo oben; „Verbinde mit WLAN …“ → „Suche Server …“ → „Melde Gerät an …“ → „Warten auf Zuweisung“ mit Seriennummer | [ ] |
 | 3 | Web → Geräte | Gerät erscheint als „wartet auf Zuweisung“, Seriennummer stimmt mit Schritt 2 überein | [ ] |
 | 4 | Im Web Horn 1 und Posaune 2 zuweisen, am Gerät erneut synchronisieren | Auswahl zeigt nur „Horn“ und „Posaune“, darunter nur die zugewiesene Stimme | [ ] |
 | 5 | Horn 1 wählen | Sync startet sofort, Fortschrittsbalken, Ergebnis „Synchronisierung erfolgreich“ mit Anzahl neu/unverändert/entfernt | [ ] |
 | 6 | Schließen | Bücher als Kacheln, Namen mit Umlauten korrekt, Märsche als Liste mit Anzeigenummer links (sonst Position) | [ ] |
 | 7 | Discovery im Heim-WLAN | Server wird ohne eingetippte IP gefunden; Einstellungen zeigen Name und Adresse | [ ] |
 | 8 | Discovery über Handy-Hotspot (PC und Era im Hotspot) | Server wird gefunden; falls Hotspot Broadcasts blockiert, greift die gespeicherte Adresse | [ ] |
+| 8a | Einstellungen › Server „Eingeben“: zuerst `1.2.3.4:abc`, dann die IP des PCs (z. B. `192.168.1.20`) | Ungültige Eingabe wird mit Beispiel abgelehnt; gültige Adresse steht danach in der Zeile „Server“ mit `:5000`; Synchronisieren klappt auch, wenn die Suche blockiert ist | [ ] |
 | 9 | Im Web Horn 1 entziehen, am Gerät synchronisieren | Instrumentauswahl erscheint (nur Posaune 2); Horn-Noten bleiben lesbar, bis neu gewählt wird | [ ] |
 | 10 | Gerät im Web löschen, am Gerät synchronisieren | Gerät meldet sich neu an: „Warten auf Zuweisung … Das Gerät wurde neu angemeldet“, erscheint wieder im Web; lokale Noten bleiben | [ ] |
 | 11 | Sync mit vielen Seiten starten, WLAN mittendrin ausschalten | Meldung „Server nicht erreichbar“ bzw. „Kein WLAN“, „Die bisherigen Noten bleiben erhalten“; alte Bibliothek weiter nutzbar | [ ] |

@@ -47,6 +47,7 @@ npm run lint && npm run check && npm test && npm run build   # → web/dist (Ser
 
 # App
 python tools/gen_catalog_c.py            # nach Änderung an shared/instruments.json (--check in CI)
+python tools/gen_logo_c.py               # nach Änderung an docs/brand/tutti-logo-mono-600.png
 make -C app test                         # Host-Tests (gcc, Unity, ASan/UBSan)
 app/scripts/fetch_sdk.sh && make -C app  # Cross-Build → app/build/tutti.app (SDK_481, gcc 4.8.1)
 

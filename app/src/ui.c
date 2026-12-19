@@ -2,7 +2,9 @@
 #include "ui.h"
 #include "app.h"
 #include "catalog.h"
+#include "logo.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 static ifont *g_fonts[F_COUNT];
@@ -30,6 +32,39 @@ void ui_font(int which, int color) {
 
 int ui_in(int x, int y, int rx, int ry, int rw, int rh) {
     return x >= rx && x < rx + rw && y >= ry && y < ry + rh;
+}
+
+/* Decoded once on first use; NULL if memory is short (the logo is optional). */
+static ibitmap *logo_bitmap(void) {
+    static ibitmap *bmp;
+    static int tried;
+    if (!tried) {
+        tried = 1;
+        bmp = malloc(sizeof(ibitmap) + LOGO_W * LOGO_H);
+        if (bmp) {
+            bmp->width = LOGO_W;
+            bmp->height = LOGO_H;
+            bmp->depth = 8;
+            bmp->scanline = LOGO_W;
+            if (logo_decode(logo_rle, logo_rle_len, bmp->data, LOGO_W * LOGO_H) != LOGO_W * LOGO_H) {
+                free(bmp);
+                bmp = NULL;
+            }
+        }
+    }
+    return bmp;
+}
+
+void ui_logo(int x, int y, int w, int h) {
+    ibitmap *bmp = logo_bitmap();
+    int lw = LOGO_W, lh = LOGO_H;
+    if (!bmp || w <= 0 || h <= 0) return;
+    if (lw > w) { lh = lh * w / lw; lw = w; }
+    if (lh > h) { lw = lw * h / lh; lh = h; }
+    if (lw == LOGO_W)
+        DrawBitmap(x + (w - lw) / 2, y + (h - lh) / 2, bmp);
+    else
+        StretchBitmap(x + (w - lw) / 2, y + (h - lh) / 2, lw, lh, bmp, 0);
 }
 
 void ui_clear(void) {

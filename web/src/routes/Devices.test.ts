@@ -104,6 +104,29 @@ describe('Devices', () => {
     expect(api.calls.at(-1)?.body).toEqual({ instruments: ['Klarinette_1', 'Horn_2'] });
   });
 
+  it('two quick changes before the server answers keep both', async () => {
+    const releases: (() => void)[] = [];
+    const api = mockApi({
+      'GET /api/devices': [named],
+      'PUT /api/devices/1/instruments': (req: { body: unknown }) =>
+        new Promise<Response>((resolve) =>
+          releases.push(() => resolve(json({ ...named, instruments: (req.body as { instruments: string[] }).instruments }))),
+        ),
+    });
+    render(Devices);
+    const c = await screen.findByRole('article', { name: 'Horn Florian' });
+    await userEvent.click(within(c).getByRole('button', { name: 'Horn 1 entfernen' }));
+    await userEvent.click(within(c).getByRole('button', { name: 'Horn 2 entfernen' }));
+    await waitFor(() => expect(releases.length).toBeGreaterThan(0));
+    while (releases.length) {
+      releases.shift()!();
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    await waitFor(() => expect(within(c).queryByText('Horn 2')).toBeNull());
+    expect(within(c).queryByText('Horn 1')).toBeNull();
+    expect(api.calls.filter((x) => x.method === 'PUT').at(-1)?.body).toEqual({ instruments: [] });
+  });
+
   it('rename sends the name, empty clears it', async () => {
     const api = mockApi({
       'GET /api/devices': [named],
