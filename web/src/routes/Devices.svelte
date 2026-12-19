@@ -7,6 +7,7 @@
   import { confirm } from '../lib/stores/dialog';
   import { toast } from '../lib/stores/toasts';
   import { plural } from '../lib/format';
+  import PocketBookInstall from '../components/PocketBookInstall.svelte';
   import DeviceCard from '../components/DeviceCard.svelte';
   import EmptyState from '../components/EmptyState.svelte';
 
@@ -113,6 +114,8 @@
       {/each}
     </div>
   {/if}
+
+  <PocketBookInstall />
 </div>
 
 <style>
