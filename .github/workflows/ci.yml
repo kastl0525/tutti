@@ -22,7 +22,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -e "server[dev]"
-      - run: ruff check server
+      - run: ruff check server tools
       - run: pytest server -q
 
   server-exe:
