@@ -2,103 +2,42 @@
 
 > 🇩🇪 [Deutsche Version](README.de.md)
 
-A self-hosted system for distributing sheet music to brass band musicians. A Windows Flask server manages the scores via a web interface; musicians sync their parts directly to their PocketBook e-reader.
+A self-hosted system for distributing sheet music to brass band musicians. The conductor manages scores in the browser; musicians sync their own part to a PocketBook e-reader (tested on the PocketBook Era).
 
-![Tutti Logo](static/tutti_logo.png)
+![Tutti logo](docs/brand/tutti-logo.svg)
 
 ## Features
 
-- **Web interface** for the conductor to manage scores, books, and instrument parts
-- **Drag & drop ordering** of marches with automatic numbering
-- **Image editor** built in — crop, rotate, and adjust brightness before saving
-- **PocketBook sync** — musicians download only what changed (hash-based)
-- **Device management** — assign instruments to devices; access is enforced server-side, and a device automatically prompts for re-selection if its assignment is revoked
-- **Login-protected admin interface**, automatic daily backups
-
-## Components
-
-```
-tutti/
-├── server.py          # Flask API + image editor
-├── database.py        # SQLite schema setup
-├── templates/
-│   └── index.html     # Single-page web interface
-├── static/            # Logo assets
-└── pocketbook/        # PocketBook Era C app (compiled in WSL)
-    ├── src/
-    │   ├── main.c     # Main app, UI, views
-    │   ├── marsch.c   # Book/march loading
-    │   └── sync.c     # HTTP sync via libcurl
-    ├── include/
-    └── Makefile
-```
-
-## Requirements
-
-### Server (Windows)
-- Python 3.10+
-- `pip install -r requirements.txt`
-- [poppler](https://github.com/oschwartz10612/poppler-windows) on PATH (required by `pdf2image` for PDF uploads)
-
-### PocketBook App
-- PocketBook Era U700 (firmware U700.6.8.4183)
-- WSL with `arm-obreey-linux-gnueabi-gcc` 4.8.1
-- PocketBook SDK 481 at `~/pocketbook-sdk/SDK_481/`
+- **Web interface** for books, marches, order (drag & drop or keyboard) and display numbers
+- **Built-in image editor**: crop, rotate, brightness, contrast, sharpen, black & white; PDF import
+- **PocketBook app**: book grid, march list, page turning, numpad quick select, brightness
+- **Sync by manifest**: only changed pages are downloaded, checked by SHA-256; an interrupted sync keeps the old state
+- **Devices** register themselves, get instruments assigned in the web UI, and can be removed again
+- **Automatic server discovery** in the local network (UDP)
+- Login with brute-force throttling, daily backups, dark mode, WCAG 2.1 AA
 
 ## Installation
 
-```cmd
-git clone https://github.com/kastl0525/tutti.git
-cd tutti
-pip install -r requirements.txt
-python database.py
-python server.py --set-password
-python server.py
-```
+Download from the [latest release](https://github.com/kastl0525/tutti/releases):
 
-The server starts at `http://0.0.0.0:5000`. `--set-password` is a one-time step that sets the admin login (run it in a real terminal, not through a pipe — it prompts interactively). Without a password set, the admin web interface refuses to serve any page; the PocketBook sync endpoints are unaffected.
+1. **Server (Windows)**: put `tutti-server-<version>-windows.exe` into a folder of its own (e.g. `C:\tutti`). Data is stored next to it.
+2. Set the web password once: `tutti-server.exe set-password`
+3. Start the exe by double-click and allow it for **private networks** in the Windows firewall (TCP 5000, UDP 5001). The console shows the web address.
+4. **PocketBook**: unzip `tutti-<version>-pocketbook.zip` and copy the `tutti.app` inside into the `applications/` folder of the e-reader, start it and press *Sync*. The device then appears under *Devices* in the web UI — assign its instruments and sync again.
 
-## Sheet Music Structure
+Details: [docs/release.md](docs/release.md).
 
-Scores are stored under `marschmusik/` as PNG images:
+## Repository
 
-```
-marschmusik/
-└── {Instrument}_{Part}/
-    └── {Book}/
-        └── {March}/
-            ├── seite_01.png
-            └── seite_02.png
-```
+| Folder | Content |
+|---|---|
+| `server/` | Python package `tutti_server` (Flask, SQLite), shipped as Windows exe |
+| `web/` | Svelte + Vite web interface |
+| `app/` | PocketBook app in C99 (PocketBook SDK 4.8.1) |
+| `shared/` | Instrument catalogue used by all three parts |
+| `docs/` | Architecture, API, discovery protocol, device test, release |
 
-Example: `marschmusik/Horn_1/Marschbuch/Böhmischer_Traum/seite_01.png`
-
-## PocketBook App
-
-### Build (WSL)
-```bash
-cd ~/marschnoten
-make clean && make
-cp ~/marschnoten/marschnoten.app /mnt/c/Users/<user>/Desktop/
-```
-
-### Deploy
-Copy `marschnoten.app` to the PocketBook and launch it. On first start, configure the server IP in Settings.
-
-### Sync
-The app compares local file hashes against the server and downloads only changed pages. `order.txt` and `labels.txt` control march order and display numbers per book.
-
-## Instruments
-
-30 parts across 10 sections: Clarinet, Flute, Bassoon, Flugelhorn, Trumpet, Horn, Trombone, Bass, Tenor Horn, Percussion.
-
-## Security & Trust Model
-
-Tutti is designed for a trusted local network (rehearsal room WLAN), not for exposure to the internet — there is no TLS by design. The admin web interface is login-protected (`python server.py --set-password`); the PocketBook sync endpoints are intentionally left open since the device sends no credentials, but they do enforce that a device can only fetch parts for instruments explicitly assigned to it. See `CLAUDE.md` for the full accepted-risk breakdown from the last security review.
-
-## Backups
-
-The server automatically backs up `noten.db` and the `marschmusik/` folder as a zip into `backups/` once a day (and once on startup), keeping the last 7.
+Development commands are in [CLAUDE.md](CLAUDE.md). Every push runs the tests in GitHub Actions; every version tag builds a release.
 
 ## License
 

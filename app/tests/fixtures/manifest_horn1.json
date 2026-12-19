@@ -1,0 +1,44 @@
+{
+  "generated_at": "2026-12-16T14:00:00Z",
+  "books": [
+    {
+      "id": 3,
+      "name": "Gruß aus Seeham",
+      "marches": [
+        {
+          "id": 11,
+          "name": "Kaiser's / Marsch",
+          "label": "31a",
+          "pages": [
+            { "id": 42, "hash": "c0c6b7673320c838995437c9dacbee85e7fc6bf9cd67a7ede694e9762488d364" },
+            { "id": 7, "hash": "f6b5f3c207e3ce9697a1da842b63cbb8355d4ad0595e4788029005e837ce6295" }
+          ]
+        },
+        {
+          "id": 12,
+          "name": "../Böhmischer Traum",
+          "label": "",
+          "pages": [
+            { "id": 8, "hash": "7808523801f4c42f9e96813a517afd2c1e1300c03a919b292662451f3508118b" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "name": "Marschbuch",
+      "marches": [
+        {
+          "id": 2,
+          "name": "Arosa",
+          "label": "1",
+          "pages": [
+            { "id": 1, "hash": "0eb236e50de35c59c03b63629624351af778cc33fbc55a92254e3c29e58e6255" },
+            { "id": 2, "hash": "0f6724ab77e487b74587299fac8c3336030f4157c86202d5a3f5ca64a6059442" },
+            { "id": 3, "hash": "fe5d32f06cf188ad797ee1a75504e24b41df491e7951d4bcef64b81f78cbdefc" }
+          ]
+        }
+      ]
+    }
+  ]
+}

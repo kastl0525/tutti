@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python tools/check_catalog.py
+
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e "server[dev]"
+      - run: ruff check server
+      - run: pytest server -q
+
+  server-exe:
+    runs-on: windows-latest
+    needs: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Web bauen (oder Platzhalter, solange web/ fehlt)
+        shell: bash
+        run: |
+          if [ -f web/package.json ]; then
+            cd web && npm ci && npm run build
+          else
+            mkdir -p web/dist && echo '<!doctype html><title>Tutti</title>' > web/dist/index.html
+          fi
+      - run: pip install ./server pyinstaller
+      - run: pyinstaller --noconfirm tutti-server.spec
+        working-directory: server
+      - name: Selbsttest der exe
+        shell: bash
+        run: |
+          export TUTTI_HOME="$RUNNER_TEMP/tutti-home"
+          server/dist/tutti-server.exe selftest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tutti-server-exe
+          path: server/dist/tutti-server.exe
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+
+  app-host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generated catalog is up to date
+        run: python tools/gen_catalog_c.py --check
+      - name: Host unit tests (gcc, Unity, ASan/UBSan)
+        run: make -C app test
+
+  app-cross:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache PocketBook SDK_481
+        id: sdk-cache
+        uses: actions/cache@v4
+        with:
+          path: app/.sdk
+          key: pocketbook-sdk481-${{ hashFiles('app/scripts/fetch_sdk.sh') }}
+      - name: Fetch PocketBook SDK_481 (sparse clone, pinned)
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        run: app/scripts/fetch_sdk.sh
+      - name: Cross-build tutti.app
+        run: make -C app SDK="$PWD/app/.sdk/SDK_481"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tutti.app
+          path: app/build/tutti.app

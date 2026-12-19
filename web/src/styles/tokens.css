@@ -1,0 +1,72 @@
+/* Design-Tokens – Moos & Senf, abgeleitet aus dem Logo (docs/brand). Kontraste geprüft in contrast.test.ts.
+   Nur Hex-Farben in den Theme-Blöcken, damit der Test sie auswerten kann. */
+:root {
+  --bg: #f2f4ee;
+  --surface: #ffffff;
+  --surface-2: #f8f9f5;
+  --sunken: #e7ebe1;
+  --text: #1c2618;
+  --text-muted: #535e4c;
+  --border: #dde2d6;
+  --border-strong: #808a77;
+  --accent: #34502a;
+  --accent-text: #ffffff;
+  --accent-ink: #243a1c;
+  --accent-soft: #e5edde;
+  --brass: #ecbd4c;
+  --brass-ink: #2b2100;
+  --danger: #b42318;
+  --danger-bg: #fdecea;
+  --success: #34502a;
+  --success-bg: #e5edde;
+  --warn: #7a4f00;
+  --warn-bg: #fff3d6;
+  --link: #2e4a24;
+  --focus: #2563eb;
+  --toast-bg: #1c2618;
+  --toast-text: #ffffff;
+  --toast-error-bg: #b42318;
+  --toast-error-text: #ffffff;
+}
+
+[data-theme='dark'] {
+  --bg: #232220;
+  --surface: #2d2c29;
+  --surface-2: #282725;
+  --sunken: #1c1b19;
+  --text: #f0eee9;
+  --text-muted: #b9b5ac;
+  --border: #403e3a;
+  --border-strong: #7f7a71;
+  --accent: #a9c98f;
+  --accent-text: #16220f;
+  --accent-ink: #c4dcae;
+  --accent-soft: #33382d;
+  --brass: #c9a54e;
+  --brass-ink: #231b00;
+  --danger: #f2a097;
+  --danger-bg: #3d2826;
+  --success: #a9c98f;
+  --success-bg: #33382d;
+  --warn: #e0c070;
+  --warn-bg: #3a3322;
+  --link: #c4dcae;
+  --focus: #8fb2ff;
+  --toast-bg: #f0eee9;
+  --toast-text: #232220;
+  --toast-error-bg: #f2a097;
+  --toast-error-text: #2a0f0c;
+}
+
+:root {
+  --radius: 8px;
+  --radius-sm: 6px;
+  --radius-lg: 12px;
+  --font: 'Instrument Sans Variable', system-ui, sans-serif;
+  --content-w: 1040px;
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+}

@@ -1,0 +1,48 @@
+# Release und Installation
+
+## Server (Windows)
+
+Jedes Release auf GitHub enthält `tutti-server-<version>-windows.exe` – eine einzelne Datei, Python muss nicht installiert sein.
+
+1. Einen Ordner anlegen, z. B. `C:\tutti`, und die `.exe` dorthin kopieren. Datenbank, Notenbilder (`data\`), Backups (`backups\`) und Temp-Dateien landen **neben der exe**.
+2. Einmalig das Web-Passwort setzen – in einer Eingabeaufforderung im Ordner:
+   ```cmd
+   tutti-server.exe set-password
+   ```
+   Benutzername (Standard `kapellmeister`) und Passwort (mindestens 8 Zeichen) eingeben. Ein späterer Passwortwechsel meldet alle Browser ab.
+3. Server per Doppelklick auf die exe starten. Das Konsolenfenster zeigt Version, Adressen der Web-Oberfläche und einen Hinweis, falls noch kein Passwort gesetzt ist. Beenden mit Strg+C oder Fenster schließen.
+4. Beim ersten Start fragt die Windows-Firewall nach: **Private Netzwerke erlauben**. Benötigt werden eingehend:
+   - TCP **5000** (Web-Oberfläche und Geräte-Sync)
+   - UDP **5001** (Server-Erkennung: Anfrage der PocketBooks)
+   - UDP **5002** wird nur ausgehend gesendet (Ankündigung) und braucht auf dem PC keine Freigabe.
+5. Optional `tutti.toml` neben die exe legen, um den angezeigten Servernamen zu ändern:
+   ```toml
+   server_name = "MK Seeham"
+   ```
+
+Prüfen, ob alles gebündelt ist: `tutti-server.exe selftest` (Exit-Code 0).
+
+Backups: täglich und bei jedem Start ein Zip in `backups\` (Datenbank + Notenbilder), die letzten 7 bleiben.
+
+## PocketBook-App installieren
+
+1. `tutti-<version>-pocketbook.zip` aus dem Release laden, entpacken und die enthaltene `tutti.app` auf dem PocketBook (per USB) in den Ordner `applications/` kopieren.
+2. Am Gerät unter „Anwendungen" Tutti starten. Beim ersten Sync registriert sich das Gerät; im Web unter „Geräte" Instrumente zuweisen, dann erneut synchronisieren.
+3. Gerätedaten liegen unter `/mnt/ext1/tutti/`.
+
+Testablauf am echten Gerät: `docs/device-test.md`.
+
+## Release erstellen (für Entwickler)
+
+1. `VERSION` auf die neue Version setzen (z. B. `2.1.0` oder `2.1.0-rc1`), `CHANGELOG.md` ergänzen, committen und pushen.
+2. Tag setzen und pushen:
+   ```sh
+   git tag v2.1.0 && git push origin v2.1.0
+   ```
+3. Der Workflow `.github/workflows/release.yml` prüft, dass der Tag genau `v$(cat VERSION)` ist (sonst Abbruch), baut die Windows-exe (inkl. Selbsttest) und die App (inkl. Host-Tests) und veröffentlicht ein GitHub-Release mit
+   - `tutti-server-<version>-windows.exe`
+   - `tutti-<version>-pocketbook.zip` (enthält `tutti.app`)
+   - `SHA256SUMS.txt` (prüfen mit `sha256sum -c SHA256SUMS.txt`)
+   und Notizen aus den Conventional Commits seit dem letzten Tag. Versionen mit `-rcN` werden als Pre-Release markiert.
+
+Die App-Toolchain (PocketBook SDK_481, `arm-obreey-linux-gnueabi-gcc` 4.8.1) lädt `app/scripts/fetch_sdk.sh` als Sparse-Clone von `github.com/blchinezu/pocketbook-sdk` (gepinnter Commit); lokal: `app/scripts/fetch_sdk.sh && make -C app`.

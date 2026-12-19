@@ -1,0 +1,40 @@
+# Changelog
+
+## 2.0.0-rc5 (2026-12-19)
+
+- Neue Startseite „Übersicht“: großer Einstieg zum Hochladen, Liste „Zu erledigen“ (Geräte ohne Instrument, Märsche ohne Noten, Geräte lange nicht synchronisiert) und alle Marschbücher.
+- Marschbuch-Ansicht neu: Bücher links, Märsche in der Mitte, rechts die Besetzung des gewählten Marsches mit allen 30 Stimmen. Fehlende Stimmen sind gestrichelt und führen direkt zum Hochladen.
+- „Noten hochladen“ als Knopf in der Kopfleiste.
+- Dunkelmodus neu: warmes Graphit statt fast schwarzem Grund mit grellem Gelb.
+- Neues Logo: Wortmarke „tutti“ in Literata mit Legatobogen und Achtelnote; Farben Moos und Senf daraus abgeleitet (`docs/brand`). Neues Favicon und App-Symbol.
+
+## 2.0.0-rc4 (2026-12-17)
+
+- Web-Oberfläche neu gestaltet: Tannengrün und Messing statt Creme/Bordeaux, eine Schrift (Instrument Sans), Navigation oben, größere Schrift, Anzeigenummern als Messing-Plaketten, Marschliste auch auf dem Handy lesbar. Ein Test sperrt typische KI-Design-Muster (Monospace-Labels, Großbuchstaben-Labels, Serifen-Reflex, Creme-Hintergrund).
+- PocketBook: Instrument auch ohne WLAN/Server wechselbar – Auswahl aus der zuletzt bekannten Zuweisung, beschränkt auf Instrumente, deren Noten schon auf dem Gerät sind.
+
+## 2.0.0-rc3 (2026-12-17)
+
+- Server fragt beim ersten Start (Doppelklick) das Web-Passwort direkt im Fenster ab.
+- Windows: Erkennungs-Port 5001 wird exklusiv gebunden; klarere Meldung, wenn er nicht verfügbar ist.
+- PocketBook: WLAN-Status richtig auswerten (`NET_CONNECTED` ist eine Bitmaske) – rc2 meldete immer „Kein WLAN“.
+
+## 2.0.0-rc2 (2026-12-17)
+
+- PocketBook-App im Release als Zip (`tutti-<version>-pocketbook.zip`); rc1 enthielt die App nicht, weil GitHub den `.app`-Dateinamen ablehnte.
+
+## 2.0.0-rc1 (2026-12-16)
+
+Erster Release-Kandidat; vor 2.0.0 steht der Test am echten PocketBook Era und der Windows-exe aus (`docs/device-test.md`).
+
+Kompletter Neuaufbau als Monorepo (`server/`, `web/`, `app/`). Keine Kompatibilität zu v1.
+
+- Server als Python-Paket mit REST-API auf IDs, Auslieferung als Windows-`.exe`.
+- Web-Oberfläche neu in Svelte, ohne CDN-Abhängigkeiten.
+- PocketBook-App in testbare Module zerlegt; Sync über ein Manifest pro Instrument.
+- Geräte registrieren sich mit Token; Geräte lassen sich im Web löschen.
+- Login gegen Durchprobieren gedrosselt.
+- Ein gemeinsamer Instrument-Katalog in `shared/instruments.json`.
+- Server-Erkennung per UDP mit neuem Protokoll v2, Ankündigung auf jedem Netzwerk-Interface.
+- Tägliches Backup (Datenbank + Notenbilder), die letzten 7 bleiben.
+- Releases per GitHub Actions: Windows-exe, PocketBook-App und Prüfsummen bei jedem Versions-Tag.

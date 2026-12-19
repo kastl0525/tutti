@@ -1,0 +1,70 @@
+#include "api.h"
+#include "config.h"
+#include "util.h"
+
+#include <string.h>
+
+#include "cJSON.h"
+
+ApiResult api_result_from_status(long s) {
+    if (s >= 200 && s < 300) return API_OK;
+    if (s == 401) return API_UNAUTHORIZED;
+    if (s == 403) return API_FORBIDDEN;
+    return API_SERVER_ERROR;
+}
+
+const char *api_result_text(ApiResult r) {
+    switch (r) {
+    case API_OK:           return "Synchronisierung erfolgreich";
+    case API_NO_NETWORK:   return "Kein WLAN";
+    case API_UNREACHABLE:  return "Server nicht erreichbar";
+    case API_UNAUTHORIZED: return "Gerät ist nicht (mehr) angemeldet";
+    case API_FORBIDDEN:    return "Instrument ist nicht zugewiesen";
+    case API_SERVER_ERROR: return "Fehler vom Server";
+    }
+    return "Unbekannter Fehler";
+}
+
+char *api_register_body(const char *serial, const char *model) {
+    cJSON *o = cJSON_CreateObject();
+    char *s;
+    cJSON_AddStringToObject(o, "serial", serial ? serial : "");
+    cJSON_AddStringToObject(o, "model", model ? model : "");
+    s = cJSON_PrintUnformatted(o);
+    cJSON_Delete(o);
+    return s;
+}
+
+int api_parse_register(const char *json, char *token, size_t n) {
+    cJSON *o = cJSON_Parse(json);
+    const cJSON *t = cJSON_GetObjectItemCaseSensitive(o, "token");
+    int ok = cJSON_IsString(t) && config_valid_token(t->valuestring) && strlen(t->valuestring) < n;
+    if (ok) str_copy(token, n, t->valuestring);
+    cJSON_Delete(o);
+    return ok ? 0 : -1;
+}
+
+int api_parse_me(const char *json, DeviceInfo *info) {
+    cJSON *o = cJSON_Parse(json);
+    const cJSON *name, *arr, *it;
+    memset(info, 0, sizeof *info);
+    arr = cJSON_GetObjectItemCaseSensitive(o, "instruments");
+    if (!cJSON_IsObject(o) || !cJSON_IsArray(arr)) { cJSON_Delete(o); return -1; }
+    name = cJSON_GetObjectItemCaseSensitive(o, "name");
+    if (cJSON_IsString(name)) str_copy(info->name, sizeof info->name, name->valuestring);
+    cJSON_ArrayForEach(it, arr) {
+        if (!cJSON_IsString(it) || catalog_find(it->valuestring) < 0) continue;
+        if (info->n_instruments >= DEVICE_MAX_INSTRUMENTS) break;
+        str_copy(info->instruments[info->n_instruments++], CATALOG_ID_MAX, it->valuestring);
+    }
+    cJSON_Delete(o);
+    return 0;
+}
+
+int device_info_has(const DeviceInfo *info, const char *instrument) {
+    int i;
+    if (!instrument || !instrument[0]) return 0;
+    for (i = 0; i < info->n_instruments; i++)
+        if (strcmp(info->instruments[i], instrument) == 0) return 1;
+    return 0;
+}

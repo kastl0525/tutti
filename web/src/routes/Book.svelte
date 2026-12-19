@@ -1,0 +1,420 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import {
+    listBooks,
+    listMarches,
+    createMarch,
+    updateMarch,
+    deleteMarch,
+    reorderMarches,
+    listParts,
+    type Book as BookT,
+    type March,
+    type Part,
+  } from '../lib/api';
+  import { setTitle } from '../lib/title';
+  import { confirm } from '../lib/stores/dialog';
+  import { toast } from '../lib/stores/toasts';
+  import { errorText, isConflict, isNotFound } from '../lib/errors';
+  import { autoNumber, filterMarches, moveId, sortingEnabled } from '../lib/marches';
+  import { marchCount } from '../lib/format';
+  import Breadcrumb from '../components/Breadcrumb.svelte';
+  import EmptyState from '../components/EmptyState.svelte';
+  import MarchTable from '../components/MarchTable.svelte';
+  import Besetzung from '../components/Besetzung.svelte';
+
+  let { bookId, marchId = null }: { bookId: number; marchId?: number | null } = $props();
+
+  let bookName = $state('');
+  let marches = $state<March[]>([]);
+  let phase = $state<'loading' | 'ok' | 'notfound' | 'error'>('loading');
+  let loadError = $state('');
+  let query = $state('');
+  let newName = $state('');
+  let createError = $state('');
+  let saving = $state(false);
+
+  let shown = $derived(filterMarches(marches, query));
+  let canSort = $derived(sortingEnabled(query));
+
+  let allBooks = $state<BookT[]>([]);
+  let parts = $state<Part[] | null>(null);
+  let partsError = $state('');
+  let selected = $derived(marchId ? (marches.find((m) => m.id === marchId) ?? null) : null);
+  let filled = $derived(parts ? parts.filter((p) => p.page_count > 0).length : 0);
+
+  $effect(() => {
+    const id = marchId;
+    parts = null;
+    partsError = '';
+    if (!id) return;
+    listParts(id)
+      .then((p) => {
+        if (marchId === id) parts = p;
+      })
+      .catch((e) => {
+        if (marchId === id) partsError = errorText(e, 'Stimmen konnten nicht geladen werden');
+      });
+  });
+
+  async function loadMarches() {
+    marches = await listMarches(bookId);
+  }
+
+  async function load() {
+    try {
+      const [books] = await Promise.all([listBooks(), loadMarches()]);
+      allBooks = books;
+      const b = books.find((x) => x.id === bookId);
+      if (!b) {
+        phase = 'notfound';
+        return;
+      }
+      bookName = b.name;
+      setTitle(b.name);
+      phase = 'ok';
+    } catch (e) {
+      if (isNotFound(e)) phase = 'notfound';
+      else {
+        loadError = errorText(e, 'Märsche konnten nicht geladen werden');
+        phase = 'error';
+      }
+    }
+  }
+
+  onMount(() => {
+    setTitle('Marschbuch');
+    load();
+  });
+
+  async function saveOrder(ids: number[]) {
+    if (saving) return;
+    const before = marches;
+    const byId = new Map(marches.map((m) => [m.id, m]));
+    marches = ids.map((id) => byId.get(id)!);
+    saving = true;
+    try {
+      const fresh = await reorderMarches(bookId, ids);
+      if (Array.isArray(fresh)) marches = fresh;
+    } catch (e) {
+      if (isConflict(e)) {
+        toast('Die Reihenfolge wurde inzwischen geändert (anderer Tab?) – neu geladen.', 'error');
+      } else {
+        marches = before;
+        toast(errorText(e), 'error');
+      }
+      await loadMarches().catch(() => {});
+    } finally {
+      saving = false;
+    }
+  }
+
+  function move(m: March, delta: number) {
+    saveOrder(
+      moveId(
+        marches.map((x) => x.id),
+        m.id,
+        delta,
+      ),
+    );
+  }
+
+  async function setLabel(m: March, label: string) {
+    if (label === m.label) return;
+    try {
+      const u = await updateMarch(m.id, { label });
+      marches = marches.map((x) => (x.id === m.id ? { ...x, ...u } : x));
+    } catch (e) {
+      toast(errorText(e), 'error');
+    }
+  }
+
+  async function rename(m: March, name: string) {
+    try {
+      const u = await updateMarch(m.id, { name });
+      marches = marches.map((x) => (x.id === m.id ? { ...x, ...u } : x));
+    } catch (e) {
+      toast(errorText(e), 'error');
+      throw e;
+    }
+  }
+
+  async function remove(m: March) {
+    const ok = await confirm(
+      'Marsch löschen?',
+      `„${m.name}" mit allen Stimmen und Notenseiten wird gelöscht. Das lässt sich nicht rückgängig machen.`,
+    );
+    if (!ok) return;
+    try {
+      await deleteMarch(m.id);
+      marches = marches.filter((x) => x.id !== m.id);
+      toast(`„${m.name}" gelöscht`);
+    } catch (e) {
+      toast(errorText(e), 'error');
+    }
+  }
+
+  async function create(e: SubmitEvent) {
+    e.preventDefault();
+    const name = newName.trim();
+    if (!name) return;
+    createError = '';
+    try {
+      const m = await createMarch(bookId, name);
+      marches = [...marches, m];
+      newName = '';
+    } catch (err) {
+      createError = errorText(err);
+    }
+  }
+
+  async function numberAll() {
+    const ok = await confirm(
+      'Automatisch nummerieren?',
+      'Alle Märsche bekommen die Anzeigenummern 1, 2, 3 … in der aktuellen Reihenfolge. Vorhandene Nummern werden überschrieben.',
+      'Nummerieren',
+      { danger: false },
+    );
+    if (!ok) return;
+    const nums = autoNumber(marches);
+    try {
+      for (const m of marches) {
+        const label = nums.get(m.id)!;
+        if (m.label !== label) {
+          const u = await updateMarch(m.id, { label });
+          marches = marches.map((x) => (x.id === m.id ? { ...x, ...u } : x));
+        }
+      }
+      toast('Märsche nummeriert');
+    } catch (e) {
+      toast(errorText(e), 'error');
+    }
+  }
+</script>
+
+<div class="page page-wide">
+  {#if phase === 'notfound'}
+    <h1>Marschbuch nicht gefunden</h1>
+    <p class="muted" style="margin:8px 0 16px">Vielleicht wurde es inzwischen gelöscht.</p>
+    <a class="btn" href="#/buecher">Zu den Marschbüchern</a>
+  {:else if phase === 'error'}
+    <p class="notice" role="alert">{loadError}</p>
+  {:else if phase === 'loading'}
+    <p class="muted" aria-busy="true">Lade …</p>
+  {:else}
+    <div class="lib">
+    <nav class="rail" aria-label="Marschbücher">
+      <ul>
+        {#each allBooks as b (b.id)}
+          <li>
+            <a href={`#/buecher/${b.id}`} aria-current={b.id === bookId ? 'page' : undefined}>
+              <span>{b.name}</span><span class="n">{b.march_count}</span>
+            </a>
+          </li>
+        {/each}
+      </ul>
+      <a class="rail-all" href="#/buecher">Bücher verwalten</a>
+    </nav>
+    <div class="main">
+    <Breadcrumb items={[{ label: 'Marschbücher', href: '#/buecher' }, { label: bookName }]} />
+    <div class="page-head">
+      <div>
+        <h1>{bookName}</h1>
+        <p >{marchCount(marches.length)}</p>
+      </div>
+      <form class="create" onsubmit={create}>
+        <input
+          type="text"
+          placeholder="Neuer Marsch …"
+          aria-label="Name des neuen Marsches"
+          maxlength="120"
+          bind:value={newName}
+          aria-invalid={createError ? 'true' : undefined}
+          aria-describedby={createError ? 'march-create-error' : undefined}
+        />
+        <button class="btn btn-primary" type="submit" disabled={!newName.trim()}>Anlegen</button>
+      </form>
+    </div>
+    {#if createError}<p class="notice" id="march-create-error" role="alert">{createError}</p>{/if}
+
+    {#if marches.length === 0}
+      <EmptyState
+        title="Noch keine Märsche"
+        text="Lege oben den ersten Marsch an. Danach kannst du für jede Stimme die Noten hochladen."
+      />
+    {:else}
+      <div class="toolbar">
+        <input
+          type="search"
+          class="search"
+          placeholder="Suchen nach Name oder Nummer …"
+          aria-label="Märsche durchsuchen"
+          bind:value={query}
+        />
+        <button type="button" class="btn btn-sm" onclick={numberAll} disabled={!canSort}>Automatisch nummerieren</button>
+      </div>
+      {#if !canSort}
+        <p class="hint muted" role="status">Sortieren ist während der Suche ausgeschaltet.</p>
+      {/if}
+      {#if shown.length === 0}
+        <p class="muted">Kein Marsch passt zu „{query}".</p>
+      {:else}
+        <MarchTable
+          marches={shown}
+          {bookId}
+          selectedId={marchId}
+          sortable={canSort}
+          onmove={move}
+          onreorder={saveOrder}
+          onlabel={setLabel}
+          onrename={rename}
+          ondelete={remove}
+        />
+      {/if}
+    {/if}
+    </div>
+    {#if selected}
+      <section class="detail" aria-labelledby="detail-h">
+        <div class="detail-head">
+          {#if selected.label}<span class="plaque">{selected.label}</span>{/if}
+          <h2 id="detail-h">{selected.name}</h2>
+        </div>
+        {#if partsError}
+          <p class="notice" role="alert">{partsError}</p>
+        {:else if parts === null}
+          <p class="muted" aria-busy="true">Lade Stimmen …</p>
+        {:else}
+          <p class="detail-sum">{filled} von 30 Stimmen haben Noten.</p>
+          <div class="detail-acts">
+            <a class="btn btn-primary btn-sm" href={`#/hochladen?buch=${bookId}&marsch=${selected.id}`}>Noten hochladen</a>
+            <a class="btn btn-sm" href={`#/maersche/${selected.id}?buch=${bookId}`}>Seiten verwalten</a>
+          </div>
+          <Besetzung {bookId} marchId={selected.id} {parts} />
+        {/if}
+      </section>
+    {:else if marches.length > 0}
+      <p class="detail detail-empty muted">Wähle links einen Marsch, um seine Besetzung zu sehen: welche Stimmen schon Noten haben und welche noch fehlen.</p>
+    {/if}
+    </div>
+  {/if}
+</div>
+
+<style>
+  .page-wide {
+    max-width: 1400px;
+  }
+  .lib {
+    display: grid;
+    grid-template-columns: 190px minmax(380px, 1fr) minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+  .rail ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .rail a {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: var(--radius);
+    color: var(--text);
+    text-decoration: none;
+  }
+  .rail a:hover {
+    background: var(--surface);
+  }
+  .rail a[aria-current='page'] {
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--border);
+    font-weight: 650;
+  }
+  .rail .n {
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+  .rail-all {
+    display: inline-block;
+    margin: 10px 12px 0;
+    font-size: 15px;
+  }
+  .main {
+    min-width: 0;
+  }
+  .detail {
+    position: sticky;
+    top: 84px;
+    min-width: 0;
+  }
+  .detail-empty {
+    padding: 20px;
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-lg);
+  }
+  .detail-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .detail-head h2 {
+    font-size: 26px;
+    letter-spacing: -0.02em;
+  }
+  .detail-head .plaque {
+    font-size: 20px;
+  }
+  .detail-sum {
+    margin: 6px 0 12px;
+  }
+  .detail-acts {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 1180px) {
+    .lib {
+      grid-template-columns: 180px minmax(0, 1fr);
+    }
+    .detail {
+      grid-column: 1 / -1;
+      position: static;
+    }
+  }
+  @media (max-width: 760px) {
+    .lib {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .rail {
+      display: none;
+    }
+  }
+  .create {
+    display: flex;
+    gap: 8px;
+  }
+  .create input {
+    width: 240px;
+  }
+  .notice {
+    margin-bottom: 14px;
+  }
+  .toolbar {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .search {
+    max-width: 320px;
+    padding-left: 12px;
+  }
+  .hint {
+    font-size: 14px;
+    margin: -4px 0 10px;
+  }
+</style>

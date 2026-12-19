@@ -51,3 +51,13 @@ gitignore
 # Design-Mockups (Referenz, nicht live)
 static/mockup_preview.html
 templates/Tutti\ -\ Notenpapier\ final.html
+
+# v2
+node_modules/
+web/dist/
+app/build/
+server/dist/
+server/build/
+data/
+.sdk/
+.claude/

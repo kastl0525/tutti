@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tutti-server"
+version = "2.0.0"
+description = "Tutti – Notenserver für Blaskapellen mit PocketBook-E-Readern"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+dependencies = [
+    "Flask>=3.1",
+    "cheroot>=10.0",
+    "Pillow>=11.0",
+    "pypdfium2>=4.30",
+    "psutil>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.setuptools]
+packages = ["tutti_server", "tutti_server.api"]
+
+[tool.setuptools.package-data]
+tutti_server = ["*.sql", "*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
