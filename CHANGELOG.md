@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.3 (2026-12-19)
+
+- Die Windows-exe trägt jetzt das Tutti-Symbol (i mit Achtelnote auf Moos) im Explorer, in der Taskleiste und im Konsolenfenster.
+
 ## 2.0.2 (2026-12-19)
 
 - Server-Suche: Ist UDP 5001 von einem anderen Programm belegt (z. B. `tagsrv.exe`), findet das Gerät den Server jetzt trotzdem. Der Server hört zusätzlich auf UDP 47801, die App fragt auf beiden Ports. Beim Start meldet der Server nur noch einen Hinweis, solange einer der beiden Ports frei ist.
