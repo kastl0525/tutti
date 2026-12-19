@@ -23,7 +23,7 @@ Aus dem [neuesten Release](https://github.com/kastl0525/tutti/releases) laden:
 1. **Server (Windows)**: `tutti-server-<version>-windows.exe` in einen eigenen Ordner legen (z. B. `C:\tutti`). Die Daten landen daneben.
 2. Einmalig das Web-Passwort setzen: `tutti-server.exe set-password`
 3. Die exe per Doppelklick starten und in der Windows-Firewall für **private Netzwerke** erlauben (TCP 5000, UDP 5001 und 47801). Das Konsolenfenster zeigt die Web-Adresse.
-4. **PocketBook**: `tutti-<version>-pocketbook.zip` entpacken und die `tutti.app` daraus in den Ordner `applications/` des E-Readers kopieren, starten und *Sync* drücken. Das Gerät erscheint dann im Web unter *Geräte* — Instrumente zuweisen und erneut synchronisieren.
+4. **PocketBook**: per USB an den Server-PC hängen und im Web unter *Geräte › Tutti auf ein PocketBook installieren* auf *Tutti installieren* klicken. Das installiert die App mit eigenem Symbol und legt sie in die Bodenleiste der Startseite. Danach PocketBook auswerfen, neu starten, Tutti öffnen und *Sync* drücken. (Von Hand geht es auch: `tutti.app` aus `tutti-<version>-pocketbook.zip` nach `applications/` kopieren.) Das Gerät erscheint dann im Web unter *Geräte* — Instrumente zuweisen und erneut synchronisieren.
 
 Details: [docs/release.md](docs/release.md).
 

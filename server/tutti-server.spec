@@ -1,4 +1,5 @@
 # PyInstaller-Spezifikation: pyinstaller tutti-server.spec (im Ordner server/, nach `npm run build` in web/)
+import os
 from pathlib import Path
 
 ROOT = Path(SPECPATH).resolve().parent  # noqa: F821 - von PyInstaller gesetzt
@@ -12,7 +13,15 @@ datas = [
     (str(ROOT / "shared" / "instruments.json"), "."),
     (str(ROOT / "VERSION"), "."),
     (str(WEB_DIST), "web_dist"),
+    (str(ROOT / "docs" / "brand" / "pocketbook" / "tutti.bmp"), "pocketbook"),
+    (str(ROOT / "docs" / "brand" / "pocketbook" / "tutti_f.bmp"), "pocketbook"),
 ]
+# PocketBook-App für „Auf PocketBook installieren“ (im Release vorher gebaut; lokal optional)
+APP_BIN = ROOT / "app" / "build" / "tutti.app"
+if APP_BIN.is_file():
+    datas.append((str(APP_BIN), "pocketbook"))
+elif os.environ.get("TUTTI_REQUIRE_APP") == "1":
+    raise SystemExit("app/build/tutti.app fehlt – zuerst die PocketBook-App bauen")
 
 a = Analysis(  # noqa: F821
     [str(ROOT / "server" / "pyinstaller_entry.py")],

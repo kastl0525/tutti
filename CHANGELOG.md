@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.0 (2026-12-19)
+
+- Neu: **Tutti per USB auf ein PocketBook installieren** (Web › Geräte). Hängt ein PocketBook am Server-PC, installiert oder aktualisiert ein Klick die App, gibt ihr ein eigenes Symbol (statt des leeren Standardsymbols) und legt sie auf Wunsch in die Bodenleiste der Startseite. Die Startseiten-Dateien des Geräts werden vorher gesichert (`*.vor-tutti`). Danach PocketBook auswerfen und neu starten. Details: `docs/pocketbook-install.md`.
+- Die Windows-exe enthält dafür die passende PocketBook-App.
+
 ## 2.0.3 (2026-12-19)
 
 - Die Windows-exe trägt jetzt das Tutti-Symbol (i mit Achtelnote auf Moos) im Explorer, in der Taskleiste und im Konsolenfenster.

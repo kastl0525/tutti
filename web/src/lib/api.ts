@@ -40,6 +40,15 @@ export interface Device {
   created_at?: string;
 }
 
+/** Per USB am Server-PC angeschlossenes PocketBook. */
+export interface PocketBookDrive {
+  root: string;
+  label: string;
+  app: 'missing' | 'outdated' | 'current';
+  icon: boolean;
+  in_bar: boolean;
+}
+
 export type Rotation = 0 | 90 | 180 | 270;
 export type Crop = [number, number, number, number];
 
@@ -272,3 +281,10 @@ export const renameDevice = (deviceId: number, name: string) =>
 export const deleteDevice = (deviceId: number) => request<void>('DELETE', `/api/devices/${id(deviceId)}`);
 export const setDeviceInstruments = (deviceId: number, instruments: string[]) =>
   request<Device>('PUT', `/api/devices/${id(deviceId)}/instruments`, { instruments: instruments.map(instr) });
+
+// ---- PocketBook per USB ----
+
+export const listPocketBooks = () =>
+  request<{ bundled: boolean; devices: PocketBookDrive[] }>('GET', '/api/pocketbook');
+export const installOnPocketBook = (root: string, addToBar: boolean) =>
+  request<{ device: PocketBookDrive }>('POST', '/api/pocketbook/install', { root, add_to_bar: addToBar });

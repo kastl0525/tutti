@@ -75,6 +75,8 @@ DELETE /api/devices/{id}                    → 204   (Gerät muss sich danach n
 
 Zeitstempel sind UTC im Format `YYYY-MM-DD HH:MM:SS`.
 
+PocketBook per USB installieren: `GET /api/pocketbook`, `POST /api/pocketbook/install` – siehe [pocketbook-install.md](pocketbook-install.md).
+
 ## Gerät (PocketBook)
 
 ```
