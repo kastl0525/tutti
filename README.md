@@ -4,7 +4,7 @@
 
 A self-hosted system for distributing sheet music to brass band musicians. The conductor manages scores in the browser; musicians sync their own part to a PocketBook e-reader (tested on the PocketBook Era).
 
-![Tutti logo](web/public/logo.png)
+![Tutti logo](docs/brand/tutti-logo.svg)
 
 ## Features
 

@@ -62,11 +62,11 @@ for (const [themeName, t] of [
   });
 }
 
-describe('Token-Grundwerte (Tannengrün/Messing)', () => {
+describe('Token-Grundwerte (Moos/Senf, aus dem Logo)', () => {
   it('helles Theme', () => {
-    expect(light.bg).toBe('#f3f5f4');
+    expect(light.bg).toBe('#f2f4ee');
     expect(light.surface).toBe('#ffffff');
-    expect(light.accent).toBe('#1e6b52');
-    expect(light.brass).toBe('#f2c14e');
+    expect(light.accent).toBe('#34502a');
+    expect(light.brass).toBe('#ecbd4c');
   });
 });

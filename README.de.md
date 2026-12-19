@@ -4,7 +4,7 @@
 
 Ein selbst gehostetes System zum Verteilen von Noten an die Musikerinnen und Musiker einer Blaskapelle. Der Kapellmeister verwaltet die Noten im Browser; jedes Mitglied synchronisiert seine Stimme auf einen PocketBook-E-Reader (getestet mit dem PocketBook Era).
 
-![Tutti-Logo](web/public/logo.png)
+![Tutti-Logo](docs/brand/tutti-logo.svg)
 
 ## Funktionen
 

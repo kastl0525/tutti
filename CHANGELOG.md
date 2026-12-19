@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0-rc5 (in Arbeit)
+
+- Neues Logo: Wortmarke „tutti“ in Literata mit Legatobogen und Achtelnote; Farben Moos und Senf daraus abgeleitet (`docs/brand`). Neues Favicon und App-Symbol.
+
 ## 2.0.0-rc4 (2026-12-17)
 
 - Web-Oberfläche neu gestaltet: Tannengrün und Messing statt Creme/Bordeaux, eine Schrift (Instrument Sans), Navigation oben, größere Schrift, Anzeigenummern als Messing-Plaketten, Marschliste auch auf dem Handy lesbar. Ein Test sperrt typische KI-Design-Muster (Monospace-Labels, Großbuchstaben-Labels, Serifen-Reflex, Creme-Hintergrund).

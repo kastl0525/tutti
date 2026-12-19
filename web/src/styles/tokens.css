@@ -1,59 +1,59 @@
-/* Design-Tokens – Tannengrün & Messing. Kontraste geprüft in contrast.test.ts.
+/* Design-Tokens – Moos & Senf, abgeleitet aus dem Logo (docs/brand). Kontraste geprüft in contrast.test.ts.
    Nur Hex-Farben in den Theme-Blöcken, damit der Test sie auswerten kann. */
 :root {
-  --bg: #f3f5f4;
+  --bg: #f2f4ee;
   --surface: #ffffff;
-  --surface-2: #f8faf9;
-  --sunken: #e8edeb;
-  --text: #18231f;
-  --text-muted: #53605b;
-  --border: #dde3e0;
-  --border-strong: #7f8b86;
-  --accent: #1e6b52;
+  --surface-2: #f8f9f5;
+  --sunken: #e7ebe1;
+  --text: #1c2618;
+  --text-muted: #535e4c;
+  --border: #dde2d6;
+  --border-strong: #808a77;
+  --accent: #34502a;
   --accent-text: #ffffff;
-  --accent-ink: #15503d;
-  --accent-soft: #e1f0ea;
-  --brass: #f2c14e;
-  --brass-ink: #3a2a00;
+  --accent-ink: #243a1c;
+  --accent-soft: #e5edde;
+  --brass: #ecbd4c;
+  --brass-ink: #2b2100;
   --danger: #b42318;
   --danger-bg: #fdecea;
-  --success: #1e6b52;
-  --success-bg: #e1f0ea;
+  --success: #34502a;
+  --success-bg: #e5edde;
   --warn: #7a4f00;
   --warn-bg: #fff3d6;
-  --link: #15503d;
+  --link: #2e4a24;
   --focus: #2563eb;
-  --toast-bg: #18231f;
+  --toast-bg: #1c2618;
   --toast-text: #ffffff;
   --toast-error-bg: #b42318;
   --toast-error-text: #ffffff;
 }
 
 [data-theme='dark'] {
-  --bg: #111815;
-  --surface: #18211d;
-  --surface-2: #151d1a;
-  --sunken: #0c1210;
-  --text: #e6eeea;
-  --text-muted: #a3b1ab;
-  --border: #2a3631;
-  --border-strong: #6f7d77;
-  --accent: #6fcca6;
-  --accent-text: #0c1a14;
-  --accent-ink: #8fdcbb;
-  --accent-soft: #1d3329;
-  --brass: #f2c14e;
+  --bg: #141a11;
+  --surface: #1b2317;
+  --surface-2: #171f14;
+  --sunken: #0f140c;
+  --text: #e8eee2;
+  --text-muted: #a8b39e;
+  --border: #2c3727;
+  --border-strong: #74806a;
+  --accent: #a9cf8f;
+  --accent-text: #13200d;
+  --accent-ink: #c3e2ad;
+  --accent-soft: #263420;
+  --brass: #ecbd4c;
   --brass-ink: #2b1f00;
   --danger: #ff9b8f;
   --danger-bg: #3a1d1a;
-  --success: #6fcca6;
-  --success-bg: #1d3329;
+  --success: #a9cf8f;
+  --success-bg: #263420;
   --warn: #f2c14e;
   --warn-bg: #33290f;
-  --link: #8fdcbb;
+  --link: #c3e2ad;
   --focus: #7aa7ff;
-  --toast-bg: #e6eeea;
-  --toast-text: #111815;
+  --toast-bg: #e8eee2;
+  --toast-text: #141a11;
   --toast-error-bg: #ff9b8f;
   --toast-error-text: #2a0e0b;
 }

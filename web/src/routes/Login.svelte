@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Logo from '../components/Logo.svelte';
   import { onMount, tick } from 'svelte';
   import { login, ApiError } from '../lib/api';
   import { navigate, safeNext } from '../lib/router';
@@ -61,10 +62,7 @@
 
 <main class="login-wrap" id="main" tabindex="-1">
   <form class="card login" onsubmit={submit} novalidate>
-    <div class="brand">
-      <img src="/logo.png" alt="" width="40" height="39" />
-      <span class="name">tutti</span>
-    </div>
+    <div class="brand"><Logo height={56} /></div>
     <h1>Anmelden</h1>
     <p class="sub">Notenserver der Kapelle</p>
 
@@ -133,15 +131,6 @@
     display: flex;
     align-items: center;
     gap: 10px;
-  }
-  .brand img {
-    width: 40px;
-    height: auto;
-  }
-  .name {
-    font-family: var(--font);
-    font-size: 24px;
-    font-weight: 600;
   }
   h1 {
     font-size: 22px;

@@ -20,13 +20,13 @@ server/                      # Python-Paket tutti_server (Flask, cheroot, Pillow
   tests/                     # pytest; fixtures/manifest_horn1.json (von Tests aktuell gehalten)
   tutti-server.spec pyinstaller_entry.py   # Windows-exe
 web/                         # Svelte 5 + Vite + TypeScript SPA, Vitest, axe-core
-  src/styles/tokens.css      # Theme (Tannengrün/Messing, Instrument Sans, Dark Mode), Kontrast + Anti-Slop per Test geprüft
+  src/styles/tokens.css      # Theme (Moos/Senf aus dem Logo, Instrument Sans, Dark Mode), Kontrast + Anti-Slop per Test geprüft
 app/                         # PocketBook-App, C99
   src/*.c                    # Module; ohne inkview/Sockets/curl → auf dem Host getestet
   src/views/                 # books marches score numpad settings instrument sync
   tests/ vendor/{cjson,unity} scripts/fetch_sdk.sh
 tools/check_catalog.py tools/gen_catalog_c.py   # Katalog prüfen / C-Tabelle erzeugen
-docs/  architecture.md api.md discovery.md device-test.md release.md
+docs/  architecture.md api.md discovery.md device-test.md release.md brand/ (Logo, Farben)
 .github/workflows/ci.yml release.yml
 ```
 

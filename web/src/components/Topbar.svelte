@@ -1,6 +1,7 @@
 <script lang="ts">
   import { route, navigate, type RouteName } from '../lib/router';
   import { theme, toggleTheme } from '../lib/stores/theme';
+  import Logo from './Logo.svelte';
   import { session } from '../lib/stores/session';
   import { logout } from '../lib/api';
   import { toastError } from '../lib/stores/toasts';
@@ -30,9 +31,7 @@
 <header class="topbar">
   <div class="inner">
     <a class="brand" href="#/buecher">
-      <img src="/logo.png" alt="" width="28" height="27" />
-      <span>tutti</span>
-      <span class="sr-only">– zu den Marschbüchern</span>
+      <Logo height={34} alt="tutti, zur Startseite" />
     </a>
     <nav aria-label="Hauptnavigation">
       <ul>
@@ -91,13 +90,7 @@
   .brand {
     display: flex;
     align-items: center;
-    gap: 9px;
-    color: var(--text);
     text-decoration: none;
-    font-size: 22px;
-    font-weight: 700;
-    font-stretch: 88%;
-    letter-spacing: -0.02em;
   }
   ul {
     list-style: none;
