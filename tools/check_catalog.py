@@ -1,5 +1,7 @@
 """Validates shared/instruments.json (run in CI)."""
-import json, re, sys
+import json
+import re
+import sys
 from pathlib import Path
 
 data = json.loads((Path(__file__).resolve().parent.parent / "shared" / "instruments.json").read_text("utf-8"))

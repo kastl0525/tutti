@@ -17,7 +17,7 @@ server/                      # Python-Paket tutti_server (Flask, cheroot, Pillow
     images.py editor.py      # EditOps, PDF-Import, Editor-Sitzungen in temp/editor/<uuid>/
     discovery.py backup.py   # UDP-Erkennung v2, tägliches Backup
     pocketbook.py            # Installation per USB (docs/pocketbook-install.md)
-    api/                     # Blueprints: auth library pages editor devices device meta web
+    api/                     # Blueprints: auth library pages editor devices device pocketbook meta web
   tests/                     # pytest; fixtures/manifest_horn1.json (von Tests aktuell gehalten)
   tutti-server.spec pyinstaller_entry.py   # Windows-exe
 web/                         # Svelte 5 + Vite + TypeScript SPA, Vitest, axe-core
@@ -28,7 +28,7 @@ app/                         # PocketBook-App, C99
   tests/ vendor/{cjson,unity} scripts/fetch_sdk.sh
 tools/check_catalog.py tools/gen_catalog_c.py   # Katalog prüfen / C-Tabelle erzeugen
 tools/gen_logo_c.py tools/gen_pb_icons.py        # Logo für die App / PocketBook-Symbole (docs/brand/pocketbook)
-docs/  architecture.md api.md discovery.md device-test.md release.md brand/ (Logo, Farben)
+docs/  architecture.md api.md discovery.md device-test.md release.md pocketbook-install.md brand/ (Logo, Farben, PocketBook-Symbole)
 .github/workflows/ci.yml release.yml
 ```
 

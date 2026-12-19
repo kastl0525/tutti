@@ -23,6 +23,7 @@ Tutti verteilt Notenblätter einer Blaskapelle auf PocketBook-E-Reader. Der Kape
 Browser ──Session──▶ /api/books, /api/marches, /api/pages, /api/editor, /api/devices ──▶ SQLite + data/pages
 PocketBook ──UDP──▶ Discovery (5001/47801 Anfrage / 5002 Ankündigung) ──▶ Server-Adresse
 PocketBook ──Token──▶ /api/device/register · me · manifest/{instrument} · pages/{id}
+Browser ──Session──▶ /api/pocketbook ──USB-Laufwerk──▶ applications/tutti.app + Startseiten-Konfiguration
 ```
 
 1. Der Kapellmeister lädt PNG, JPG oder PDF hoch. Der Editor schneidet zu, dreht und optimiert; beim Speichern entsteht eine Seite mit ID und Hash.
@@ -38,6 +39,7 @@ PocketBook ──Token──▶ /api/device/register · me · manifest/{instrume
 | `/api/version`, `/api/catalog`, `/api/auth/login`, `/api/device/register` | öffentlich |
 | alle anderen `/api/*` außer `/api/device/*` | Web-Session (Login, gedrosselt) |
 | `/api/device/*` | `Authorization: Bearer <token>`; Manifest und Seiten nur für zugewiesene Instrumente |
+| `/api/pocketbook*` | Web-Session; schreibt nur auf Laufwerke, die der Server selbst als PocketBook erkannt hat |
 
 Kein TLS: Tutti läuft bewusst nur im lokalen Netz.
 

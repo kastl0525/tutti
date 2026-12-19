@@ -26,7 +26,7 @@ Backups: täglich und bei jedem Start ein Zip in `backups\` (Datenbank + Notenbi
 
 ## PocketBook-App installieren
 
-1. `tutti-<version>-pocketbook.zip` aus dem Release laden, entpacken und die enthaltene `tutti.app` auf dem PocketBook (per USB) in den Ordner `applications/` kopieren.
+1. PocketBook per USB an den Server-PC hängen und im Web unter *Geräte › Tutti auf ein PocketBook installieren* auf *Tutti installieren* klicken (App, Symbol, Bodenleiste; `docs/pocketbook-install.md`). Danach auswerfen und neu starten. Von Hand geht es auch: `tutti.app` aus `tutti-<version>-pocketbook.zip` nach `applications/` kopieren.
 2. Am Gerät unter „Anwendungen" Tutti starten. Beim ersten Sync registriert sich das Gerät; im Web unter „Geräte" Instrumente zuweisen, dann erneut synchronisieren.
 3. Gerätedaten liegen unter `/mnt/ext1/tutti/`.
 
@@ -38,7 +38,7 @@ Testablauf am echten Gerät: `docs/device-test.md`.
 2. Ändert sich `VERSION` auf `main` und gibt es den Tag `v$(cat VERSION)` noch nicht, baut `.github/workflows/release.yml` das Release automatisch. Alternativ in GitHub unter *Actions → Release → Run workflow* von Hand starten oder einen Tag `vX.Y.Z[-rcN]` pushen, der genau zu `VERSION` passt.
 3. Das Release enthält
    - `tutti-server-<version>-windows.exe` (vorher per Selbsttest geprüft)
-   - `tutti-<version>-pocketbook.zip` (enthält `tutti.app`, vorher Host-Tests)
+   - `tutti-<version>-pocketbook.zip` (enthält `tutti.app`, vorher Host-Tests; dieselbe App steckt auch in der exe)
    - `SHA256SUMS.txt` (prüfen mit `sha256sum -c SHA256SUMS.txt`)
    und Notizen aus den Conventional Commits seit dem letzten Tag. Versionen mit `-rcN` werden als Pre-Release markiert. Gibt es das Release schon, macht der Workflow nichts.
 
