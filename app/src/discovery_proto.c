@@ -30,15 +30,27 @@ int discovery_parse(const char *buf, size_t len, int *port, char *name, size_t n
     return 0;
 }
 
-int resolve_server(AppConfig *cfg, DiscoverFn fn, int timeout_ms) {
-    char ip[64], name[DISCOVERY_NAME_MAX + 1];
-    int port = 0;
-    if (fn && fn(cfg->server, ip, sizeof ip, &port, name, sizeof name, timeout_ms) == 0 &&
-        config_valid_server(ip) && port >= 1 && port <= 65535) {
-        str_copy(cfg->server, sizeof cfg->server, ip);
-        cfg->port = port;
-        str_copy(cfg->server_name, sizeof cfg->server_name, name);
-        return RESOLVE_FOUND;
+int discovery_add(ServerCandidate *list, int n, int max, const char *ip, int port, const char *name) {
+    int i;
+    if (n >= max || !config_valid_server(ip) || port < 1 || port > 65535) return n;
+    for (i = 0; i < n; i++)
+        if (strcmp(list[i].ip, ip) == 0 && list[i].port == port) return n;
+    str_copy(list[n].ip, sizeof list[n].ip, ip);
+    list[n].port = port;
+    str_copy(list[n].name, sizeof list[n].name, name ? name : "");
+    return n + 1;
+}
+
+int resolve_candidates(const AppConfig *cfg, DiscoverFn fn, int timeout_ms, ServerCandidate *out, int max) {
+    ServerCandidate found[DISCOVERY_MAX_CANDIDATES];
+    int i, n = 0, nf = 0;
+    if (cfg->server[0]) n = discovery_add(out, n, max, cfg->server, cfg->port, cfg->server_name);
+    if (fn) nf = fn(cfg->server[0] ? cfg->server : NULL, found, DISCOVERY_MAX_CANDIDATES, timeout_ms);
+    for (i = 0; i < nf; i++) {
+        /* the stored entry gets the current name if the server announced itself under it */
+        if (n > 0 && strcmp(out[0].ip, found[i].ip) == 0 && out[0].port == found[i].port)
+            str_copy(out[0].name, sizeof out[0].name, found[i].name);
+        n = discovery_add(out, n, max, found[i].ip, found[i].port, found[i].name);
     }
-    return cfg->server[0] ? RESOLVE_STORED : RESOLVE_NONE;
+    return n;
 }

@@ -53,46 +53,77 @@ static void test_invalid_replies(void) {
     TEST_ASSERT_EQUAL_INT(-1, parse("TUTTI!2 5000 Tutti", &port, name, 4)); /* buffer too small */
 }
 
-/* ---- resolve_server with stubs ---- */
-static const char *g_hint;
-static int stub_none(const char *hint, char *ip, size_t ip_n, int *port, char *name, size_t name_n, int timeout_ms) {
-    g_hint = hint;
-    (void)ip; (void)ip_n; (void)port; (void)name; (void)name_n; (void)timeout_ms;
-    return -1;
+/* ---- candidates ---- */
+static void test_add_candidate_dedupes_and_caps(void) {
+    ServerCandidate c[2];
+    int n = 0;
+    n = discovery_add(c, n, 2, "10.0.0.5", 5000, "PC");
+    n = discovery_add(c, n, 2, "10.0.0.5", 5000, "PC");          /* duplicate */
+    n = discovery_add(c, n, 2, "bad ip!", 5000, "x");            /* invalid */
+    n = discovery_add(c, n, 2, "10.0.0.6", 0, "x");              /* invalid port */
+    n = discovery_add(c, n, 2, "192.168.56.1", 5000, "PC");
+    n = discovery_add(c, n, 2, "172.16.0.1", 5000, "PC");        /* full */
+    TEST_ASSERT_EQUAL_INT(2, n);
+    TEST_ASSERT_EQUAL_STRING("10.0.0.5", c[0].ip);
+    TEST_ASSERT_EQUAL_STRING("PC", c[0].name);
+    TEST_ASSERT_EQUAL_STRING("192.168.56.1", c[1].ip);
 }
 
-static int stub_found(const char *hint, char *ip, size_t ip_n, int *port, char *name, size_t name_n, int timeout_ms) {
-    (void)timeout_ms; (void)hint;
-    snprintf(ip, ip_n, "192.168.43.7");
-    *port = 5050;
-    snprintf(name, name_n, "Hotspot");
+/* ---- resolve_candidates with stubs ---- */
+static const char *g_hint;
+static int stub_none(const char *hint, ServerCandidate *out, int max, int timeout_ms) {
+    g_hint = hint;
+    (void)out; (void)max; (void)timeout_ms;
     return 0;
 }
 
-static void test_resolve_keeps_stored_address_without_hit(void) {
-    AppConfig c;
-    config_defaults(&c);
-    strcpy(c.server, "10.0.0.2");
-    TEST_ASSERT_EQUAL_INT(RESOLVE_STORED, resolve_server(&c, stub_none, 100));
-    TEST_ASSERT_EQUAL_STRING("10.0.0.2", g_hint); /* stored address is also asked directly */
-    TEST_ASSERT_EQUAL_STRING("10.0.0.2", c.server);
-    TEST_ASSERT_EQUAL_INT(5000, c.port);
+/* A PC with a virtual adapter: the wrong address arrives first. */
+static int stub_two(const char *hint, ServerCandidate *out, int max, int timeout_ms) {
+    int n = 0;
+    (void)hint; (void)timeout_ms;
+    n = discovery_add(out, n, max, "192.168.56.1", 5000, "Probe");
+    n = discovery_add(out, n, max, "10.0.0.20", 5000, "Probe");
+    return n;
 }
 
-static void test_resolve_takes_new_address(void) {
+static void test_stored_address_comes_first_then_found_ones(void) {
     AppConfig c;
+    ServerCandidate list[DISCOVERY_MAX_CANDIDATES];
     config_defaults(&c);
-    strcpy(c.server, "10.0.0.2");
-    TEST_ASSERT_EQUAL_INT(RESOLVE_FOUND, resolve_server(&c, stub_found, 100));
-    TEST_ASSERT_EQUAL_STRING("192.168.43.7", c.server);
-    TEST_ASSERT_EQUAL_INT(5050, c.port);
-    TEST_ASSERT_EQUAL_STRING("Hotspot", c.server_name);
+    strcpy(c.server, "10.0.0.20");
+    strcpy(c.server_name, "Probe");
+    TEST_ASSERT_EQUAL_INT(2, resolve_candidates(&c, stub_two, 100, list, DISCOVERY_MAX_CANDIDATES));
+    TEST_ASSERT_EQUAL_STRING("10.0.0.20", list[0].ip);   /* last working / typed address */
+    TEST_ASSERT_EQUAL_STRING("192.168.56.1", list[1].ip);
 }
 
-static void test_resolve_without_anything_fails(void) {
+static void test_without_stored_address_all_found_ones_in_order(void) {
     AppConfig c;
+    ServerCandidate list[DISCOVERY_MAX_CANDIDATES];
     config_defaults(&c);
-    TEST_ASSERT_EQUAL_INT(RESOLVE_NONE, resolve_server(&c, stub_none, 100));
+    TEST_ASSERT_EQUAL_INT(2, resolve_candidates(&c, stub_two, 100, list, DISCOVERY_MAX_CANDIDATES));
+    TEST_ASSERT_EQUAL_STRING("192.168.56.1", list[0].ip);
+    TEST_ASSERT_EQUAL_STRING("10.0.0.20", list[1].ip);
+    TEST_ASSERT_EQUAL_INT(5000, list[1].port);
+}
+
+static void test_stored_address_alone_and_asked_directly(void) {
+    AppConfig c;
+    ServerCandidate list[DISCOVERY_MAX_CANDIDATES];
+    config_defaults(&c);
+    strcpy(c.server, "10.0.0.2");
+    c.port = 5050;
+    TEST_ASSERT_EQUAL_INT(1, resolve_candidates(&c, stub_none, 100, list, DISCOVERY_MAX_CANDIDATES));
+    TEST_ASSERT_EQUAL_STRING("10.0.0.2", g_hint);
+    TEST_ASSERT_EQUAL_STRING("10.0.0.2", list[0].ip);
+    TEST_ASSERT_EQUAL_INT(5050, list[0].port);
+}
+
+static void test_nothing_known_gives_no_candidates(void) {
+    AppConfig c;
+    ServerCandidate list[DISCOVERY_MAX_CANDIDATES];
+    config_defaults(&c);
+    TEST_ASSERT_EQUAL_INT(0, resolve_candidates(&c, stub_none, 100, list, DISCOVERY_MAX_CANDIDATES));
 }
 
 int main(void) {
@@ -101,8 +132,10 @@ int main(void) {
     RUN_TEST(test_trailing_newline_tolerated);
     RUN_TEST(test_name_of_exactly_32_bytes);
     RUN_TEST(test_invalid_replies);
-    RUN_TEST(test_resolve_keeps_stored_address_without_hit);
-    RUN_TEST(test_resolve_takes_new_address);
-    RUN_TEST(test_resolve_without_anything_fails);
+    RUN_TEST(test_add_candidate_dedupes_and_caps);
+    RUN_TEST(test_stored_address_comes_first_then_found_ones);
+    RUN_TEST(test_without_stored_address_all_found_ones_in_order);
+    RUN_TEST(test_stored_address_alone_and_asked_directly);
+    RUN_TEST(test_nothing_known_gives_no_candidates);
     return UNITY_END();
 }

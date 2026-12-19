@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.1 (2026-12-19)
+
+- App: „Server nicht erreichbar“ auf PCs mit mehreren Netzwerkadaptern (VPN, VirtualBox, Hyper-V, WSL) behoben. Das Gerät nahm bisher die erste gefundene Adresse, auch wenn sie nur zu einem virtuellen Adapter gehörte. Jetzt sammelt es alle Adressen, probiert zuerst die gespeicherte und dann die gefundenen und nimmt die erste, die antwortet. Eine von Hand eingegebene Adresse wird nicht mehr von der Suche überschrieben, solange sie erreichbar ist.
+- App: Antwortet keine Adresse, nennt die Meldung die versuchte Adresse und den Port.
+
 ## 2.0.0 (2026-12-19)
 
 Erste vollständige Version 2: Server, Web-Oberfläche und PocketBook-App neu aufgebaut. Gegenüber 2.0.0-rc6 keine Änderungen. Details stehen in den Einträgen der Release-Kandidaten darunter.

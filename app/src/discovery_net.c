@@ -28,10 +28,10 @@ static void send_query(int s, const char *hint_ip) {
         sendto(s, DISCOVERY_QUERY, sizeof DISCOVERY_QUERY - 1, 0, (struct sockaddr *)&to, sizeof to);
 }
 
-int discover(const char *hint_ip, char *ip, size_t ip_n, int *port, char *name, size_t name_n, int timeout_ms) {
+int discover(const char *hint_ip, ServerCandidate *out, int max, int timeout_ms) {
     int q = socket(AF_INET, SOCK_DGRAM, 0);   /* query; unicast reply comes back here */
     int a = socket(AF_INET, SOCK_DGRAM, 0);   /* announcements on 5002 */
-    int one = 1, found = -1;
+    int one = 1, n = 0;
     long deadline, next_query = 0;
     struct sockaddr_in addr;
 
@@ -45,10 +45,10 @@ int discover(const char *hint_ip, char *ip, size_t ip_n, int *port, char *name, 
         addr.sin_addr.s_addr = htonl(INADDR_ANY);
         if (bind(a, (struct sockaddr *)&addr, sizeof addr) != 0) { close(a); a = -1; }
     }
-    if (q < 0 && a < 0) return -1;
+    if (q < 0 && a < 0) return 0;
 
     deadline = now_ms() + timeout_ms;
-    while (found != 0) {
+    for (;;) {
         long now = now_ms(), wait;
         fd_set rd;
         struct timeval tv;
@@ -65,22 +65,26 @@ int discover(const char *hint_ip, char *ip, size_t ip_n, int *port, char *name, 
         if (a >= 0) FD_SET(a, &rd);
         if (select(maxfd + 1, &rd, NULL, NULL, &tv) <= 0) continue;
 
-        for (s = 0; s < 2 && found != 0; s++) {
+        for (s = 0; s < 2; s++) {
             int fd = s == 0 ? q : a;
-            char buf[128];
+            char buf[128], ip[64], name[DISCOVERY_NAME_MAX + 1];
             struct sockaddr_in from;
             socklen_t fl = sizeof from;
-            ssize_t n;
+            ssize_t len;
+            int port, before = n;
             if (fd < 0 || !FD_ISSET(fd, &rd)) continue;
-            n = recvfrom(fd, buf, sizeof buf, 0, (struct sockaddr *)&from, &fl);
-            if (n > 0 && discovery_parse(buf, (size_t)n, port, name, name_n) == 0 &&
-                inet_ntop(AF_INET, &from.sin_addr, buf, sizeof buf)) {
-                str_copy(ip, ip_n, buf);
-                found = 0;
+            len = recvfrom(fd, buf, sizeof buf, 0, (struct sockaddr *)&from, &fl);
+            if (len > 0 && discovery_parse(buf, (size_t)len, &port, name, sizeof name) == 0 &&
+                inet_ntop(AF_INET, &from.sin_addr, ip, sizeof ip)) {
+                n = discovery_add(out, n, max, ip, port, name);
+                /* first hit: listen a little longer for the same server on other adapters */
+                if (before == 0 && n == 1 && now_ms() + DISCOVERY_SETTLE_MS < deadline)
+                    deadline = now_ms() + DISCOVERY_SETTLE_MS;
             }
         }
+        if (n >= max) break;
     }
     if (q >= 0) close(q);
     if (a >= 0) close(a);
-    return found;
+    return n;
 }
