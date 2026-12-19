@@ -34,15 +34,12 @@ Testablauf am echten Gerät: `docs/device-test.md`.
 
 ## Release erstellen (für Entwickler)
 
-1. `VERSION` auf die neue Version setzen (z. B. `2.1.0` oder `2.1.0-rc1`), `CHANGELOG.md` ergänzen, committen und pushen.
-2. Tag setzen und pushen:
-   ```sh
-   git tag v2.1.0 && git push origin v2.1.0
-   ```
-3. Der Workflow `.github/workflows/release.yml` prüft, dass der Tag genau `v$(cat VERSION)` ist (sonst Abbruch), baut die Windows-exe (inkl. Selbsttest) und die App (inkl. Host-Tests) und veröffentlicht ein GitHub-Release mit
-   - `tutti-server-<version>-windows.exe`
-   - `tutti-<version>-pocketbook.zip` (enthält `tutti.app`)
+1. `VERSION` auf die neue Version setzen (z. B. `2.1.0` oder `2.1.0-rc1`), `CHANGELOG.md` ergänzen, auf `main` committen und pushen.
+2. Ändert sich `VERSION` auf `main` und gibt es den Tag `v$(cat VERSION)` noch nicht, baut `.github/workflows/release.yml` das Release automatisch. Alternativ in GitHub unter *Actions → Release → Run workflow* von Hand starten oder einen Tag `vX.Y.Z[-rcN]` pushen, der genau zu `VERSION` passt.
+3. Das Release enthält
+   - `tutti-server-<version>-windows.exe` (vorher per Selbsttest geprüft)
+   - `tutti-<version>-pocketbook.zip` (enthält `tutti.app`, vorher Host-Tests)
    - `SHA256SUMS.txt` (prüfen mit `sha256sum -c SHA256SUMS.txt`)
-   und Notizen aus den Conventional Commits seit dem letzten Tag. Versionen mit `-rcN` werden als Pre-Release markiert.
+   und Notizen aus den Conventional Commits seit dem letzten Tag. Versionen mit `-rcN` werden als Pre-Release markiert. Gibt es das Release schon, macht der Workflow nichts.
 
 Die App-Toolchain (PocketBook SDK_481, `arm-obreey-linux-gnueabi-gcc` 4.8.1) lädt `app/scripts/fetch_sdk.sh` als Sparse-Clone von `github.com/blchinezu/pocketbook-sdk` (gepinnter Commit); lokal: `app/scripts/fetch_sdk.sh && make -C app`.

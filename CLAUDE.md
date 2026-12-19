@@ -88,5 +88,5 @@ Datenablage des Servers: `TUTTI_HOME` bzw. Ordner der exe bzw. aktuelles Verzeic
 
 - Conventional Commits; nach jeder abgeschlossenen Änderung committen **und** pushen.
 - Neue Funktionen testgetrieben; CI (`ci.yml`) muss grün sein: catalog, server, server-exe, web, app-host, app-cross.
-- Release: `VERSION` setzen, Tag `vX.Y.Z[-rcN]` pushen → `release.yml` (`docs/release.md`).
+- Release: `VERSION` auf `main` ändern und pushen → `release.yml` baut das Release `v$VERSION` (oder Actions → Release → Run workflow; `docs/release.md`).
 - Repo: https://github.com/kastl0525/tutti (MIT). Geplante Einreichung beim Juventus Music Award 2027.
