@@ -59,7 +59,7 @@ Datenablage des Servers: `TUTTI_HOME` bzw. Ordner der exe bzw. aktuelles Verzeic
 
 ## Global Constraints
 
-- HTTP **5000**; Discovery: Anfrage `TUTTI?2` an UDP **5001**, Antwort/Ankündigung `TUTTI!2 <port> <name>`, Ankündigung an UDP **5002** auf jedem Interface einzeln (`docs/discovery.md`).
+- HTTP **5000**; Discovery: Anfrage `TUTTI?2` an UDP **5001** und **47801** (zweiter Port, falls 5001 belegt), Antwort/Ankündigung `TUTTI!2 <port> <name>`, Ankündigung an UDP **5002** auf jedem Interface einzeln (`docs/discovery.md`).
 - Kanonische Seite **1680 × 1264 px**, PNG, Graustufen. Seiten-Hash: SHA-256 hex klein über die gespeicherten Bytes.
 - Dateien auf dem Server nur unter `data/pages/<page_id>.png`. Nutzertexte (Buch-, Marsch-, Gerätenamen) erscheinen **nie** in Dateipfaden — weder auf dem Server noch auf dem Gerät.
 - Instrument-IDs `<Register>_<Stimme>` (z. B. `Horn_1`, `Klarinette_Es`); Katalog nur aus `shared/instruments.json`.

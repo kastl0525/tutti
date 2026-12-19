@@ -84,20 +84,23 @@ def cmd_serve(settings) -> int:
 
     from .app import create_app
     from .backup import BackupScheduler
-    from .discovery import Announcer, QueryResponder
+    from .discovery import Announcer, open_responders
 
     ensure_password(settings)
     app = create_app(settings)
     workers = [BackupScheduler(settings), Announcer(settings)]
-    try:
-        workers.append(QueryResponder(settings))
-    except OSError as e:
-        log.warning(
-            "UDP-Port %s nicht verfügbar (anderes Programm oder von Windows reserviert); "
-            "Geräte finden den Server weiter über die Ankündigung: %s",
-            settings.discovery_port,
-            e,
-        )
+    responders, failed = open_responders(settings)
+    workers.extend(responders)
+    for port, e in failed:
+        if responders:
+            log.info("UDP-Port %s belegt, Geräte-Suche läuft über Port %s: %s", port, responders[0].port, e)
+        else:
+            log.warning(
+                "UDP-Port %s nicht verfügbar (anderes Programm oder von Windows reserviert); "
+                "Geräte finden den Server nur über die Ankündigung oder eine eingegebene Adresse: %s",
+                port,
+                e,
+            )
     for w in workers:
         w.start()
     print_banner(settings)

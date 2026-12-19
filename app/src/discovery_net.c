@@ -17,15 +17,19 @@ static long now_ms(void) {
 }
 
 static void send_query(int s, const char *hint_ip) {
+    static const int ports[] = { DISCOVERY_QUERY_PORT, DISCOVERY_QUERY_PORT_ALT };
     struct sockaddr_in to;
-    memset(&to, 0, sizeof to);
-    to.sin_family = AF_INET;
-    to.sin_port = htons(DISCOVERY_QUERY_PORT);
-    to.sin_addr.s_addr = htonl(INADDR_BROADCAST);
-    sendto(s, DISCOVERY_QUERY, sizeof DISCOVERY_QUERY - 1, 0, (struct sockaddr *)&to, sizeof to);
-    /* Hotspots often drop broadcasts from clients; ask the stored server directly too. */
-    if (hint_ip && inet_pton(AF_INET, hint_ip, &to.sin_addr) == 1)
+    size_t i;
+    for (i = 0; i < sizeof ports / sizeof ports[0]; i++) {
+        memset(&to, 0, sizeof to);
+        to.sin_family = AF_INET;
+        to.sin_port = htons(ports[i]);
+        to.sin_addr.s_addr = htonl(INADDR_BROADCAST);
         sendto(s, DISCOVERY_QUERY, sizeof DISCOVERY_QUERY - 1, 0, (struct sockaddr *)&to, sizeof to);
+        /* Hotspots often drop broadcasts from clients; ask the stored server directly too. */
+        if (hint_ip && inet_pton(AF_INET, hint_ip, &to.sin_addr) == 1)
+            sendto(s, DISCOVERY_QUERY, sizeof DISCOVERY_QUERY - 1, 0, (struct sockaddr *)&to, sizeof to);
+    }
 }
 
 int discover(const char *hint_ip, ServerCandidate *out, int max, int timeout_ms) {

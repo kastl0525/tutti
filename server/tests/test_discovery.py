@@ -136,3 +136,40 @@ def test_responder_uses_exclusive_bind_on_windows(settings, monkeypatch):
     monkeypatch.setattr(discovery.socket, "SO_EXCLUSIVEADDRUSE", -5, raising=False)
     QueryResponder(settings)
     assert opts == [-5]
+
+
+def test_settings_have_second_query_port(settings):
+    assert settings.discovery_port_alt == 47801
+
+
+def test_open_responders_skips_busy_port_and_answers_on_the_other(settings):
+    busy = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    busy.bind(("0.0.0.0", 0))  # wie tagsrv.exe auf 5001
+    busy_port = busy.getsockname()[1]
+    alt = free_udp_port()
+    cfg = dataclasses.replace(settings, discovery_port=busy_port, discovery_port_alt=alt)
+    responders, failed = discovery.open_responders(cfg)
+    try:
+        assert [r.port for r in responders] == [alt]
+        assert [p for p, _ in failed] == [busy_port]
+        for r in responders:
+            r.start()
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.settimeout(2)
+        s.sendto(b"TUTTI?2", ("127.0.0.1", alt))
+        assert s.recvfrom(256)[0] == b"TUTTI!2 5000 Tutti"
+        s.close()
+    finally:
+        for r in responders:
+            r.stop()
+        busy.close()
+
+
+def test_open_responders_reports_failures(settings, monkeypatch):
+    def boom(self, cfg, port):
+        raise OSError(10048, "belegt")
+
+    monkeypatch.setattr(discovery.QueryResponder, "__init__", boom)
+    responders, failed = discovery.open_responders(settings)
+    assert responders == []
+    assert [p for p, _ in failed] == [5001, 47801]
