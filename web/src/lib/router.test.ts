@@ -20,8 +20,9 @@ describe('parse', () => {
     expect(parse('#/geraete')).toMatchObject({ name: 'devices' });
   });
   it('empty hash goes to books', () => {
-    expect(parse('')).toMatchObject({ name: 'books' });
-    expect(parse('#/')).toMatchObject({ name: 'books' });
+    expect(parse('')).toMatchObject({ name: 'home' });
+    expect(parse('#/')).toMatchObject({ name: 'home' });
+    expect(parse('#/uebersicht')).toMatchObject({ name: 'home' });
   });
   it('rejects malformed ids', () => {
     expect(parse('#/buecher/0').name).toBe('notfound');
@@ -35,15 +36,16 @@ describe('parse', () => {
 describe('safeNext', () => {
   it('accepts internal paths only', () => {
     expect(safeNext('/geraete')).toBe('/geraete');
+    expect(safeNext('/uebersicht')).toBe('/uebersicht');
     expect(safeNext('/buecher/3')).toBe('/buecher/3');
-    expect(safeNext(null)).toBe('/buecher');
-    expect(safeNext('')).toBe('/buecher');
-    expect(safeNext('//evil.example')).toBe('/buecher');
-    expect(safeNext('https://evil.example')).toBe('/buecher');
-    expect(safeNext('/\\evil')).toBe('/buecher');
-    expect(safeNext('/login?next=/x')).toBe('/buecher');
-    expect(safeNext('javascript:alert(1)')).toBe('/buecher');
-    expect(safeNext('/gibtsnicht')).toBe('/buecher');
+    expect(safeNext(null)).toBe('/uebersicht');
+    expect(safeNext('')).toBe('/uebersicht');
+    expect(safeNext('//evil.example')).toBe('/uebersicht');
+    expect(safeNext('https://evil.example')).toBe('/uebersicht');
+    expect(safeNext('/\\evil')).toBe('/uebersicht');
+    expect(safeNext('/login?next=/x')).toBe('/uebersicht');
+    expect(safeNext('javascript:alert(1)')).toBe('/uebersicht');
+    expect(safeNext('/gibtsnicht')).toBe('/uebersicht');
   });
 });
 

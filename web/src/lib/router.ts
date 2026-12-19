@@ -1,9 +1,10 @@
-// Hash-Router: #/login, #/buecher, #/buecher/:bookId, #/maersche/:marchId,
+// Hash-Router: #/login, #/uebersicht, #/buecher, #/buecher/:bookId, #/maersche/:marchId,
 // #/hochladen, #/editor/:sid, #/geraete. Optionaler Verlassen-Schutz (Editor).
 import { writable, type Readable } from 'svelte/store';
 
 export type RouteName =
   | 'login'
+  | 'home'
   | 'books'
   | 'book'
   | 'march'
@@ -22,7 +23,7 @@ export interface Route {
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ID_RE = /^[1-9]\d{0,15}$/;
 
-export const DEFAULT_PATH = '/buecher';
+export const DEFAULT_PATH = '/uebersicht';
 
 export function parse(hash: string): Route {
   let full = hash.replace(/^#/, '');
@@ -33,13 +34,15 @@ export function parse(hash: string): Route {
   const segs = pathPart.split('/').filter(Boolean);
   const r = (name: RouteName, params: Route['params'] = {}): Route => ({ name, path: pathPart, params, query });
 
-  if (segs.length === 0) return r('books');
+  if (segs.length === 0) return r('home');
   const [a, b, ...rest] = segs;
   if (rest.length) return r('notfound');
   if (b === undefined) {
     switch (a) {
       case 'login':
         return r('login');
+      case 'uebersicht':
+        return r('home');
       case 'buecher':
         return r('books');
       case 'hochladen':

@@ -75,7 +75,7 @@ describe('Login', () => {
     mockApi({ 'POST /api/auth/login': noContent(), 'GET /api/auth/me': json({ username: 'k' }) });
     render(Login, { props: { next: '//evil.example/x' } });
     await submit('k', 'richtig123');
-    await waitFor(() => expect(window.location.hash).toBe('#/buecher'));
+    await waitFor(() => expect(window.location.hash).toBe('#/uebersicht'));
   });
 
   it('has no axe violations (also with error)', async () => {

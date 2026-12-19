@@ -7,8 +7,8 @@
   import { toastError } from '../lib/stores/toasts';
 
   const LINKS: { href: string; label: string; match: RouteName[] }[] = [
+    { href: '#/uebersicht', label: 'Übersicht', match: ['home'] },
     { href: '#/buecher', label: 'Marschbücher', match: ['books', 'book', 'march'] },
-    { href: '#/hochladen', label: 'Noten hochladen', match: ['upload', 'editor'] },
     { href: '#/geraete', label: 'Geräte', match: ['devices'] },
   ];
 
@@ -30,7 +30,7 @@
 
 <header class="topbar">
   <div class="inner">
-    <a class="brand" href="#/buecher">
+    <a class="brand" href="#/uebersicht">
       <Logo height={34} alt="tutti, zur Startseite" />
     </a>
     <nav aria-label="Hauptnavigation">
@@ -43,6 +43,7 @@
       </ul>
     </nav>
     <div class="me">
+      <a class="btn btn-primary btn-sm upload" href="#/hochladen" aria-current={['upload', 'editor'].includes($route.name) ? 'page' : undefined}>Noten hochladen</a>
       {#if $session.status === 'authed'}
         <span class="user" title="Angemeldet">{$session.username}</span>
       {/if}
@@ -116,7 +117,10 @@
     margin-left: auto;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 10px;
+  }
+  .upload {
+    margin-right: 8px;
   }
   .user {
     color: var(--text-muted);

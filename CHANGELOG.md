@@ -1,7 +1,10 @@
 # Changelog
 
-## 2.0.0-rc5 (in Arbeit)
+## 2.0.0-rc5 (2026-12-19)
 
+- Neue Startseite „Übersicht“: großer Einstieg zum Hochladen, Liste „Zu erledigen“ (Geräte ohne Instrument, Märsche ohne Noten, Geräte lange nicht synchronisiert) und alle Marschbücher.
+- Marschbuch-Ansicht neu: Bücher links, Märsche in der Mitte, rechts die Besetzung des gewählten Marsches mit allen 30 Stimmen. Fehlende Stimmen sind gestrichelt und führen direkt zum Hochladen.
+- „Noten hochladen“ als Knopf in der Kopfleiste.
 - Dunkelmodus neu: warmes Graphit statt fast schwarzem Grund mit grellem Gelb.
 - Neues Logo: Wortmarke „tutti“ in Literata mit Legatobogen und Achtelnote; Farben Moos und Senf daraus abgeleitet (`docs/brand`). Neues Favicon und App-Symbol.
 

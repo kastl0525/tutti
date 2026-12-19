@@ -25,6 +25,22 @@ const rows = () => screen.getAllByRole('row').slice(1);
 const names = () => rows().map((r) => within(r).getByRole('link').textContent);
 
 describe('Book', () => {
+  it('shows other books in a side list and the selected march with its parts', async () => {
+    mockApi({
+      'GET /api/books': [...books, { id: 4, name: 'Kirchenmusik', march_count: 1 }],
+      'GET /api/books/3/marches': marches,
+      'GET /api/marches/10/parts': [{ instrument: 'Horn_1', page_count: 2 }],
+    });
+    render(Book, { props: { bookId: 3, marchId: 10 } });
+    const side = await screen.findByRole('navigation', { name: 'Marschbücher' });
+    expect(within(side).getByRole('link', { name: /Kirchenmusik/ })).toHaveAttribute('href', '#/buecher/4');
+    expect(within(side).getByRole('link', { name: /Gruß aus Seeham/ })).toHaveAttribute('aria-current', 'page');
+    const detail = await screen.findByRole('region', { name: 'Arosa' });
+    expect(await within(detail).findByText('1 von 30 Stimmen haben Noten.')).toBeInTheDocument();
+    expect(within(detail).getByRole('link', { name: 'Seiten verwalten' })).toHaveAttribute('href', '#/maersche/10?buch=3');
+    await expectNoA11yViolations();
+  });
+
   it('shows breadcrumb, title and marches', async () => {
     mockApi({ 'GET /api/books': books, 'GET /api/books/3/marches': marches });
     render(Book, { props: { bookId: 3 } });
@@ -33,7 +49,7 @@ describe('Book', () => {
     expect(crumb.textContent?.replace(/\s*›\s*/g, '›').trim()).toBe('Marschbücher›Gruß aus Seeham');
     expect(within(crumb).getByRole('link', { name: 'Marschbücher' })).toHaveAttribute('href', '#/buecher');
     expect(names()).toEqual(['Arosa', "Kaiser's / Marsch", 'Zillertaler']);
-    expect(screen.getByRole('link', { name: 'Arosa' })).toHaveAttribute('href', '#/maersche/10?buch=3');
+    expect(screen.getByRole('link', { name: 'Arosa' })).toHaveAttribute('href', '#/buecher/3?marsch=10');
     expect(document.title).toBe('Gruß aus Seeham — Tutti');
     await expectNoA11yViolations();
   });

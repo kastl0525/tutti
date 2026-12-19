@@ -10,6 +10,7 @@
   import Login from './routes/Login.svelte';
   import Books from './routes/Books.svelte';
   import Book from './routes/Book.svelte';
+  import Overview from './routes/Overview.svelte';
   import March from './routes/March.svelte';
   import Upload from './routes/Upload.svelte';
   import Editor from './routes/Editor.svelte';
@@ -82,10 +83,12 @@
     <div class="content">
       <main id="main" tabindex="-1" bind:this={mainEl}>
         {#key $route.path}
-          {#if $route.name === 'books'}
+          {#if $route.name === 'home'}
+            <Overview />
+          {:else if $route.name === 'books'}
             <Books />
           {:else if $route.name === 'book'}
-            <Book bookId={$route.params.bookId!} />
+            <Book bookId={$route.params.bookId!} marchId={qid($route.query.marsch)} />
           {:else if $route.name === 'march'}
             <March
               marchId={$route.params.marchId!}

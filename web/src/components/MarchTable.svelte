@@ -14,7 +14,9 @@
     onlabel,
     onrename,
     ondelete,
+    selectedId = null,
   }: {
+    selectedId?: number | null;
     marches: March[];
     bookId: number;
     sortable: boolean;
@@ -62,13 +64,12 @@
       <th class="col-nr">Nr.</th>
       <th>Marsch</th>
       <th class="col-num">Stimmen</th>
-      <th class="col-num">Seiten</th>
       <th class="col-acts"><span class="sr-only">Aktionen</span></th>
     </tr>
   </thead>
   <tbody bind:this={tbody}>
     {#each marches as m, i (m.id)}
-      <tr class:empty={m.page_count === 0}>
+      <tr class:empty={m.page_count === 0} class:selected={m.id === selectedId}>
         {#if sortable}
           <td class="col-handle"><span class="handle" aria-hidden="true" title="Ziehen zum Sortieren">⠿</span></td>
         {/if}
@@ -96,12 +97,11 @@
               oncancel={() => (editing = null)}
             />
           {:else}
-            <a href={`#/maersche/${m.id}?buch=${bookId}`}>{m.name}</a>
+            <a href={`#/buecher/${bookId}?marsch=${m.id}`} aria-current={m.id === selectedId ? 'true' : undefined}>{m.name}</a>
             {#if m.page_count === 0}<span class="nonotes">noch keine Noten</span>{/if}
           {/if}
         </td>
-        <td class="col-num">{m.part_count}<span class="sr-only"> {m.part_count === 1 ? 'Stimme' : 'Stimmen'}</span></td>
-        <td class="col-num" title={pageCount(m.page_count)}>{m.page_count}</td>
+        <td class="col-num" title={pageCount(m.page_count)}>{m.part_count}<span class="sr-only"> {m.part_count === 1 ? 'Stimme' : 'Stimmen'}, {pageCount(m.page_count)}</span></td>
         <td class="col-acts">
           {#if sortable}
             <button
@@ -119,12 +119,12 @@
               onclick={() => onmove(m, 1)}>↓</button
             >
           {/if}
-          <button type="button" class="btn btn-ghost btn-sm" aria-label={`${m.name} umbenennen`} onclick={() => (editing = m.id)}
-            >Umbenennen</button
-          >
-          <button type="button" class="btn btn-ghost btn-sm" aria-label={`${m.name} löschen`} onclick={() => ondelete(m)}
-            >Löschen</button
-          >
+          <button type="button" class="icon-btn" aria-label={`${m.name} umbenennen`} title="Umbenennen" onclick={() => (editing = m.id)}>
+            <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 3.5l3 3L7 16H4v-3z" /></svg>
+          </button>
+          <button type="button" class="icon-btn" aria-label={`${m.name} löschen`} title="Löschen" onclick={() => ondelete(m)}>
+            <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10" /></svg>
+          </button>
         </td>
       </tr>
     {/each}
@@ -200,7 +200,7 @@
     font-weight: 600;
     text-decoration: none;
     overflow-wrap: break-word;
-    hyphens: auto;
+    hyphens: manual;
   }
   .nonotes {
     display: block;
@@ -250,5 +250,11 @@
     .col-handle {
       display: none;
     }
+  }
+  tr.selected td {
+    background: var(--accent-soft);
+  }
+  tr.selected .col-name a {
+    color: var(--accent-ink);
   }
 </style>
