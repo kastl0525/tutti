@@ -8,6 +8,7 @@
 | `tutti-logo-dark.svg` | auf dunklem Grund / Dunkelmodus |
 | `tutti-logo-mono.svg`, `tutti-logo-mono-600.png` | Graustufen, z. B. PocketBook (E-Ink) |
 | `tutti-icon.svg`, `tutti-icon-512.png` | App-Symbol (i mit Achtelnote auf Moos) |
+| `tutti-icon.ico` | Symbol der Windows-exe (16–256 px, in `server/tutti-server.spec` eingebunden) |
 | `favicon-32.png`, `apple-touch-icon.png` | Browser-Symbole (auch in `web/public/`) |
 | `tutti-logo-1200.png` | Rastergrafik für Präsentationen, Einreichungen |
 

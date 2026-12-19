@@ -29,5 +29,6 @@ exe = EXE(  # noqa: F821
     a.datas,
     name="tutti-server",
     console=True,
+    icon=str(ROOT / "docs" / "brand" / "tutti-icon.ico"),
     upx=False,
 )
