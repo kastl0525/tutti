@@ -48,6 +48,10 @@ static void render(void) {
     int mid = L->height / 2;
     ui_clear();
     ui_header("Synchronisierung", g_app.sync_running ? 0 : BTN_CLOSE);
+    {
+        int top = L->header_h + L->margin * 2, bottom = mid - L->row_h * 3 - L->margin;
+        ui_logo(L->margin, top, L->width - 2 * L->margin, bottom - top);
+    }
     ui_text(F_HD, BLACK, L->margin, mid - L->row_h * 3, L->width - 2 * L->margin, L->row_h * 3 / 2,
             g_app.sync_title, ALIGN_CENTER);
     ui_text(F_SM, BLACK, L->margin * 4, mid - L->row_h * 3 / 2, L->width - 8 * L->margin, L->row_h * 3 / 2,

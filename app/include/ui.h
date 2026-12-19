@@ -14,6 +14,8 @@ void ui_close_fonts(void);
 void ui_font(int which, int color);
 
 void ui_clear(void);
+/* Tutti logo, centred and scaled down to fit the box. */
+void ui_logo(int x, int y, int w, int h);
 void ui_fill_round(int x, int y, int w, int h, int r, int color);
 /* Text in a box, vertically centred, cut with "..." if too long. */
 void ui_text(int font, int color, int x, int y, int w, int h, const char *s, int align);
