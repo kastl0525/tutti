@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.2 (2026-12-19)
+
+- Server-Suche: Ist UDP 5001 von einem anderen Programm belegt (z. B. `tagsrv.exe`), findet das Gerät den Server jetzt trotzdem. Der Server hört zusätzlich auf UDP 47801, die App fragt auf beiden Ports. Beim Start meldet der Server nur noch einen Hinweis, solange einer der beiden Ports frei ist.
+- App: Findet die Suche nichts, zeigt der Sync „Suche ohne Treffer – verwende gespeicherte Adresse …“ statt stillschweigend die gespeicherte Adresse zu nehmen.
+- Server und App müssen beide auf 2.0.2 sein, damit der zweite Port genutzt wird. Ältere Kombinationen funktionieren weiter wie bisher.
+
 ## 2.0.1 (2026-12-19)
 
 - App: „Server nicht erreichbar“ auf PCs mit mehreren Netzwerkadaptern (VPN, VirtualBox, Hyper-V, WSL) behoben. Das Gerät nahm bisher die erste gefundene Adresse, auch wenn sie nur zu einem virtuellen Adapter gehörte. Jetzt sammelt es alle Adressen, probiert zuerst die gespeicherte und dann die gefundenen und nimmt die erste, die antwortet. Eine von Hand eingegebene Adresse wird nicht mehr von der Suche überschrieben, solange sie erreichbar ist.

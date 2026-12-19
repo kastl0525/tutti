@@ -18,6 +18,7 @@ class Settings:
     backup_keep: int = 7
     http_port: int = 5000
     discovery_port: int = 5001
+    discovery_port_alt: int = 47801  # zweiter Anfrage-Port, falls 5001 belegt ist
     announce_port: int = 5002
     server_name: str = "Tutti"
     web_dist: Path | None = None  # None: gebündelte bzw. Repo-Version von web/dist

@@ -1,6 +1,6 @@
 """UDP-Server-Erkennung, Protokoll v2 (siehe docs/discovery.md).
 
-Anfrage (Gerät → UDP 5001, Broadcast):   TUTTI?2
+Anfrage (Gerät → UDP 5001 und 47801, Broadcast):   TUTTI?2
 Antwort (Unicast an Absender) und Ankündigung (Broadcast je Interface → UDP 5002):
                                           TUTTI!2 <http_port> <name>
 """
@@ -66,15 +66,16 @@ class _Worker:
 
 
 class QueryResponder(_Worker):
-    def __init__(self, settings):
+    def __init__(self, settings, port: int | None = None):
         super().__init__()
         self.settings = settings
+        self.port = settings.discovery_port if port is None else port
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):  # Windows: kein anderer Prozess darf mitlauschen
             self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
         else:
             self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        self.sock.bind(("0.0.0.0", settings.discovery_port))
+        self.sock.bind(("0.0.0.0", self.port))
         self.sock.settimeout(0.5)
 
     def _run(self) -> None:
@@ -93,6 +94,21 @@ class QueryResponder(_Worker):
                 except OSError as e:
                     log.warning("Antwort an %s fehlgeschlagen: %s", addr, e)
         self.sock.close()
+
+
+def open_responders(settings) -> tuple[list[QueryResponder], list[tuple[int, OSError]]]:
+    """Öffnet einen Responder je Anfrage-Port (5001 und 47801).
+
+    Ein belegter Port (z. B. 5001 durch ein anderes Programm) wird übersprungen;
+    Rückgabe: (geöffnete Responder, [(Port, Fehler)] der übersprungenen)."""
+    responders: list[QueryResponder] = []
+    failed: list[tuple[int, OSError]] = []
+    for port in dict.fromkeys((settings.discovery_port, settings.discovery_port_alt)):
+        try:
+            responders.append(QueryResponder(settings, port))
+        except OSError as e:
+            failed.append((port, e))
+    return responders, failed
 
 
 class Announcer(_Worker):

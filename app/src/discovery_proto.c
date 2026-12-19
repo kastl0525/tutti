@@ -41,16 +41,18 @@ int discovery_add(ServerCandidate *list, int n, int max, const char *ip, int por
     return n + 1;
 }
 
-int resolve_candidates(const AppConfig *cfg, DiscoverFn fn, int timeout_ms, ServerCandidate *out, int max) {
-    ServerCandidate found[DISCOVERY_MAX_CANDIDATES];
+int resolve_candidates(const AppConfig *cfg, DiscoverFn fn, int timeout_ms, ServerCandidate *out, int max,
+                       int *found) {
+    ServerCandidate heard[DISCOVERY_MAX_CANDIDATES];
     int i, n = 0, nf = 0;
     if (cfg->server[0]) n = discovery_add(out, n, max, cfg->server, cfg->port, cfg->server_name);
-    if (fn) nf = fn(cfg->server[0] ? cfg->server : NULL, found, DISCOVERY_MAX_CANDIDATES, timeout_ms);
+    if (fn) nf = fn(cfg->server[0] ? cfg->server : NULL, heard, DISCOVERY_MAX_CANDIDATES, timeout_ms);
+    if (found) *found = nf;
     for (i = 0; i < nf; i++) {
         /* the stored entry gets the current name if the server announced itself under it */
-        if (n > 0 && strcmp(out[0].ip, found[i].ip) == 0 && out[0].port == found[i].port)
-            str_copy(out[0].name, sizeof out[0].name, found[i].name);
-        n = discovery_add(out, n, max, found[i].ip, found[i].port, found[i].name);
+        if (n > 0 && strcmp(out[0].ip, heard[i].ip) == 0 && out[0].port == heard[i].port)
+            str_copy(out[0].name, sizeof out[0].name, heard[i].name);
+        n = discovery_add(out, n, max, heard[i].ip, heard[i].port, heard[i].name);
     }
     return n;
 }

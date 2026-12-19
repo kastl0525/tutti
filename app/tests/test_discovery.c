@@ -92,7 +92,7 @@ static void test_stored_address_comes_first_then_found_ones(void) {
     config_defaults(&c);
     strcpy(c.server, "10.0.0.20");
     strcpy(c.server_name, "Probe");
-    TEST_ASSERT_EQUAL_INT(2, resolve_candidates(&c, stub_two, 100, list, DISCOVERY_MAX_CANDIDATES));
+    TEST_ASSERT_EQUAL_INT(2, resolve_candidates(&c, stub_two, 100, list, DISCOVERY_MAX_CANDIDATES, NULL));
     TEST_ASSERT_EQUAL_STRING("10.0.0.20", list[0].ip);   /* last working / typed address */
     TEST_ASSERT_EQUAL_STRING("192.168.56.1", list[1].ip);
 }
@@ -101,7 +101,7 @@ static void test_without_stored_address_all_found_ones_in_order(void) {
     AppConfig c;
     ServerCandidate list[DISCOVERY_MAX_CANDIDATES];
     config_defaults(&c);
-    TEST_ASSERT_EQUAL_INT(2, resolve_candidates(&c, stub_two, 100, list, DISCOVERY_MAX_CANDIDATES));
+    TEST_ASSERT_EQUAL_INT(2, resolve_candidates(&c, stub_two, 100, list, DISCOVERY_MAX_CANDIDATES, NULL));
     TEST_ASSERT_EQUAL_STRING("192.168.56.1", list[0].ip);
     TEST_ASSERT_EQUAL_STRING("10.0.0.20", list[1].ip);
     TEST_ASSERT_EQUAL_INT(5000, list[1].port);
@@ -113,7 +113,7 @@ static void test_stored_address_alone_and_asked_directly(void) {
     config_defaults(&c);
     strcpy(c.server, "10.0.0.2");
     c.port = 5050;
-    TEST_ASSERT_EQUAL_INT(1, resolve_candidates(&c, stub_none, 100, list, DISCOVERY_MAX_CANDIDATES));
+    TEST_ASSERT_EQUAL_INT(1, resolve_candidates(&c, stub_none, 100, list, DISCOVERY_MAX_CANDIDATES, NULL));
     TEST_ASSERT_EQUAL_STRING("10.0.0.2", g_hint);
     TEST_ASSERT_EQUAL_STRING("10.0.0.2", list[0].ip);
     TEST_ASSERT_EQUAL_INT(5050, list[0].port);
@@ -123,7 +123,25 @@ static void test_nothing_known_gives_no_candidates(void) {
     AppConfig c;
     ServerCandidate list[DISCOVERY_MAX_CANDIDATES];
     config_defaults(&c);
-    TEST_ASSERT_EQUAL_INT(0, resolve_candidates(&c, stub_none, 100, list, DISCOVERY_MAX_CANDIDATES));
+    TEST_ASSERT_EQUAL_INT(0, resolve_candidates(&c, stub_none, 100, list, DISCOVERY_MAX_CANDIDATES, NULL));
+}
+
+static void test_reports_how_many_the_search_found(void) {
+    AppConfig c;
+    ServerCandidate list[DISCOVERY_MAX_CANDIDATES];
+    int found = -1;
+    config_defaults(&c);
+    strcpy(c.server, "10.0.0.48");
+    resolve_candidates(&c, stub_none, 100, list, DISCOVERY_MAX_CANDIDATES, &found);
+    TEST_ASSERT_EQUAL_INT(0, found);            /* only the stored address */
+    strcpy(c.server, "10.0.0.20");
+    resolve_candidates(&c, stub_two, 100, list, DISCOVERY_MAX_CANDIDATES, &found);
+    TEST_ASSERT_EQUAL_INT(2, found);            /* includes the one equal to the stored address */
+}
+
+static void test_query_goes_to_both_ports(void) {
+    TEST_ASSERT_EQUAL_INT(5001, DISCOVERY_QUERY_PORT);
+    TEST_ASSERT_EQUAL_INT(47801, DISCOVERY_QUERY_PORT_ALT);
 }
 
 int main(void) {
@@ -137,5 +155,7 @@ int main(void) {
     RUN_TEST(test_without_stored_address_all_found_ones_in_order);
     RUN_TEST(test_stored_address_alone_and_asked_directly);
     RUN_TEST(test_nothing_known_gives_no_candidates);
+    RUN_TEST(test_reports_how_many_the_search_found);
+    RUN_TEST(test_query_goes_to_both_ports);
     return UNITY_END();
 }

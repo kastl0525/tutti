@@ -21,7 +21,7 @@ Tutti verteilt Notenblätter einer Blaskapelle auf PocketBook-E-Reader. Der Kape
 
 ```
 Browser ──Session──▶ /api/books, /api/marches, /api/pages, /api/editor, /api/devices ──▶ SQLite + data/pages
-PocketBook ──UDP──▶ Discovery (5001 Anfrage / 5002 Ankündigung) ──▶ Server-Adresse
+PocketBook ──UDP──▶ Discovery (5001/47801 Anfrage / 5002 Ankündigung) ──▶ Server-Adresse
 PocketBook ──Token──▶ /api/device/register · me · manifest/{instrument} · pages/{id}
 ```
 
