@@ -1,6 +1,6 @@
 # Changelog
 
-## Unveröffentlicht
+## 2.0.0-rc6 (2026-12-19)
 
 - Geräte: Schnelle Klicks beim Zuweisen oder Entfernen von Instrumenten gehen nicht mehr verloren. Die Änderung erscheint sofort, die Anfragen gehen der Reihe nach an den Server.
 - App: Server-Adresse in den Einstellungen von Hand eingeben („Eingeben“, z. B. `192.168.1.20` oder `192.168.1.20:5000`). Das ist für Netze gedacht, in denen die automatische Suche blockiert ist.
