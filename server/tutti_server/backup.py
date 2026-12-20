@@ -35,6 +35,9 @@ def run_backup(settings) -> Path:
             z.write(snap, "tutti.db")
             for p in sorted(settings.pages_dir.glob("*.png")):
                 z.write(p, f"pages/{p.name}", compress_type=zipfile.ZIP_STORED)
+            logo = settings.data_dir / "kapellen-logo.png"
+            if logo.is_file():
+                z.write(logo, logo.name, compress_type=zipfile.ZIP_STORED)
         partial.replace(target)
     prune(settings.backup_dir, settings.backup_keep)
     return target

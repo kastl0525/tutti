@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.0 (2026-12-20)
+
+- Neu: **Logo der Kapelle als Ausschaltbild.** Im Web unter Geräte das Logo einmal hochladen (PNG, JPG oder BMP). Beim Installieren oder Aktualisieren per USB setzt der Server es auf Wunsch als Bild, das das PocketBook ausgeschaltet bzw. im Schlaf zeigt. Er passt das Bild auf die Bildschirmgröße ein, trägt es in `global.cfg` ein (mit der Prüfsumme, die die Firmware erwartet) und sichert die alte Datei als `global.cfg.vor-tutti`.
+- Das Logo wird im täglichen Backup mitgesichert.
+
 ## 2.1.0 (2026-12-19)
 
 - Neu: **Tutti per USB auf ein PocketBook installieren** (Web › Geräte). Hängt ein PocketBook am Server-PC, installiert oder aktualisiert ein Klick die App, gibt ihr ein eigenes Symbol (statt des leeren Standardsymbols) und legt sie auf Wunsch in die Bodenleiste der Startseite. Die Startseiten-Dateien des Geräts werden vorher gesichert (`*.vor-tutti`). Danach PocketBook auswerfen und neu starten. Details: `docs/pocketbook-install.md`.

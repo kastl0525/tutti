@@ -76,3 +76,10 @@ def test_scheduler_runs_on_start(settings):
         time.sleep(0.02)
     s.stop()
     assert len(list(settings.backup_dir.glob("*.zip"))) == 1
+
+
+def test_backup_includes_band_logo(settings):
+    setup_data(settings).close()
+    (settings.data_dir / "kapellen-logo.png").write_bytes(b"\x89PNG logo")
+    z = zipfile.ZipFile(run_backup(settings))
+    assert z.read("kapellen-logo.png") == b"\x89PNG logo"

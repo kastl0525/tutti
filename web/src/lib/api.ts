@@ -47,6 +47,7 @@ export interface PocketBookDrive {
   app: 'missing' | 'outdated' | 'current';
   icon: boolean;
   in_bar: boolean;
+  logo: boolean;
 }
 
 export type Rotation = 0 | 90 | 180 | 270;
@@ -285,6 +286,17 @@ export const setDeviceInstruments = (deviceId: number, instruments: string[]) =>
 // ---- PocketBook per USB ----
 
 export const listPocketBooks = () =>
-  request<{ bundled: boolean; devices: PocketBookDrive[] }>('GET', '/api/pocketbook');
-export const installOnPocketBook = (root: string, addToBar: boolean) =>
-  request<{ device: PocketBookDrive }>('POST', '/api/pocketbook/install', { root, add_to_bar: addToBar });
+  request<{ bundled: boolean; band_logo: boolean; devices: PocketBookDrive[] }>('GET', '/api/pocketbook');
+export const installOnPocketBook = (root: string, addToBar: boolean, setLogo: boolean) =>
+  request<{ device: PocketBookDrive }>('POST', '/api/pocketbook/install', {
+    root,
+    add_to_bar: addToBar,
+    set_logo: setLogo,
+  });
+export const BAND_LOGO_URL = '/api/pocketbook/logo';
+export function uploadBandLogo(file: File) {
+  const fd = new FormData();
+  fd.append('file', file, file.name);
+  return request<{ band_logo: boolean }>('PUT', BAND_LOGO_URL, fd);
+}
+export const deleteBandLogo = () => request<void>('DELETE', BAND_LOGO_URL);

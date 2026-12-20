@@ -1,6 +1,13 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { installOnPocketBook, listPocketBooks, type PocketBookDrive } from '../lib/api';
+  import {
+    BAND_LOGO_URL,
+    deleteBandLogo,
+    installOnPocketBook,
+    listPocketBooks,
+    uploadBandLogo,
+    type PocketBookDrive,
+  } from '../lib/api';
   import { errorText } from '../lib/errors';
 
   let drives = $state<PocketBookDrive[]>([]);
@@ -8,6 +15,10 @@
   let loaded = $state(false);
   let loadError = $state('');
   let addToBar = $state(true);
+  let bandLogo = $state(false);
+  let setLogo = $state(true);
+  let logoVersion = $state(0);
+  let logoBusy = $state(false);
   let busy = $state('');
   let done = $state('');
   let failure = $state('');
@@ -29,6 +40,7 @@
       const r = await listPocketBooks();
       drives = r.devices;
       bundled = r.bundled;
+      bandLogo = r.band_logo;
     } catch (e) {
       loadError = errorText(e, 'Suche nach PocketBooks fehlgeschlagen');
     } finally {
@@ -41,13 +53,42 @@
     done = '';
     failure = '';
     try {
-      const { device } = await installOnPocketBook(d.root, addToBar);
+      const { device } = await installOnPocketBook(d.root, addToBar, bandLogo && setLogo);
       drives = drives.map((x) => (x.root === d.root ? device : x));
       done = `Fertig. PocketBook (${d.label}) am PC sicher auswerfen und neu starten (Einschalttaste lang drücken › Neustart). Danach steht Tutti mit eigenem Symbol${addToBar ? ' auch in der Bodenleiste der Startseite' : ' in den Programmen'}.`;
     } catch (e) {
       failure = errorText(e, 'Installation fehlgeschlagen');
     } finally {
       busy = '';
+    }
+  }
+
+  async function onLogo(e: Event) {
+    const input = e.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    logoBusy = true;
+    failure = '';
+    try {
+      await uploadBandLogo(file);
+      bandLogo = true;
+      setLogo = true;
+      logoVersion++;
+    } catch (err) {
+      failure = errorText(err, 'Logo konnte nicht gespeichert werden');
+    } finally {
+      logoBusy = false;
+    }
+  }
+
+  async function removeLogo() {
+    failure = '';
+    try {
+      await deleteBandLogo();
+      bandLogo = false;
+    } catch (err) {
+      failure = errorText(err, 'Logo konnte nicht entfernt werden');
     }
   }
 
@@ -71,6 +112,37 @@
     <p class="muted">{loadError}</p>
   {:else if !bundled}
     <p class="notice">Diese Server-Version enthält keine PocketBook-App. Die fertige exe aus dem Release bringt sie mit.</p>
+  {:else}
+    <div class="logo">
+      {#if bandLogo}
+        <img src={`${BAND_LOGO_URL}?v=${logoVersion}`} alt="Kapellen-Logo" width="168" height="126" />
+      {/if}
+      <div>
+        <h3>Logo der Kapelle</h3>
+        <p class="muted">
+          Erscheint auf dem PocketBook, wenn es ausgeschaltet ist oder schläft. Am besten ein Bild im Querformat.
+        </p>
+        <div class="logo-actions">
+          <label class="btn btn-sm file">
+            {bandLogo ? 'Anderes Logo wählen' : 'Logo hochladen'}
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/bmp"
+              aria-label="Kapellen-Logo hochladen"
+              disabled={logoBusy}
+              onchange={onLogo}
+            />
+          </label>
+          {#if bandLogo}
+            <button type="button" class="btn btn-sm btn-ghost" onclick={removeLogo}>Logo entfernen</button>
+          {/if}
+        </div>
+      </div>
+    </div>
+  {/if}
+
+  {#if !loaded || loadError || !bundled}
+    <!-- oben schon erklärt -->
   {:else if drives.length === 0}
     <p class="muted">
       Kein PocketBook per USB angeschlossen. Am Gerät „PC-Verbindung“ wählen, kurz warten und auf „Erneut suchen“
@@ -81,12 +153,19 @@
       <input type="checkbox" bind:checked={addToBar} />
       Auch in die Bodenleiste der Startseite legen
     </label>
+    {#if bandLogo}
+      <label class="bar">
+        <input type="checkbox" bind:checked={setLogo} />
+        Kapellen-Logo als Ausschaltbild setzen
+      </label>
+    {/if}
     <ul class="drives">
       {#each drives as d (d.root)}
         <li>
           <div>
             <strong>{d.label}</strong>
             <span class="state" class:ok={d.app === 'current'}>{STATE[d.app]}</span>
+            {#if d.logo}<span class="state ok">Kapellen-Logo ist gesetzt</span>{/if}
           </div>
           <button
             type="button"
@@ -156,6 +235,48 @@
   }
   .state.ok {
     color: var(--success);
+  }
+  .logo {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    padding: 14px 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo img {
+    width: 168px;
+    height: 126px;
+    object-fit: contain;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+  h3 {
+    font-size: 16px;
+  }
+  .logo p {
+    margin-top: 4px;
+    max-width: 60ch;
+  }
+  .logo-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .file {
+    position: relative;
+    cursor: pointer;
+  }
+  .file input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .file:focus-within {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
   }
   .done {
     padding: 10px 14px;
