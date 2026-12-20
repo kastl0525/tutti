@@ -309,7 +309,7 @@
           aria-label={`${t.pieces} durchsuchen`}
           bind:value={query}
         />
-        <button type="button" class="btn btn-sm" onclick={numberAll} disabled={!canSort}>Automatisch nummerieren</button>
+        <button type="button" class="btn" onclick={numberAll} disabled={!canSort}>Automatisch nummerieren</button>
       </div>
       {#if !canSort}
         <p class="hint muted" role="status">Sortieren ist während der Suche ausgeschaltet.</p>

@@ -233,8 +233,8 @@
                   <form class="inline" onsubmit={(e) => createFor(e, d)}>
                     <label class="sr-only" for={`new-for-${d.id}`}>Name des neuen Musikers</label>
                     <input id={`new-for-${d.id}`} type="text" maxlength="60" placeholder="z. B. Florian" bind:value={newForName} />
-                    <button type="submit" class="btn btn-primary btn-sm">Anlegen</button>
-                    <button type="button" class="btn btn-ghost btn-sm" onclick={() => (newFor = null)}>Abbrechen</button>
+                    <button type="submit" class="btn btn-primary">Anlegen</button>
+                    <button type="button" class="btn btn-ghost" onclick={() => (newFor = null)}>Abbrechen</button>
                   </form>
                 {:else}
                   <label class="sr-only" for={`assign-${d.id}`}>{deviceLabel(d)} zuordnen</label>
@@ -282,8 +282,8 @@
           {#each registerOptions as r (r)}<option value={r}>{r}</option>{/each}
         </select>
         <div class="view" role="group" aria-label="Ansicht">
-          <button type="button" class="btn btn-sm" aria-pressed={view === 'kacheln'} onclick={() => setView('kacheln')}>Kacheln</button>
-          <button type="button" class="btn btn-sm" aria-pressed={view === 'liste'} onclick={() => setView('liste')}>Liste</button>
+          <button type="button" class="btn" aria-pressed={view === 'kacheln'} onclick={() => setView('kacheln')}>Kacheln</button>
+          <button type="button" class="btn" aria-pressed={view === 'liste'} onclick={() => setView('liste')}>Liste</button>
         </div>
       </div>
       {#if filtering}

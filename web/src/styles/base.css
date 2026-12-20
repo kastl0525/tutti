@@ -77,7 +77,8 @@ img {
   justify-content: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-4);
-  min-height: 40px;
+  /* so hoch wie Eingabefelder, damit Button und Feld in einer Zeile bündig sind */
+  min-height: 42px;
   border-radius: var(--radius);
   border: 1px solid var(--border-strong);
   background: var(--surface);

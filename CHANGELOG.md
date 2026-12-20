@@ -2,7 +2,7 @@
 
 ## 2.4.3 (2026-12-20)
 
-- Abstände der Weboberfläche einheitlich im 4-px-Raster: neue Tokens `--space-1` bis `--space-10` (je 4 px mehr), alle Abstände, Innenabstände und Ränder kommen daraus statt aus einzelnen Pixelwerten. Editor und Seitenansicht passen weiterhin ohne Scrollen auf 1440 × 900.
+- Abstände der Weboberfläche einheitlich im 4-px-Raster: neue Tokens `--space-1` bis `--space-10` (je 4 px mehr), alle Abstände, Innenabstände und Ränder kommen daraus statt aus einzelnen Pixelwerten. Buttons sind so hoch wie Eingabefelder (42 px), damit Suchfeld, Auswahllisten und Buttons in einer Zeile bündig sind (z. B. Kacheln/Liste bei Musikern, „Automatisch nummerieren“). Editor und Seitenansicht passen weiterhin ohne Scrollen auf 1440 × 900.
 
 ## 2.4.2 (2026-12-20)
 
