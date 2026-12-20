@@ -44,7 +44,7 @@
         pwInput?.focus();
       } else if (err instanceof ApiError && err.status === 429) {
         error =
-          'Zu viele Versuche, bitte warten' + (err.retryAfter ? ` (noch etwa ${waitText(err.retryAfter)}).` : '.');
+          'Zu viele Versuche. Kurz warten' + (err.retryAfter ? ` (noch etwa ${waitText(err.retryAfter)}).` : '.');
       } else if (err instanceof ApiError && err.code === 'not_configured') {
         needsSetup = true;
       } else if (err instanceof ApiError && err.status === 0) {

@@ -114,7 +114,7 @@
     const name = editing.name.trim();
     const instruments = sortByCatalog([...editing.picked]);
     if (!name) {
-      editError = 'Bitte einen Namen eingeben.';
+      editError = 'Einen Namen eingeben.';
       return;
     }
     if (instruments.length === 0) {
