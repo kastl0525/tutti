@@ -9,6 +9,8 @@ export interface Instrument {
   short: string;
   group: string;
   color: string;
+  /** Eigene Stimme der Kapelle (nicht aus dem festen Katalog). */
+  custom?: boolean;
 }
 
 export interface Group {
@@ -62,6 +64,12 @@ export function loadCatalog(): Promise<Catalog> {
   return pending;
 }
 
+/** Nach Änderungen an eigenen Stimmen neu laden. */
+export function reloadCatalog(): Promise<Catalog> {
+  pending = null;
+  return loadCatalog();
+}
+
 /** Nur für Tests. */
 export function resetCatalog(): void {
   pending = null;
@@ -75,8 +83,15 @@ export function setCatalog(c: Catalog): void {
 
 export const instruments = (): Instrument[] => data.instruments;
 
-export function groups(): CatalogGroup[] {
-  return data.groups.map((g) => ({ ...g, instruments: data.instruments.filter((i) => i.group === g.id) }));
+/** Register mit ihren Stimmen; leere Register entfallen. Mit `only` nur diese Stimmen. */
+export function groups(only?: Iterable<string>): CatalogGroup[] {
+  const keep = only ? new Set(only) : null;
+  return data.groups
+    .map((g) => ({
+      ...g,
+      instruments: data.instruments.filter((i) => i.group === g.id && (!keep || keep.has(i.id))),
+    }))
+    .filter((g) => g.instruments.length > 0);
 }
 
 export const has = (id: string): boolean => byId.has(id);
@@ -91,7 +106,8 @@ function words(s: string): string {
 
 export function label(id: string): string {
   const i = byId.get(id);
-  return i ? `${words(i.register)} ${words(i.stimme)}` : words(id);
+  if (!i) return words(id);
+  return i.custom ? i.register : `${words(i.register)} ${words(i.stimme)}`.trim();
 }
 
 export function shortLabel(id: string): string {

@@ -51,6 +51,14 @@ async function ready() {
 }
 
 describe('Editor', () => {
+  it('offers only the parts of the target book lineup', async () => {
+    mockApi(routes({ 'GET /api/books/3': { id: 3, name: 'Gruß aus Seeham', march_count: 2, lineup_id: 7, lineup_name: 'Kirche', instruments: ['Horn_1', 'Horn_2'] } }));
+    render(Editor, { props: { sid: SID } });
+    await ready();
+    await waitFor(() => expect(screen.getAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(['Horn_1', 'Horn_2']));
+    expect(screen.getByText(/Besetzung „Kirche“/)).toBeInTheDocument();
+  });
+
   it('shows all pages as thumbnails and the title', async () => {
     mockApi(routes());
     render(Editor, { props: { sid: SID } });

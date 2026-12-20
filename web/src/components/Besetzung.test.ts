@@ -31,4 +31,13 @@ describe('Besetzung', () => {
     render(Besetzung, { props: { bookId: 3, marchId: 10, parts } });
     expect(screen.getByRole('heading', { name: /Schlagwerk/ })).toHaveTextContent('vollständig');
   });
+
+  it('shows only the parts of the book lineup', () => {
+    render(Besetzung, {
+      props: { bookId: 3, marchId: 10, parts: [{ instrument: 'Horn_1', page_count: 1 }], instruments: ['Horn_1', 'Horn_2'] },
+    });
+    expect(screen.getAllByRole('link')).toHaveLength(2);
+    expect(screen.queryByRole('heading', { name: /Holz/ })).toBeNull();
+    expect(screen.getByRole('heading', { name: /Blech/ })).toHaveTextContent('1 fehlt');
+  });
 });

@@ -9,6 +9,7 @@
   const LINKS: { href: string; label: string; match: RouteName[] }[] = [
     { href: '#/uebersicht', label: 'Übersicht', match: ['home'] },
     { href: '#/buecher', label: 'Marschbücher', match: ['books', 'book', 'march'] },
+    { href: '#/besetzungen', label: 'Besetzungen', match: ['lineups'] },
     { href: '#/geraete', label: 'Geräte', match: ['devices'] },
   ];
 

@@ -6,6 +6,28 @@ export interface Book {
   id: number;
   name: string;
   march_count: number;
+  lineup_id?: number | null;
+  lineup_name?: string | null;
+}
+
+/** Buch mit wirksamer Besetzung (ohne Variante: alle Stimmen). */
+export interface BookDetail extends Book {
+  instruments: string[];
+}
+
+/** Besetzungsvariante; Bücher sind verknüpft, Änderungen wirken auf alle. */
+export interface Lineup {
+  id: number;
+  name: string;
+  instruments: string[];
+  book_count: number;
+}
+
+/** Eigene Stimme der Kapelle (ID "Eigen_<n>" vom Server). */
+export interface CustomInstrument {
+  id: string;
+  name: string;
+  group: string;
 }
 
 export interface March {
@@ -16,6 +38,8 @@ export interface March {
   position: number;
   part_count: number;
   page_count: number;
+  /** Stimmen mit Noten außerhalb der Besetzung des Buchs (ausgeblendet). */
+  hidden_part_count?: number;
 }
 
 export interface Part {
@@ -225,7 +249,11 @@ export const me = () => request<{ username: string }>('GET', '/api/auth/me');
 // ── Bücher und Märsche ──────────────────────────────────────────────────────
 
 export const listBooks = () => request<Book[]>('GET', '/api/books');
-export const createBook = (name: string) => request<Book>('POST', '/api/books', { name });
+export const createBook = (name: string, lineupId: number | null = null) =>
+  request<Book>('POST', '/api/books', { name, lineup_id: lineupId });
+export const getBook = (bookId: number) => request<BookDetail>('GET', `/api/books/${id(bookId)}`);
+export const setBookLineup = (bookId: number, lineupId: number | null) =>
+  request<Book>('PATCH', `/api/books/${id(bookId)}`, { lineup_id: lineupId });
 export const renameBook = (bookId: number, name: string) =>
   request<Book>('PATCH', `/api/books/${id(bookId)}`, { name });
 export const deleteBook = (bookId: number) => request<void>('DELETE', `/api/books/${id(bookId)}`);
@@ -300,3 +328,20 @@ export function uploadBandLogo(file: File) {
   return request<{ band_logo: boolean }>('PUT', BAND_LOGO_URL, fd);
 }
 export const deleteBandLogo = () => request<void>('DELETE', BAND_LOGO_URL);
+
+// ---- Besetzungen und eigene Stimmen ----
+
+export const listLineups = () => request<Lineup[]>('GET', '/api/lineups');
+export const createLineup = (name: string, instruments: string[]) =>
+  request<Lineup>('POST', '/api/lineups', { name, instruments });
+export const updateLineup = (lineupId: number, change: { name?: string; instruments?: string[] }) =>
+  request<Lineup>('PUT', `/api/lineups/${id(lineupId)}`, change);
+export const deleteLineup = (lineupId: number) => request<void>('DELETE', `/api/lineups/${id(lineupId)}`);
+
+export const listCustomInstruments = () => request<CustomInstrument[]>('GET', '/api/instruments');
+export const createCustomInstrument = (name: string, group: string) =>
+  request<CustomInstrument>('POST', '/api/instruments', { name, group });
+export const updateCustomInstrument = (instrumentId: string, change: { name?: string; group?: string }) =>
+  request<CustomInstrument>('PATCH', `/api/instruments/${encodeURIComponent(instrumentId)}`, change);
+export const deleteCustomInstrument = (instrumentId: string) =>
+  request<void>('DELETE', `/api/instruments/${encodeURIComponent(instrumentId)}`);

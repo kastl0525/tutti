@@ -15,6 +15,7 @@
   import Upload from './routes/Upload.svelte';
   import Editor from './routes/Editor.svelte';
   import Devices from './routes/Devices.svelte';
+  import Lineups from './routes/Lineups.svelte';
   import NotFound from './routes/NotFound.svelte';
 
   let catalogState = $state<'loading' | 'ok' | 'error'>('loading');
@@ -100,6 +101,8 @@
             <Editor sid={$route.params.sid!} />
           {:else if $route.name === 'devices'}
             <Devices />
+          {:else if $route.name === 'lineups'}
+            <Lineups />
           {:else}
             <NotFound />
           {/if}

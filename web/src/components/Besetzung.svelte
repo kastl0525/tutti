@@ -1,15 +1,20 @@
 <script lang="ts">
-  // Besetzungsraster: alle Stimmen des Katalogs, gruppiert. Volle Felder haben Noten,
+  // Besetzungsraster: die Stimmen der Besetzung des Buchs (ohne Variante alle), gruppiert. Volle Felder haben Noten,
   // gestrichelte zeigen, was noch fehlt, und führen direkt zum Hochladen.
   import type { Part } from '../lib/api';
   import { groups, shortLabel } from '../lib/catalog';
   import { plural } from '../lib/format';
 
-  let { bookId, marchId, parts }: { bookId: number; marchId: number; parts: Part[] } = $props();
+  let {
+    bookId,
+    marchId,
+    parts,
+    instruments = null,
+  }: { bookId: number; marchId: number; parts: Part[]; instruments?: string[] | null } = $props();
 
   let pages = $derived(new Map(parts.filter((p) => p.page_count > 0).map((p) => [p.instrument, p.page_count])));
   let rows = $derived(
-    groups().map((g) => {
+    groups(instruments ?? undefined).map((g) => {
       const items = g.instruments.map((i) => ({ id: i.id, label: shortLabel(i.id), n: pages.get(i.id) ?? 0 }));
       const missing = items.filter((i) => i.n === 0).length;
       return {

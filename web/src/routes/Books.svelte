@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { listBooks, createBook, renameBook, deleteBook, type Book } from '../lib/api';
+  import { listBooks, listLineups, createBook, renameBook, deleteBook, type Book, type Lineup } from '../lib/api';
   import { setTitle } from '../lib/title';
   import { confirm } from '../lib/stores/dialog';
   import { toast } from '../lib/stores/toasts';
@@ -14,6 +14,8 @@
   let newName = $state('');
   let createError = $state('');
   let busy = $state(false);
+  let lineups = $state<Lineup[]>([]);
+  let newLineup = $state('');
 
   async function load() {
     try {
@@ -29,6 +31,9 @@
   onMount(() => {
     setTitle('Marschbücher');
     load();
+    listLineups()
+      .then((l) => (lineups = l))
+      .catch(() => (lineups = []));
   });
 
   async function create(e: SubmitEvent) {
@@ -38,7 +43,7 @@
     busy = true;
     createError = '';
     try {
-      const b = await createBook(name);
+      const b = await createBook(name, newLineup === '' ? null : Number(newLineup));
       books = [...books, b].sort((a, c) => a.name.localeCompare(c.name, 'de'));
       newName = '';
       toast(`„${b.name}" angelegt`);
@@ -91,6 +96,10 @@
         aria-invalid={createError ? 'true' : undefined}
         aria-describedby={createError ? 'book-create-error' : undefined}
       />
+      <select aria-label="Besetzung des neuen Marschbuchs" bind:value={newLineup}>
+        <option value="">Alle Stimmen</option>
+        {#each lineups as l (l.id)}<option value={String(l.id)}>{l.name}</option>{/each}
+      </select>
       <button class="btn btn-primary" type="submit" disabled={busy || !newName.trim()}>Anlegen</button>
     </form>
   </div>

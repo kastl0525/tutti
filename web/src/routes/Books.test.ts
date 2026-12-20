@@ -41,7 +41,24 @@ describe('Books', () => {
     render(Books);
     await userEvent.type(await screen.findByLabelText('Name des neuen Marschbuchs'), 'Neu{Enter}');
     expect(await screen.findByRole('link', { name: /Neu/ })).toBeInTheDocument();
-    expect(api.calls.find((c) => c.method === 'POST')?.body).toEqual({ name: 'Neu' });
+    expect(api.calls.find((c) => c.method === 'POST')?.body).toEqual({ name: 'Neu', lineup_id: null });
+  });
+
+  it('creates a book with a lineup and shows it on the tile', async () => {
+    const api = mockApi({
+      'GET /api/books': [],
+      'GET /api/lineups': [{ id: 7, name: 'Kirche', instruments: ['Horn_1'], book_count: 0 }],
+      'POST /api/books': json({ id: 5, name: 'Kirchenbuch', march_count: 0, lineup_id: 7, lineup_name: 'Kirche' }, 201),
+    });
+    render(Books);
+    const select = await screen.findByRole('combobox', { name: 'Besetzung des neuen Marschbuchs' });
+    await waitFor(() => expect(within(select).getByRole('option', { name: 'Kirche' })).toBeInTheDocument());
+    expect(select).toHaveValue('');
+    await userEvent.selectOptions(select, '7');
+    await userEvent.type(screen.getByLabelText('Name des neuen Marschbuchs'), 'Kirchenbuch{Enter}');
+    const link = await screen.findByRole('link', { name: /Kirchenbuch/ });
+    expect(link).toHaveTextContent('Besetzung Kirche');
+    expect(api.calls.find((c) => c.method === 'POST')?.body).toEqual({ name: 'Kirchenbuch', lineup_id: 7 });
   });
 
   it('duplicate name shows the server message', async () => {

@@ -8,6 +8,10 @@
     deleteMarch,
     reorderMarches,
     listParts,
+    getBook,
+    listLineups,
+    setBookLineup,
+    type Lineup,
     type Book as BookT,
     type March,
     type Part,
@@ -17,7 +21,8 @@
   import { toast } from '../lib/stores/toasts';
   import { errorText, isConflict, isNotFound } from '../lib/errors';
   import { autoNumber, filterMarches, moveId, sortingEnabled } from '../lib/marches';
-  import { marchCount } from '../lib/format';
+  import { marchCount, plural } from '../lib/format';
+  import { instruments as allInstruments } from '../lib/catalog';
   import Breadcrumb from '../components/Breadcrumb.svelte';
   import EmptyState from '../components/EmptyState.svelte';
   import MarchTable from '../components/MarchTable.svelte';
@@ -43,7 +48,41 @@
   let selected = $derived(marchId ? (marches.find((m) => m.id === marchId) ?? null) : null);
   let filled = $derived(parts ? parts.filter((p) => p.page_count > 0).length : 0);
 
+  // Besetzung des Buchs: wirksame Stimmen (ohne Variante alle) und Auswahl der Variante
+  let bookInstruments = $state<string[] | null>(null);
+  let lineups = $state<Lineup[]>([]);
+  let lineupValue = $state('');
+  let lineupMsg = $state('');
+  let partsVersion = $state(0);
+  let lineupParts = $derived(bookInstruments ?? allInstruments().map((i) => i.id));
+
+  async function loadDetail() {
+    try {
+      const b = await getBook(bookId);
+      bookInstruments = b.instruments;
+      lineupValue = b.lineup_id == null ? '' : String(b.lineup_id);
+    } catch {
+      bookInstruments = null;
+    }
+  }
+
+  async function changeLineup() {
+    const value = lineupValue;
+    lineupMsg = '';
+    try {
+      await setBookLineup(bookId, value === '' ? null : Number(value));
+      await Promise.all([loadDetail(), loadMarches()]);
+      partsVersion++;
+      const name = lineups.find((l) => String(l.id) === value)?.name;
+      lineupMsg = name ? `Besetzung „${name}“ gilt jetzt für dieses Buch.` : 'Das Buch zeigt jetzt alle Stimmen.';
+    } catch (e) {
+      toast(errorText(e), 'error');
+      await loadDetail();
+    }
+  }
+
   $effect(() => {
+    void partsVersion;
     const id = marchId;
     parts = null;
     partsError = '';
@@ -85,6 +124,10 @@
   onMount(() => {
     setTitle('Marschbuch');
     load();
+    loadDetail();
+    listLineups()
+      .then((l) => (lineups = l))
+      .catch(() => (lineups = []));
   });
 
   async function saveOrder(ids: number[]) {
@@ -220,7 +263,16 @@
     <div class="page-head">
       <div>
         <h1>{bookName}</h1>
-        <p >{marchCount(marches.length)}</p>
+        <p>{marchCount(marches.length)}</p>
+        <div class="lineup">
+          <label for="book-lineup">Besetzung</label>
+          <select id="book-lineup" bind:value={lineupValue} onchange={changeLineup}>
+            <option value="">Alle Stimmen</option>
+            {#each lineups as l (l.id)}<option value={String(l.id)}>{l.name}</option>{/each}
+          </select>
+          <a href="#/besetzungen">Besetzungen verwalten</a>
+        </div>
+        {#if lineupMsg}<p class="lineup-msg" role="status">{lineupMsg}</p>{/if}
       </div>
       <form class="create" onsubmit={create}>
         <input
@@ -284,12 +336,18 @@
         {:else if parts === null}
           <p class="muted" aria-busy="true">Lade Stimmen …</p>
         {:else}
-          <p class="detail-sum">{filled} von 30 Stimmen haben Noten.</p>
+          <p class="detail-sum">{filled} von {lineupParts.length} Stimmen haben Noten.</p>
+          {#if selected.hidden_part_count}
+            <p class="muted hidden-note">
+              {plural(selected.hidden_part_count, 'Stimme mit Noten gehört', 'Stimmen mit Noten gehören')} nicht zur Besetzung
+              und {selected.hidden_part_count === 1 ? 'ist' : 'sind'} ausgeblendet. Die Noten bleiben erhalten.
+            </p>
+          {/if}
           <div class="detail-acts">
             <a class="btn btn-primary btn-sm" href={`#/hochladen?buch=${bookId}&marsch=${selected.id}`}>Noten hochladen</a>
             <a class="btn btn-sm" href={`#/maersche/${selected.id}?buch=${bookId}`}>Seiten verwalten</a>
           </div>
-          <Besetzung {bookId} marchId={selected.id} {parts} />
+          <Besetzung {bookId} marchId={selected.id} {parts} instruments={lineupParts} />
         {/if}
       </section>
     {:else if marches.length > 0}
@@ -302,6 +360,32 @@
 <style>
   .page-wide {
     max-width: 1400px;
+  }
+  .lineup {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+  .lineup label {
+    font-weight: 600;
+  }
+  .lineup select {
+    width: auto;
+    min-width: 180px;
+    max-width: 260px;
+  }
+  .hidden-note {
+    margin-bottom: 8px;
+  }
+  .lineup-msg {
+    margin-top: 6px;
+    color: var(--success);
+  }
+  .hidden-note {
+    margin-top: 4px;
+    max-width: 60ch;
   }
   .lib {
     display: grid;

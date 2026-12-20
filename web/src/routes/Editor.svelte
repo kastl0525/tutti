@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, onDestroy } from 'svelte';
-  import { previewEditorPage, saveEditorPage, closeEditorSession, editorImageUrl, type Crop } from '../lib/api';
+  import { previewEditorPage, saveEditorPage, closeEditorSession, editorImageUrl, getBook, type Crop } from '../lib/api';
   import { setTitle } from '../lib/title';
   import { errorText } from '../lib/errors';
   import { label } from '../lib/catalog';
@@ -54,7 +54,25 @@
   let saving = $state(false);
   let previewSeq = 0;
 
+  // Besetzung des Ziel-Buchs: nur diese Stimmen sind wählbar (null = alle, z. B. beim Laden)
+  let allowed = $state<string[] | null>(null);
+  let lineupName = $state<string | null>(null);
+  $effect(() => {
+    const b = bookId;
+    allowed = null;
+    lineupName = null;
+    if (b === null) return;
+    getBook(b)
+      .then((d) => {
+        if (bookId !== b) return;
+        allowed = d.instruments;
+        lineupName = d.lineup_name ?? null;
+      })
+      .catch(() => {});
+  });
+
   let page = $derived(pages[current]);
+  let outside = $derived(!!(allowed && page?.instrument && !allowed.includes(page.instrument)));
   let unsaved = $derived(pages.filter((p) => !p.saved).length);
   let replaceNumber = $derived.by(() => {
     if (!page || !marchId || !page.instrument) return undefined;
@@ -267,14 +285,20 @@
           <div class="card save">
             <h2>Speichern als</h2>
             <TargetSelect bind:bookId bind:marchId />
-            <InstrumentPicker value={page.instrument} onchange={pickInstrument} />
+            {#if lineupName}<p class="muted">Stimmen der Besetzung „{lineupName}“.</p>{/if}
+            <InstrumentPicker value={page.instrument} onchange={pickInstrument} {allowed} />
+            {#if outside}
+              <p class="notice notice-warn">
+                {label(page.instrument!)} gehört nicht zur Besetzung dieses Marschbuchs. Bitte eine andere Stimme wählen.
+              </p>
+            {/if}
             {#if replaceNumber !== undefined}
               <p class="notice notice-warn">Speichern ersetzt Seite {replaceNumber} von {label(page.instrument!)}.</p>
             {/if}
             <button
               type="button"
               class="btn btn-primary"
-              disabled={saving || !canSave(marchId, page.instrument)}
+              disabled={saving || outside || !canSave(marchId, page.instrument)}
               onclick={save}>Seite speichern</button
             >
             <p class="muted keys">Strg+S speichert, ← und → wechseln die Seite.</p>
