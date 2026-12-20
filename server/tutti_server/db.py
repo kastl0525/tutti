@@ -66,10 +66,28 @@ def _musicians_from_devices(conn: sqlite3.Connection) -> None:
     conn.execute("DROP TABLE device_instruments")
 
 
+def _keep_copy(conn: sqlite3.Connection) -> None:
+    """Vor einer Umstellung: Kopie der alten Datenbank neben der Datei (z. B. tutti.vor-v3.db), einmalig."""
+    row = next((r for r in conn.execute("PRAGMA database_list") if r[1] == "main"), None)
+    if not row or not row[2]:
+        return
+    path = Path(row[2])
+    copy = path.with_name(f"{path.stem}.vor-v{SCHEMA_VERSION}{path.suffix}")
+    if copy.exists():
+        return
+    dst = sqlite3.connect(copy)
+    try:
+        conn.backup(dst)
+    finally:
+        dst.close()
+
+
 def init_db(conn: sqlite3.Connection) -> None:
     version = conn.execute("PRAGMA user_version").fetchone()[0]
     if version >= SCHEMA_VERSION:
         return
+    if version >= 1:
+        _keep_copy(conn)
     if version >= 1:
         # v1 → v2: Bücher bekommen eine Besetzungsvariante (NULL = alle Stimmen)
         _add_column(conn, "books", "lineup_id", "INTEGER REFERENCES lineups(id) ON DELETE RESTRICT")

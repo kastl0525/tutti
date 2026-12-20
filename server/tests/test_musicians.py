@@ -137,6 +137,11 @@ def test_migrates_v2_device_assignments_to_musicians(tmp_path):
     assert devs["D"].musician_name == "Horn Florian 2"
     assert all(d.platform == "pocketbook" for d in devs.values())
     assert len(r.musicians.list()) == 3
+    # vor der Umstellung bleibt eine Kopie der alten Datenbank liegen
+    old = sqlite3.connect(tmp_path / "v2.vor-v3.db")
+    assert old.execute("PRAGMA user_version").fetchone()[0] == 2
+    assert old.execute("SELECT COUNT(*) FROM device_instruments").fetchone()[0] == 4
+    old.close()
     tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     assert "device_instruments" not in tables
     init_db(conn)  # idempotent
