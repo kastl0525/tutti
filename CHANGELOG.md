@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.3 (2026-12-20)
+
+- Abstände der Weboberfläche einheitlich im 4-px-Raster: neue Tokens `--space-1` bis `--space-10` (je 4 px mehr), alle Abstände, Innenabstände und Ränder kommen daraus statt aus einzelnen Pixelwerten. Editor und Seitenansicht passen weiterhin ohne Scrollen auf 1440 × 900.
+
 ## 2.4.2 (2026-12-20)
 
 - Weboberfläche auf Design-System-Regeln geprüft und vereinheitlicht: Schriftgrößen nur noch aus der Skala (32/21/17/16/15/14), Ecken nur aus den Radius-Tokens, ein gemeinsamer Schatten nur für Toasts, Popover und Dialoge, Karten ohne Schatten. Neue Tokens `--fs-*`, `--radius-pill`, `--shadow-pop`, `--paper`.

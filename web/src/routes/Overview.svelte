@@ -150,9 +150,9 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 20px;
-    padding: 26px 30px;
-    margin-bottom: 36px;
+    gap: var(--space-5);
+    padding: var(--space-7) var(--space-8);
+    margin-bottom: var(--space-9);
     border-radius: var(--radius-lg);
     border: 2px dashed var(--border-strong);
     background: var(--surface);
@@ -169,7 +169,7 @@
   .drop-text {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-1);
   }
   .drop-title {
     font-size: var(--fs-h2);
@@ -182,7 +182,7 @@
   .cols {
     display: flex;
     flex-wrap: wrap;
-    gap: 40px;
+    gap: var(--space-10);
     align-items: flex-start;
   }
   .todo {
@@ -191,7 +191,7 @@
   }
   .todo h1 {
     font-size: var(--fs-h2);
-    margin-bottom: 10px;
+    margin-bottom: var(--space-3);
   }
   .todo ul {
     list-style: none;
@@ -200,8 +200,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px 16px;
-    padding: 14px 0;
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-4) 0;
     border-top: 1px solid var(--border);
   }
   .todo li:last-child {
@@ -218,7 +218,7 @@
     font-size: var(--fs-ui);
   }
   .done {
-    padding: 18px 20px;
+    padding: var(--space-5) var(--space-5);
     border-radius: var(--radius-lg);
     background: var(--success-bg);
     color: var(--text);
@@ -229,7 +229,7 @@
   }
   .books h2 {
     font-size: var(--fs-h2);
-    margin-bottom: 10px;
+    margin-bottom: var(--space-3);
   }
   .books ul {
     list-style: none;
@@ -243,8 +243,8 @@
   .books li a {
     display: flex;
     justify-content: space-between;
-    gap: 12px;
-    padding: 12px 16px;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
     color: var(--text);
     text-decoration: none;
     font-weight: 600;
@@ -261,7 +261,7 @@
   }
   .all {
     display: inline-block;
-    margin: 12px 16px 0 0;
+    margin: var(--space-3) var(--space-4) 0 0;
     font-weight: 600;
   }
 </style>

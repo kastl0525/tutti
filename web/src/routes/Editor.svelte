@@ -208,7 +208,7 @@
 <div class="page wide">
   {#if !info}
     <h1>Bearbeitung nicht mehr verfügbar</h1>
-    <p class="muted" style="margin:8px 0 16px">
+    <p class="muted" style="margin: var(--space-2) 0 var(--space-4)">
       Diese Editor-Sitzung ist abgelaufen oder wurde in einem anderen Tab geöffnet. Die Datei erneut hochladen.
     </p>
     <a class="btn btn-primary" href="#/hochladen">Noten hochladen</a>
@@ -323,19 +323,19 @@
 <style>
   .wide {
     max-width: 1500px;
-    padding-top: 20px;
-    padding-bottom: 16px;
+    padding-top: var(--space-5);
+    padding-bottom: var(--space-4);
   }
   .wide :global(.page-head) {
-    margin-bottom: 14px;
+    margin-bottom: var(--space-4);
   }
   /* Seiten neben dem Titel: spart eine ganze Zeile, viele Seiten scrollen waagrecht */
   .thumbs {
     list-style: none;
     display: flex;
-    gap: 8px;
+    gap: var(--space-2);
     overflow-x: auto;
-    padding: 4px 2px;
+    padding: var(--space-1) 2px;
     flex: 1 1 240px;
     min-width: 0;
     align-self: center;
@@ -347,7 +347,7 @@
   .thumb {
     position: relative;
     width: 64px;
-    padding: 3px;
+    padding: var(--space-1);
     border: 2px solid var(--border);
     border-radius: var(--radius);
     background: var(--surface);
@@ -368,7 +368,7 @@
     left: 6px;
     bottom: 5px;
     font-size: var(--fs-sm);
-    padding: 0 4px;
+    padding: 0 var(--space-1);
     border-radius: var(--radius-sm);
     background: var(--surface);
     color: var(--text);
@@ -390,28 +390,28 @@
   .workspace {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 380px;
-    gap: 16px;
+    gap: var(--space-4);
     align-items: start;
   }
   .stage {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--space-3);
   }
   .nav {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-3);
   }
   .panes {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 14px;
+    gap: var(--space-4);
   }
   .pane-title {
     font: 650 var(--fs-sm) var(--font);
     color: var(--text-muted);
-    margin-bottom: 8px;
+    margin-bottom: var(--space-2);
   }
   .result {
     background: var(--sunken);
@@ -419,7 +419,7 @@
     min-height: 160px;
     display: grid;
     place-items: center;
-    padding: 6px;
+    padding: var(--space-2);
   }
   .result img {
     display: block;
@@ -434,18 +434,18 @@
   .side {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: var(--space-4);
   }
   .save {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--space-3);
   }
   .reset {
     margin-left: auto;
   }
   .keys {
-    margin-left: 12px;
+    margin-left: var(--space-3);
     font-size: var(--fs-sm);
   }
   @media (max-width: 1100px) {

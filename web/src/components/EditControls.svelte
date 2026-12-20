@@ -83,13 +83,13 @@
   .controls {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--space-2);
   }
   .line {
     display: grid;
     grid-template-columns: 96px minmax(0, 1fr) auto;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
     min-height: 34px;
   }
   .line .row {
@@ -102,11 +102,11 @@
   }
   .row {
     display: flex;
-    gap: 6px;
+    gap: var(--space-2);
   }
   .wrap {
     flex-wrap: wrap;
-    gap: 4px 14px;
+    gap: var(--space-1) var(--space-4);
   }
   input[type='range'] {
     width: 100%;
@@ -121,7 +121,7 @@
   .check {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-2);
     font-size: var(--fs-ui);
     font-weight: 500;
     color: var(--text);

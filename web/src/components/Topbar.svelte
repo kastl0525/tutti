@@ -84,10 +84,10 @@
   .inner {
     max-width: var(--content-w);
     margin: 0 auto;
-    padding: 0 28px;
+    padding: 0 var(--space-7);
     display: flex;
     align-items: center;
-    gap: 32px;
+    gap: var(--space-8);
     min-height: 64px;
   }
   .brand {
@@ -98,11 +98,11 @@
   ul {
     list-style: none;
     display: flex;
-    gap: 4px;
+    gap: var(--space-1);
   }
   nav a {
     display: block;
-    padding: 21px 10px 18px;
+    padding: var(--space-6) var(--space-3) var(--space-5);
     color: var(--text-muted);
     text-decoration: none;
     font-weight: 550;
@@ -119,21 +119,21 @@
     margin-left: auto;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-3);
   }
   .upload {
-    margin-right: 8px;
+    margin-right: var(--space-2);
   }
   .user {
     color: var(--text-muted);
     font-size: var(--fs-ui);
-    margin-right: 4px;
+    margin-right: var(--space-1);
   }
   @media (max-width: 760px) {
     .inner {
       flex-wrap: wrap;
-      gap: 0 16px;
-      padding: 8px 16px 0;
+      gap: 0 var(--space-4);
+      padding: var(--space-2) var(--space-4) 0;
     }
     nav {
       order: 3;
@@ -141,7 +141,7 @@
       overflow-x: auto;
     }
     nav a {
-      padding: 12px 8px 10px;
+      padding: var(--space-3) var(--space-2) var(--space-3);
     }
     .user {
       display: none;

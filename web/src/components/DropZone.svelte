@@ -51,11 +51,11 @@
     border: 1.5px dashed var(--border-strong);
     border-radius: var(--radius-lg);
     background: var(--surface-2);
-    padding: 30px 20px;
+    padding: var(--space-8) var(--space-5);
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-3);
     text-align: center;
   }
   .zone.over {

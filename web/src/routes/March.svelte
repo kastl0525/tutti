@@ -142,7 +142,7 @@
 <div class="page">
   {#if phase === 'notfound'}
     <h1>Nicht gefunden</h1>
-    <p class="muted" style="margin:8px 0 16px">Vielleicht wurde es inzwischen gelöscht.</p>
+    <p class="muted" style="margin: var(--space-2) 0 var(--space-4)">Vielleicht wurde es inzwischen gelöscht.</p>
     <a class="btn" href="#/buecher">Zu den Marschbüchern</a>
   {:else if phase === 'error'}
     <p class="notice" role="alert">{loadError}</p>
@@ -198,7 +198,7 @@
   .title {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: var(--space-4);
   }
   .plaque.big {
     font-size: 24px;
@@ -206,12 +206,12 @@
   .layout {
     display: grid;
     grid-template-columns: 250px minmax(0, 1fr);
-    gap: 16px;
+    gap: var(--space-4);
     align-items: start;
   }
   /* lange Stimmenlisten scrollen in sich, die Seite selbst passt ins Fenster */
   .list {
-    padding: 8px;
+    padding: var(--space-2);
     max-height: max(280px, calc(100vh - 330px));
     overflow-y: auto;
   }

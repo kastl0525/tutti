@@ -137,7 +137,7 @@
     max-width: var(--content-w);
     width: 100%;
     margin: 0 auto;
-    padding: 0 28px 24px;
+    padding: 0 var(--space-7) var(--space-6);
     font-size: var(--fs-sm);
     color: var(--text-muted);
     min-height: 1.5em;
@@ -149,13 +149,13 @@
     min-height: 100vh;
     display: grid;
     place-items: center;
-    padding: 20px;
+    padding: var(--space-5);
   }
   .status {
     max-width: 420px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: var(--space-4);
     align-items: flex-start;
   }
 </style>

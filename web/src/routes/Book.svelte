@@ -244,7 +244,7 @@
 <div class="page page-wide">
   {#if phase === 'notfound'}
     <h1>Nicht gefunden</h1>
-    <p class="muted" style="margin:8px 0 16px">Vielleicht wurde es inzwischen gelöscht.</p>
+    <p class="muted" style="margin: var(--space-2) 0 var(--space-4)">Vielleicht wurde es inzwischen gelöscht.</p>
     <a class="btn" href="#/buecher">Zu den Marschbüchern</a>
   {:else if phase === 'error'}
     <p class="notice" role="alert">{loadError}</p>
@@ -371,8 +371,8 @@
   .lineup {
     display: flex;
     align-items: center;
-    gap: 10px;
-    margin-top: 8px;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
     flex-wrap: wrap;
   }
   .lineup label {
@@ -384,20 +384,20 @@
     max-width: 260px;
   }
   .hidden-note {
-    margin-bottom: 8px;
+    margin-bottom: var(--space-2);
   }
   .lineup-msg {
-    margin-top: 6px;
+    margin-top: var(--space-2);
     color: var(--success);
   }
   .hidden-note {
-    margin-top: 4px;
+    margin-top: var(--space-1);
     max-width: 60ch;
   }
   .lib {
     display: grid;
     grid-template-columns: 190px minmax(380px, 1fr) minmax(0, 1fr);
-    gap: 28px;
+    gap: var(--space-7);
     align-items: start;
   }
   .rail ul {
@@ -409,8 +409,8 @@
   .rail a {
     display: flex;
     justify-content: space-between;
-    gap: 8px;
-    padding: 9px 12px;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-3);
     border-radius: var(--radius);
     color: var(--text);
     text-decoration: none;
@@ -429,7 +429,7 @@
   }
   .rail-all {
     display: inline-block;
-    margin: 10px 12px 0;
+    margin: var(--space-3) var(--space-3) 0;
     font-size: var(--fs-ui);
   }
   .main {
@@ -441,14 +441,14 @@
     min-width: 0;
   }
   .detail-empty {
-    padding: 20px;
+    padding: var(--space-5);
     border: 1px dashed var(--border-strong);
     border-radius: var(--radius-lg);
   }
   .detail-head {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--space-3);
   }
   .detail-head h2 {
     font-size: var(--fs-h2);
@@ -458,13 +458,13 @@
     font-size: var(--fs-h3);
   }
   .detail-sum {
-    margin: 6px 0 12px;
+    margin: var(--space-2) 0 var(--space-3);
   }
   .detail-acts {
     display: flex;
-    gap: 8px;
+    gap: var(--space-2);
     flex-wrap: wrap;
-    margin-bottom: 18px;
+    margin-bottom: var(--space-5);
   }
   @media (max-width: 1180px) {
     .lib {
@@ -485,27 +485,27 @@
   }
   .create {
     display: flex;
-    gap: 8px;
+    gap: var(--space-2);
   }
   .create input {
     width: 240px;
   }
   .notice {
-    margin-bottom: 14px;
+    margin-bottom: var(--space-4);
   }
   .toolbar {
     display: flex;
-    gap: 10px;
+    gap: var(--space-3);
     align-items: center;
-    margin-bottom: 12px;
+    margin-bottom: var(--space-3);
     flex-wrap: wrap;
   }
   .search {
     max-width: 320px;
-    padding-left: 12px;
+    padding-left: var(--space-3);
   }
   .hint {
     font-size: var(--fs-sm);
-    margin: -4px 0 10px;
+    margin: -4px 0 var(--space-3);
   }
 </style>

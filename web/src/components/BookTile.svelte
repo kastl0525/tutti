@@ -47,8 +47,8 @@
     list-style: none;
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 6px 12px 6px 0;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3) var(--space-2) 0;
     min-height: 76px;
   }
   .row + :global(.row) {
@@ -59,8 +59,8 @@
     min-width: 0;
     display: flex;
     align-items: baseline;
-    gap: 16px;
-    padding: 14px 20px;
+    gap: var(--space-4);
+    padding: var(--space-4) var(--space-5);
     color: var(--text);
     text-decoration: none;
     border-radius: var(--radius);
@@ -87,20 +87,20 @@
   }
   .row :global(form) {
     flex: 1;
-    padding: 8px 20px;
+    padding: var(--space-2) var(--space-5);
   }
   @media (max-width: 600px) {
     .row {
       flex-wrap: wrap;
-      padding: 6px 0 10px;
+      padding: var(--space-2) 0 var(--space-3);
     }
     .link {
       flex-direction: column;
       gap: 2px;
-      padding: 12px 16px 4px;
+      padding: var(--space-3) var(--space-4) var(--space-1);
     }
     .acts {
-      padding-left: 8px;
+      padding-left: var(--space-2);
     }
   }
 </style>

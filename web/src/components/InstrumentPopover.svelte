@@ -72,7 +72,7 @@
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-pop);
-    padding: 6px;
+    padding: var(--space-2);
   }
   .pop:focus {
     outline: none;
@@ -82,18 +82,18 @@
     font-size: var(--fs-sm);
     font-weight: 650;
     color: var(--text-muted);
-    padding: 8px 10px 4px;
+    padding: var(--space-2) var(--space-3) var(--space-1);
   }
   button {
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: var(--space-3);
     width: 100%;
     text-align: left;
     font: inherit;
     font-size: var(--fs-sm);
     color: var(--text);
-    padding: 7px 10px;
+    padding: var(--space-2) var(--space-3);
     border: none;
     background: none;
     border-radius: var(--radius);
@@ -111,6 +111,6 @@
   .none {
     font-size: var(--fs-sm);
     color: var(--text-muted);
-    padding: 9px 10px;
+    padding: var(--space-3) var(--space-3);
   }
 </style>

@@ -63,6 +63,17 @@
   --radius-sm: 6px;
   --radius-lg: 12px;
   --radius-pill: 999px; /* Chips, Toasts */
+  /* Abstände im 4-px-Raster: --space-N = N × 4 px (gap, padding, margin) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-9: 36px;
+  --space-10: 40px;
   /* Schatten nur für Ebenen über der Seite (Toast, Popover, Dialog); Karten haben Rahmen */
   --shadow-pop: 0 12px 32px -12px rgba(0, 0, 0, 0.45);
   /* Notenpapier bleibt auch im Dunkelmodus weiß */

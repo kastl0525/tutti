@@ -84,20 +84,20 @@
   .viewer {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--space-3);
     min-width: 0;
   }
   header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: var(--space-3);
   }
   .stage {
     background: var(--sunken);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 10px;
+    padding: var(--space-3);
   }
   /* Die ganze Seite passt ohne Scrollen ins Fenster (quer wie hoch) */
   img {
@@ -114,7 +114,7 @@
   .controls {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
     flex-wrap: wrap;
   }
   .pos {
