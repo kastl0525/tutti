@@ -17,7 +17,7 @@ body {
   font-family: var(--font);
   background: var(--bg);
   color: var(--text);
-  font-size: 16px;
+  font-size: var(--fs-body);
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
@@ -31,16 +31,16 @@ h3 {
   text-wrap: balance;
 }
 h1 {
-  font-size: 32px;
+  font-size: var(--fs-h1);
   letter-spacing: -0.02em;
   font-stretch: 92%;
 }
 h2 {
-  font-size: 21px;
+  font-size: var(--fs-h2);
   letter-spacing: -0.01em;
 }
 h3 {
-  font-size: 17px;
+  font-size: var(--fs-h3);
 }
 
 a {
@@ -82,7 +82,7 @@ img {
   border: 1px solid var(--border-strong);
   background: var(--surface);
   color: var(--text);
-  font: 550 15px/1.2 var(--font);
+  font: 550 var(--fs-ui)/1.2 var(--font);
   cursor: pointer;
   white-space: nowrap;
   text-decoration: none;
@@ -126,7 +126,7 @@ img {
 .btn-sm {
   padding: 6px 11px;
   min-height: 34px;
-  font-size: 14px;
+  font-size: var(--fs-sm);
 }
 .icon-btn {
   display: inline-grid;
@@ -138,7 +138,7 @@ img {
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
-  font-size: 15px;
+  font-size: var(--fs-ui);
 }
 .icon-btn:hover {
   background: var(--sunken);
@@ -147,7 +147,7 @@ img {
 
 /* ── Formulare ── */
 label {
-  font-size: 15px;
+  font-size: var(--fs-ui);
   font-weight: 600;
   color: var(--text);
 }
@@ -163,7 +163,7 @@ select {
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
-  font: 400 16px/1.3 var(--font);
+  font: 400 var(--fs-body)/1.3 var(--font);
 }
 input::placeholder {
   color: var(--text-muted);
@@ -230,7 +230,7 @@ input[aria-invalid='true'] {
 .notice {
   border-radius: var(--radius);
   padding: 10px 13px;
-  font-size: 15px;
+  font-size: var(--fs-ui);
   background: var(--danger-bg);
   color: var(--danger);
 }

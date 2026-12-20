@@ -70,8 +70,8 @@
     overflow-y: auto;
     background: var(--surface);
     border: 1px solid var(--border-strong);
-    border-radius: 11px;
-    box-shadow: 0 16px 40px -14px rgba(0, 0, 0, 0.4);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-pop);
     padding: 6px;
   }
   .pop:focus {
@@ -79,7 +79,7 @@
   }
   .glabel {
     display: block;
-    font-size: 14px;
+    font-size: var(--fs-sm);
     font-weight: 650;
     color: var(--text-muted);
     padding: 8px 10px 4px;
@@ -91,12 +91,12 @@
     width: 100%;
     text-align: left;
     font: inherit;
-    font-size: 14px;
+    font-size: var(--fs-sm);
     color: var(--text);
     padding: 7px 10px;
     border: none;
     background: none;
-    border-radius: 7px;
+    border-radius: var(--radius);
     cursor: pointer;
   }
   button:hover {
@@ -109,7 +109,7 @@
     flex: none;
   }
   .none {
-    font-size: 14px;
+    font-size: var(--fs-sm);
     color: var(--text-muted);
     padding: 9px 10px;
   }

@@ -139,7 +139,7 @@
     flex: 1;
   }
   h2 {
-    font-size: 21px;
+    font-size: var(--fs-h2);
     overflow-wrap: anywhere;
   }
   .block {
@@ -147,12 +147,12 @@
     padding-top: 12px;
   }
   h3 {
-    font: 650 14px var(--font);
+    font: 650 var(--fs-sm) var(--font);
     color: var(--text-muted);
     margin-bottom: 8px;
   }
   .note {
-    font-size: 15px;
+    font-size: var(--fs-ui);
     color: var(--text-muted);
     margin-bottom: 10px;
   }
@@ -165,7 +165,7 @@
     position: relative;
   }
   .add {
-    font: 600 14px var(--font);
+    font: 600 var(--fs-sm) var(--font);
     color: var(--accent-ink);
     padding: 6px 12px;
     min-height: 34px;
@@ -199,7 +199,7 @@
     overflow-wrap: anywhere;
   }
   .dev-meta {
-    font-size: 14px;
+    font-size: var(--fs-sm);
     color: var(--text-muted);
   }
   .foot {

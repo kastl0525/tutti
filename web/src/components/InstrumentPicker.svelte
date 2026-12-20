@@ -81,7 +81,7 @@
     gap: 8px;
   }
   legend {
-    font-size: 14px;
+    font-size: var(--fs-sm);
     font-weight: 600;
     color: var(--text-muted);
     margin-bottom: 6px;
@@ -99,7 +99,7 @@
     margin-top: 2px;
   }
   .plabel {
-    font-size: 14px;
+    font-size: var(--fs-sm);
     font-weight: 600;
     color: var(--text-muted);
     margin-right: 4px;
@@ -115,7 +115,7 @@
     border: 1px solid var(--border-strong);
     background: var(--surface);
     color: var(--text);
-    font-size: 14px;
+    font-size: var(--fs-sm);
     font-weight: 500;
     cursor: pointer;
     min-width: 0;
@@ -128,7 +128,7 @@
   .part {
     justify-content: center;
     min-width: 44px;
-    font-size: 15px;
+    font-size: var(--fs-ui);
   }
   .opt input {
     position: absolute;

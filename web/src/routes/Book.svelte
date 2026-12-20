@@ -430,7 +430,7 @@
   .rail-all {
     display: inline-block;
     margin: 10px 12px 0;
-    font-size: 15px;
+    font-size: var(--fs-ui);
   }
   .main {
     min-width: 0;
@@ -451,11 +451,11 @@
     gap: 12px;
   }
   .detail-head h2 {
-    font-size: 26px;
+    font-size: var(--fs-h2);
     letter-spacing: -0.02em;
   }
   .detail-head .plaque {
-    font-size: 20px;
+    font-size: var(--fs-h3);
   }
   .detail-sum {
     margin: 6px 0 12px;
@@ -505,7 +505,7 @@
     padding-left: 12px;
   }
   .hint {
-    font-size: 14px;
+    font-size: var(--fs-sm);
     margin: -4px 0 10px;
   }
 </style>

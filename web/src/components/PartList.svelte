@@ -41,7 +41,7 @@
     gap: 10px;
     padding: 8px 10px;
     border: 1px solid transparent;
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: transparent;
     color: var(--text);
     font: inherit;
@@ -66,7 +66,7 @@
     flex: 1;
   }
   .count {
-    font-size: 14px;
+    font-size: var(--fs-sm);
     color: inherit;
     opacity: 0.9;
   }

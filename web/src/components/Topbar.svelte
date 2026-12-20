@@ -126,7 +126,7 @@
   }
   .user {
     color: var(--text-muted);
-    font-size: 15px;
+    font-size: var(--fs-ui);
     margin-right: 4px;
   }
   @media (max-width: 760px) {

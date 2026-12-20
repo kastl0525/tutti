@@ -138,7 +138,7 @@
     width: 100%;
     margin: 0 auto;
     padding: 0 28px 24px;
-    font-size: 14px;
+    font-size: var(--fs-sm);
     color: var(--text-muted);
     min-height: 1.5em;
   }

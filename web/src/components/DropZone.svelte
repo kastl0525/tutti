@@ -62,8 +62,10 @@
     border-color: var(--accent);
     background: var(--accent-soft);
   }
+  /* gesperrt ohne Transparenz: der Text muss lesbar bleiben (4.5:1) */
   .zone.disabled {
-    opacity: 0.6;
+    background: var(--surface-2);
+    border-color: var(--border);
   }
   svg {
     width: 30px;
@@ -80,5 +82,8 @@
   }
   .zone.disabled .as-btn {
     cursor: not-allowed;
+    background: var(--sunken);
+    border-color: var(--border-strong);
+    color: var(--text-muted);
   }
 </style>

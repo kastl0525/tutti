@@ -92,7 +92,7 @@
       {#if kind === 'konzert'}
         <p>Konzertmappen enthalten Stücke für Konzerte und Proben, nummeriert wie Märsche. Sie erscheinen nur auf Tablets.</p>
       {:else}
-        <p>Jedes Marschbuch enthält die Märsche in der Reihenfolge der Mappe.</p>
+        <p>Jedes Marschbuch enthält die Märsche in fester Reihenfolge, wie auf der Marschkarte.</p>
       {/if}
     </div>
     <form class="create" onsubmit={create}>

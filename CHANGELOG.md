@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.2 (2026-12-20)
+
+- Weboberfläche auf Design-System-Regeln geprüft und vereinheitlicht: Schriftgrößen nur noch aus der Skala (32/21/17/16/15/14), Ecken nur aus den Radius-Tokens, ein gemeinsamer Schatten nur für Toasts, Popover und Dialoge, Karten ohne Schatten. Neue Tokens `--fs-*`, `--radius-pill`, `--shadow-pop`, `--paper`.
+- Barrierefreiheit: Im Dunkelmodus hatte der Logo-Link keinen Namen für Screenreader; die gesperrte Ablagefläche beim Hochladen war zu kontrastarm. Beides behoben, alle Seiten in Hell und Dunkel ohne Befund (axe, WCAG 2.1 AA).
+- Texte nach `docs/wording.md` nachgezogen (Besetzungen ohne „du“, „Musikern zuweisen“ statt „Geräten“, „synchronisieren“ statt „Sync“, kein „Mappe“); der Hinweis beim ersten Start nennt `tutti-server.exe set-password`. „Anlegen“ bei eigenen Stimmen ist wie überall ein Hauptbutton.
+
 ## 2.4.1 (2026-12-20)
 
 - Bildeditor: Stimmenauswahl in zwei Schritten, erst das Register (Horn), dann die Nummer (2); Register mit nur einer Stimme werden direkt gewählt. Der Button sagt, wohin gespeichert wird („Seite speichern als Horn 2“). Bearbeitungsregler kompakter, Seitenvorschaubilder neben dem Titel. Auf einem 1440 × 900-Bildschirm passt alles ohne Scrollen.

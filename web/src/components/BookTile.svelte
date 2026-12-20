@@ -72,7 +72,7 @@
     text-underline-offset: 6px;
   }
   .name {
-    font-size: 21px;
+    font-size: var(--fs-h2);
     font-weight: 650;
     letter-spacing: -0.01em;
     overflow-wrap: anywhere;

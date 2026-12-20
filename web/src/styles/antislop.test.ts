@@ -26,6 +26,8 @@ describe('Anti-Slop', () => {
   });
   it('Fließtext mindestens 16px', () => {
     const base = readFileSync(join(root, 'styles/base.css'), 'utf8');
-    expect(base).toMatch(/body\s*\{[^}]*font-size:\s*16px/);
+    const tokens = readFileSync(join(root, 'styles/tokens.css'), 'utf8');
+    expect(base).toMatch(/body\s*\{[^}]*font-size:\s*var\(--fs-body\)/);
+    expect(tokens).toMatch(/--fs-body:\s*16px/);
   });
 });

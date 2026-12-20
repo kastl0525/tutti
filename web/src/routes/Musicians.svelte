@@ -333,7 +333,7 @@
     box-shadow: inset 0 0 0 1px var(--brass);
   }
   .new h2 {
-    font-size: 21px;
+    font-size: var(--fs-h2);
   }
   .new ul {
     list-style: none;
@@ -359,7 +359,7 @@
     font-weight: 650;
   }
   .dev-meta {
-    font-size: 14px;
+    font-size: var(--fs-sm);
     color: var(--text-muted);
   }
   .dev-actions,

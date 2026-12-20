@@ -69,7 +69,7 @@
     {#if showSetup}
       <div class="notice notice-warn" role="alert">
         Noch kein Passwort gesetzt. Am Server-PC einmalig
-        <code>tutti-server set-password</code> ausführen, dann diese Seite neu laden.
+        <code>tutti-server.exe set-password</code> ausführen, dann diese Seite neu laden.
       </div>
     {:else if error}
       <div class="notice" role="alert" id="login-error">{error}</div>
@@ -122,7 +122,6 @@
     width: 100%;
     max-width: 380px;
     padding: 30px;
-    box-shadow: var(--shadow);
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -133,7 +132,7 @@
     gap: 10px;
   }
   h1 {
-    font-size: 22px;
+    font-size: var(--fs-h2);
     margin-top: 8px;
   }
   .sub {

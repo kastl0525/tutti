@@ -107,9 +107,9 @@
     height: auto;
     max-width: 100%;
     max-height: max(280px, calc(100vh - 450px));
-    background: #fff;
+    background: var(--paper);
     cursor: pointer;
-    box-shadow: 0 4px 14px -8px rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--border);
   }
   .controls {
     display: flex;
@@ -118,7 +118,7 @@
     flex-wrap: wrap;
   }
   .pos {
-    font-size: 14px;
+    font-size: var(--fs-sm);
     color: var(--text-muted);
   }
   .spacer {
