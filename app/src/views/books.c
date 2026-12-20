@@ -55,14 +55,14 @@ static void render(void) {
     for (i = 0; i < count; i++) {
         const Book *b = &g_app.lib->books[first + i];
         Rect r = tile(i, count);
-        int sel = first + i == g_app.book;
         int pad = r.w / 16;
-        ui_box(r.x, r.y, r.w, r.h, L->radius_lg, sel, DGRAY);
-        ui_font(F_SM, sel ? WHITE : BLACK);
+        /* keine Hervorhebung des zuletzt benutzten Buchs: gewählt wird per Antippen, die Tasten blättern nur */
+        ui_box(r.x, r.y, r.w, r.h, L->radius_lg, 0, DGRAY);
+        ui_font(F_SM, BLACK);
         DrawTextRect(r.x + pad, r.y + pad, r.w - 2 * pad, r.h - 3 * pad - L->font_xs, b->name,
                      ALIGN_CENTER | VALIGN_MIDDLE | DOTS);
         snprintf(buf, sizeof buf, "%d M\xc3\xa4rsche", b->n_marches);
-        ui_text(F_XS, sel ? WHITE : DGRAY, r.x + pad, r.y + r.h - pad - L->font_xs * 3 / 2,
+        ui_text(F_XS, DGRAY, r.x + pad, r.y + r.h - pad - L->font_xs * 3 / 2,
                 r.w - 2 * pad, L->font_xs * 3 / 2, buf, ALIGN_CENTER);
     }
     if (n_pages() > 1) {
