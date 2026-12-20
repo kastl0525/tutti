@@ -29,7 +29,7 @@ Aus dem [neuesten Release](https://github.com/kastl0525/tutti/releases) laden:
 
 Details: [docs/release.md](docs/release.md).
 
-**Code signing policy:** [CODE_SIGNING.md](CODE_SIGNING.md) (Rollen, was signiert wird, Datenschutz). Kostenlose Code-Signierung des Windows-Servers über die SignPath Foundation ist beantragt; bis dahin warnt Windows SmartScreen vor einem „unbekannten Herausgeber“ – „Weitere Informationen → Trotzdem ausführen“.
+**Code signing policy:** [CODE_SIGNING.md](CODE_SIGNING.md) (Rollen, was signiert wird, Datenschutz). Der Windows-Server ist derzeit nicht signiert; Windows SmartScreen warnt deshalb vor einem „unbekannten Herausgeber“ – „Weitere Informationen → Trotzdem ausführen“.
 
 ## Repository
 
