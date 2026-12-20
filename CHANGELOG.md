@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.1 (2026-12-20)
+
+- Eigene Stimmen lassen sich unter *Besetzungen* jetzt auch umbenennen. Der neue Name erscheint auf den PocketBooks beim nächsten Sync.
+- Die Windows-exe trägt Produktname „Tutti“ und Version in ihren Dateieigenschaften (Explorer › Eigenschaften › Details); Voraussetzung für die beantragte Code-Signierung.
+- Umbenennen-Felder bleiben nach einem Fehler (z. B. Name schon vergeben) offen, statt still zu scheitern.
+
 ## 2.3.0 (2026-12-20)
 
 - Neu: **Besetzungen.** Unter *Besetzungen* legt der Kapellmeister Varianten an, zum Beispiel „Kirche“ oder „Kleine Besetzung“, und wählt für jede die benötigten Stimmen, registerweise mit „Alle …“. Beim Anlegen eines Marschbuchs wählt er eine Variante (oder „Alle Stimmen“); im Buch lässt sie sich jederzeit wechseln. Änderungen an einer Variante gelten für alle Bücher, die sie verwenden.

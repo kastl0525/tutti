@@ -108,4 +108,35 @@ describe('Lineups', () => {
     await waitFor(() => expect(screen.queryByText('Akkordeon')).toBeNull());
     expect(api.calls.some((c) => c.method === 'DELETE')).toBe(true);
   });
+
+  it('renames a custom part and reloads the catalog', async () => {
+    const api = mockApi({
+      'GET /api/lineups': [],
+      'GET /api/instruments': [{ id: 'Eigen_1', name: 'Akkordeon', group: 'sonstige' }],
+      'PATCH /api/instruments/Eigen_1': json({ id: 'Eigen_1', name: 'Steirische', group: 'sonstige' }),
+      'GET /api/catalog': { groups: [], instruments: [] },
+    });
+    render(Lineups);
+    await userEvent.click(await screen.findByRole('button', { name: 'Akkordeon umbenennen' }));
+    const input = screen.getByRole('textbox', { name: 'Neuer Name für Akkordeon' });
+    await userEvent.clear(input);
+    await userEvent.type(input, 'Steirische{Enter}');
+    expect(await screen.findByText('Steirische')).toBeInTheDocument();
+    expect(api.calls.find((c) => c.method === 'PATCH')?.body).toEqual({ name: 'Steirische' });
+    await waitFor(() => expect(api.calls.some((c) => c.url.endsWith('/api/catalog'))).toBe(true));
+  });
+
+  it('shows why a rename failed', async () => {
+    mockApi({
+      'GET /api/lineups': [],
+      'GET /api/instruments': [{ id: 'Eigen_1', name: 'Akkordeon', group: 'sonstige' }],
+      'PATCH /api/instruments/Eigen_1': apiError(409, 'conflict', 'Name ist bereits vergeben'),
+    });
+    render(Lineups);
+    await userEvent.click(await screen.findByRole('button', { name: 'Akkordeon umbenennen' }));
+    const input = screen.getByRole('textbox', { name: 'Neuer Name für Akkordeon' });
+    await userEvent.clear(input);
+    await userEvent.type(input, 'Horn 1{Enter}');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Name ist bereits vergeben');
+  });
 });
