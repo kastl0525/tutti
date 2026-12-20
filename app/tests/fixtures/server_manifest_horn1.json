@@ -2,6 +2,7 @@
   "books": [
     {
       "id": 2,
+      "kind": "marsch",
       "marches": [
         {
           "id": 3,
@@ -34,6 +35,7 @@
     },
     {
       "id": 1,
+      "kind": "marsch",
       "marches": [
         {
           "id": 4,

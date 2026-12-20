@@ -60,3 +60,11 @@ def register(client, serial="JZ4E0800667221W000U9", model="PB700"):
 
 def bearer(token):
     return {"Authorization": f"Bearer {token}"}
+
+
+def assign(repos, device_id, instruments):
+    """Weist einem Gerät Stimmen zu – über einen Musiker, wie im Web (einer pro Gerät)."""
+    dev = repos.devices.get(device_id)
+    mid = dev.musician_id or repos.musicians.create(f"Musiker {device_id}").id
+    repos.devices.assign(device_id, mid)
+    repos.musicians.set_instruments(mid, instruments)

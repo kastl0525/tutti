@@ -19,7 +19,7 @@ def book(repos):
 def test_schema_version(tmp_path):
     conn = connect(tmp_path / "t.db")
     init_db(conn)
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == 2
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == 3
     init_db(conn)  # idempotent
     assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
 
@@ -119,7 +119,9 @@ def test_next_page_number(repos, book):
 def test_devices(repos):
     d = repos.devices.create("JZ4E", "PB700", "tokhash")
     assert repos.devices.get(d.id).instruments == []
-    repos.devices.set_instruments(d.id, ["Horn_1", "Trompete_2"])
+    m = repos.musicians.create("Florian")
+    repos.devices.assign(d.id, m.id)
+    repos.musicians.set_instruments(m.id, ["Horn_1", "Trompete_2"])
     assert repos.devices.get(d.id).instruments == ["Trompete_2", "Horn_1"]  # catalog order
     assert repos.devices.allowed(d.id, "Horn_1") is True
     assert repos.devices.allowed(d.id, "Posaune_1") is False

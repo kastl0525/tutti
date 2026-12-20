@@ -3,7 +3,7 @@
 import io
 
 import pytest
-from conftest import bearer, make_png, register
+from conftest import assign, bearer, make_png, register
 
 from tutti_server.store import NotInLineupError
 
@@ -56,7 +56,7 @@ def test_hidden_notes_come_back_when_part_returns(admin, church):
 def test_device_gets_book_only_for_parts_in_lineup(client, services, church):
     repos, _ = services
     d = register(client)
-    repos.devices.set_instruments(d["device_id"], ["Horn_1", "Horn_2", church["akk"]])
+    assign(repos, d["device_id"], ["Horn_1", "Horn_2", church["akk"]])
     h = bearer(d["token"])
     books = lambda i: client.get(f"/api/device/manifest/{i}", headers=h).get_json()["books"]  # noqa: E731
     assert [b["name"] for b in books("Horn_1")] == ["Kirchenbuch"]
@@ -67,24 +67,24 @@ def test_device_gets_book_only_for_parts_in_lineup(client, services, church):
 def test_device_me_sends_names_for_custom_instruments(client, services, church):
     repos, _ = services
     d = register(client)
-    repos.devices.set_instruments(d["device_id"], ["Horn_1", church["akk"]])
+    assign(repos, d["device_id"], ["Horn_1", church["akk"]])
     me = client.get("/api/device/me", headers=bearer(d["token"])).get_json()
     assert me["instruments"] == ["Horn_1", church["akk"]]
     assert me["labels"] == {"Horn_1": "Horn 1", church["akk"]: "Akkordeon"}
 
 
-def test_assign_custom_instrument_to_device(admin, client, church):
-    d = register(client)
-    r = admin.put(f"/api/devices/{d['device_id']}/instruments", json={"instruments": [church["akk"]]})
+def test_assign_custom_instrument_to_musician(admin, church):
+    mid = admin.post("/api/musicians", json={"name": "Anna"}).get_json()["id"]
+    r = admin.put(f"/api/musicians/{mid}/instruments", json={"instruments": [church["akk"]]})
     assert r.status_code == 200 and r.get_json()["instruments"] == [church["akk"]]
-    r = admin.put(f"/api/devices/{d['device_id']}/instruments", json={"instruments": ["Eigen_99"]})
+    r = admin.put(f"/api/musicians/{mid}/instruments", json={"instruments": ["Eigen_99"]})
     assert r.status_code == 400
 
 
 def test_page_of_hidden_part_is_not_served_to_device(client, services, church):
     repos, _ = services
     d = register(client)
-    repos.devices.set_instruments(d["device_id"], ["Horn_2"])
+    assign(repos, d["device_id"], ["Horn_2"])
     pid = repos.pages.list(church["march"].id, "Horn_2")[0].id
     r = client.get(f"/api/device/pages/{pid}", headers=bearer(d["token"]))
     assert r.status_code == 403

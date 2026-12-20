@@ -7,7 +7,9 @@ from dataclasses import dataclass, fields
 
 from PIL import Image, ImageEnhance, ImageFilter, ImageOps, UnidentifiedImageError
 
-CANONICAL_SIZE = (1680, 1264)
+CANONICAL_SIZE = (1680, 1264)  # Marschbuch: PocketBook Era quer
+KONZERT_SIZE = (1654, 2339)  # Konzertmappe: A4 hoch, 200 dpi
+PAGE_SIZES = {"marsch": CANONICAL_SIZE, "konzert": KONZERT_SIZE}
 MAX_PAGES = 200
 PDF_DPI = 200
 Image.MAX_IMAGE_PIXELS = 120_000_000  # schützt vor Dekompressionsbomben
@@ -99,15 +101,15 @@ def apply_ops(img: Image.Image, ops: EditOps) -> Image.Image:
     return out
 
 
-def fit_canonical(img: Image.Image) -> Image.Image:
-    """Skaliert auf 1680×1264 (Seitenverhältnis bleibt), Rest weiß, Graustufen."""
+def fit_canonical(img: Image.Image, size: tuple[int, int] = CANONICAL_SIZE) -> Image.Image:
+    """Skaliert auf das Seitenformat (Seitenverhältnis bleibt), Rest weiß, Graustufen."""
     src = img.convert("L")
-    tw, th = CANONICAL_SIZE
+    tw, th = size
     scale = min(tw / src.width, th / src.height)
-    size = (max(1, round(src.width * scale)), max(1, round(src.height * scale)))
-    resized = src.resize(size, Image.Resampling.LANCZOS)
-    canvas = Image.new("L", CANONICAL_SIZE, 255)
-    canvas.paste(resized, ((tw - size[0]) // 2, (th - size[1]) // 2))
+    fit = (max(1, round(src.width * scale)), max(1, round(src.height * scale)))
+    resized = src.resize(fit, Image.Resampling.LANCZOS)
+    canvas = Image.new("L", size, 255)
+    canvas.paste(resized, ((tw - fit[0]) // 2, (th - fit[1]) // 2))
     return canvas
 
 

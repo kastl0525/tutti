@@ -5,7 +5,7 @@ from __future__ import annotations
 from flask import Blueprint, current_app, request, send_file
 
 from ..errors import ApiError
-from ..images import EditOps
+from ..images import PAGE_SIZES, EditOps
 from .deps import json_body, pages, repos, store
 
 bp = Blueprint("editor", __name__, url_prefix="/api/editor/sessions")
@@ -61,8 +61,11 @@ def get_preview(sid: str, i: int):
 
 @bp.post("/<sid>/pages/<int:i>/preview")
 def make_preview(sid: str, i: int):
-    ops = _ops(json_body())
-    return _png(_guard(sessions().preview, sid, i, ops))
+    body = json_body()
+    kind = body.get("format", "marsch")
+    if kind not in PAGE_SIZES:
+        raise ApiError(400, "invalid", "format muss marsch oder konzert sein")
+    return _png(_guard(sessions().preview, sid, i, _ops(body), kind))
 
 
 @bp.post("/<sid>/pages/<int:i>/save")
@@ -76,8 +79,8 @@ def save(sid: str, i: int):
         raise ApiError(400, "unknown_instrument", "Unbekannte Stimme")
     if number is not None and (type(number) is not int or number < 1):
         raise ApiError(400, "invalid", "number muss eine positive ganze Zahl sein")
-    repos().marches.get(march_id)
-    png = _guard(sessions().render, sid, i, ops)
+    kind = repos().books.get(repos().marches.get(march_id).book_id).kind
+    png = _guard(sessions().render, sid, i, ops, kind)
     page = pages().add(march_id, instrument, png, number)
     return {"page_id": page.id, "number": page.number, "hash": page.hash}, 201
 
