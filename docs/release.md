@@ -26,7 +26,7 @@ Backups: täglich und bei jedem Start ein Zip in `backups\` (Datenbank + Notenbi
 
 ## PocketBook-App installieren
 
-1. PocketBook per USB an den Server-PC hängen und im Web unter *Geräte › Tutti auf ein PocketBook installieren* auf *Tutti installieren* klicken (App, Symbol, Bodenleiste; `docs/pocketbook-install.md`). Danach auswerfen und neu starten. Von Hand geht es auch: `tutti.app` aus `tutti-<version>-pocketbook.zip` nach `applications/` kopieren.
+1. PocketBook per USB an den Server-PC hängen und im Web unter *Musiker › Tutti auf ein PocketBook installieren* auf *Tutti installieren* klicken (App, Symbol, Bodenleiste; `docs/pocketbook-install.md`). Danach auswerfen und neu starten. Von Hand geht es auch: `tutti.app` aus `tutti-<version>-pocketbook.zip` nach `applications/` kopieren.
 2. Am Gerät unter „Anwendungen" Tutti starten. Beim ersten Sync registriert sich das Gerät; im Web unter „Geräte" Instrumente zuweisen, dann erneut synchronisieren.
 3. Gerätedaten liegen unter `/mnt/ext1/tutti/`.
 

@@ -18,10 +18,13 @@ Gilt für die Weboberfläche, die PocketBook-App und Fehlermeldungen des Servers
 | Stimme | Instrument, Part | Was ein Gerät bekommt und wofür Noten hochgeladen werden: Horn 1, Klar. Es, eigene Stimmen |
 | Register | Gruppe | Horn, Trompete, Klarinette … (eine Ebene über der Stimme) |
 | Marschbuch | Buch, Mappe | Sammlung von Märschen in fester Reihenfolge |
-| Marsch | Stück, Titel | |
+| Marsch | Stück, Titel | Im Marschbuch |
+| Konzertmappe | Konzertbuch, Mappe | Sammlung für Konzerte und Proben, nummeriert wie Marschbücher, nur auf dem Tablet |
+| Stück | Titel, Werk | In der Konzertmappe |
+| Musiker | Person, Benutzer | Hat Stimmen und Geräte; Stimmen gelten für alle seine Geräte |
 | Nummer | Anzeigenummer | Die Zahl auf der Messing-Plakette |
 | Besetzung | Lineup | Auswahl von Stimmen für ein Marschbuch |
-| Gerät | PocketBook (im Fließtext), E-Reader | Das PocketBook eines Musikers; „PocketBook“ nur, wo es um das Produkt geht (Installation per USB) |
+| Gerät | E-Reader | PocketBook oder Tablet eines Musikers; „PocketBook“/„Tablet“, wo die Art zählt |
 | synchronisieren | Sync, abgleichen | Verb; Button am Gerät heißt „Jetzt synchronisieren“ |
 | zuweisen | vergeben | Stimmen einem Gerät zuweisen |
 | Server | Tutti-Server, tutti-server | Der PC-Teil; im Fehlerfall „Läuft Tutti am PC?“ |

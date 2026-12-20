@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.0 (2026-12-20)
+
+- Neu: **Musiker.** Der Reiter *Musiker* ersetzt *Geräte*. Stimmen werden einem Musiker zugewiesen und gelten für alle seine Geräte. Neue Geräte stehen oben unter „Neue Geräte“ und werden mit einer Auswahl einem Musiker zugeordnet (oder einem neu angelegten). Ansicht als Kacheln oder Liste, mit Suche nach Name, Stimme oder Gerät und Filtern (ohne Stimme, ohne Gerät, mit Tablet, lange nicht synchronisiert, Register). Bestehende Zuweisungen werden beim ersten Start übernommen: jedes Gerät mit Stimmen wird ein Musiker mit seinem Namen; vorher legt der Server eine Kopie der alten Datenbank an (`data/tutti.vor-v3.db`).
+- Neu: **Konzertmappen** für Konzerte und Proben, mit Stücken und Nummern wie im Marschbuch. Noten dafür werden im A4-Hochformat (1654 × 2339) gespeichert; der Bildeditor zeigt die Vorschau im Format des Ziels.
+- Neu: **Tablet-App für Android** (erste Fassung): findet den Server im WLAN, meldet sich an, lädt Marschbücher und Konzertmappen der Stimme, blättert per Wischen, Tippen am Rand oder Pedal, zeigt quer zwei Seiten nebeneinander und erlaubt farbige Markierungen, die auf dem Tablet bleiben. Release-Datei `tutti-<version>-android.apk`, Anleitung in `docs/android.md`.
+- PocketBook-App: Buttons, Zeilen, Kacheln und Karten haben jetzt dieselbe Form (gleiche Ecken und Rahmen); die schwarze Markierung des zuletzt benutzten Buchs bzw. Marsches entfällt, weil die Tasten nur blättern. Ein PocketBook bekommt weiterhin nur Marschbücher.
+- Weboberfläche: Seiten nutzen die Bildschirmbreite besser (bis 1400 px statt 1040 px); restliche „bitte“ aus den Texten entfernt.
+
 ## 2.3.2 (2026-12-20)
 
 - Texte in Weboberfläche und PocketBook-App überarbeitet: ohne „du“, kürzer und mit einheitlichen Begriffen. Was ein Gerät bekommt, heißt jetzt überall „Stimme“ (nicht mehr mal „Instrument“), dazu durchgehend „Marschbuch“, „Nummer“ und „synchronisieren“ statt „Sync“. Die Regeln stehen in `docs/wording.md`.

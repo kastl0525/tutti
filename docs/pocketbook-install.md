@@ -1,6 +1,6 @@
 # Tutti per USB auf ein PocketBook installieren
 
-Im Web unter **Geräte › Tutti auf ein PocketBook installieren**. Das PocketBook muss per USB an dem PC hängen, auf dem der Server läuft (am Gerät „PC-Verbindung“ wählen); der Browser kann auch ein anderes Gerät sein.
+Im Web unter **Musiker › Tutti auf ein PocketBook installieren**. Das PocketBook muss per USB an dem PC hängen, auf dem der Server läuft (am Gerät „PC-Verbindung“ wählen); der Browser kann auch ein anderes Gerät sein.
 
 ## Was der Server erkennt
 
