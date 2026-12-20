@@ -13,6 +13,7 @@ Manueller Abnahmetest der App auf einer echten Era (Firmware U700.6.8.x). Alles,
 |---|---|---|---|
 | 1 | App starten | Leeres Bücherraster „Noch kein Instrument gewählt.“, Querformat, kein Systempanel | [ ] |
 | 1a | Era per USB an den Server-PC, Web › Geräte › „Tutti installieren“ (Bodenleiste angehakt), auswerfen, neu starten | Tutti in den Programmen und in der Bodenleiste, jeweils mit eigenem Symbol (i mit Achtelnote), nur einmal vorhanden | [ ] |
+| 1b | Web › Geräte: Kapellen-Logo hochladen, Era anstecken, „Tutti aktualisieren“ mit „Kapellen-Logo als Ausschaltbild“, auswerfen, neu starten, dann ausschalten | Beim Ausschalten erscheint das Kapellen-Logo; Einstellungen am Gerät unverändert (Sprache, Tasten, Licht) | [ ] |
 | 2 | Einstellungen (`=`) → „Jetzt synchronisieren“ | Tutti-Logo oben; „Verbinde mit WLAN …“ → „Suche Server …“ → „Melde Gerät an …“ → „Warten auf Zuweisung“ mit Seriennummer | [ ] |
 | 3 | Web → Geräte | Gerät erscheint als „wartet auf Zuweisung“, Seriennummer stimmt mit Schritt 2 überein | [ ] |
 | 4 | Im Web Horn 1 und Posaune 2 zuweisen, am Gerät erneut synchronisieren | Auswahl zeigt nur „Horn“ und „Posaune“, darunter nur die zugewiesene Stimme | [ ] |

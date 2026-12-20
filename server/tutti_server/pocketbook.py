@@ -9,11 +9,15 @@ Die Firmware liest beide beim Neustart; Einträge mit "U_"-Kennung sind für Nut
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import os
 import uuid
+import zlib
 from dataclasses import dataclass
 from pathlib import Path
+
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from .resources import resource
 
@@ -25,6 +29,8 @@ ICON_FOCUSED_FILE = "tutti_f.bmp"
 DEVICE_APP_PATH = "/mnt/ext1/applications/" + APP_FILE
 BACKUP_SUFFIX = ".vor-tutti"
 DEFAULT_BAR = ["PB_Library", "PB_Settings", "SYS_Apps"]
+OFFLOGO_NAME = "tutti_kapelle"  # fester Dateiname: Nutzertexte kommen nie in Pfade
+SCREEN = (1680, 1264)
 
 
 class InstallError(Exception):
@@ -45,6 +51,7 @@ class PocketBook:
     app: str  # "missing" | "outdated" | "current"
     icon: bool
     in_bar: bool
+    logo: bool = False
 
 
 def load_bundle() -> Bundle | None:
@@ -173,6 +180,80 @@ def patch_bar(bar: dict | None) -> dict:
     return dict(bar, applications=clean)
 
 
+# ---- global.cfg: "key=value"-Zeilen, Leerzeile, "#" + CRC32 (hex) über alles davor ----
+
+def parse_global(raw: bytes) -> list[str]:
+    body, sep, tail = raw.rpartition(b"\n#")
+    want = tail.strip().decode("ascii", "replace")
+    if not sep or format(zlib.crc32(body) & 0xFFFFFFFF, "08x") != want:
+        raise InstallError("global.cfg auf dem PocketBook hat eine unbekannte Prüfsumme; nichts geändert.")
+    try:
+        text = body.decode("utf-8")
+    except UnicodeDecodeError as e:
+        raise InstallError("global.cfg auf dem PocketBook ist nicht lesbar; nichts geändert.") from e
+    lines = text.split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    return lines
+
+
+def render_global(lines: list[str]) -> bytes:
+    body = "".join(line + "\n" for line in lines).encode("utf-8")
+    return body + b"\n#" + format(zlib.crc32(body) & 0xFFFFFFFF, "08x").encode("ascii") + b"\n"
+
+
+def set_key(lines: list[str], key: str, value: str) -> list[str]:
+    new = f"{key}={value}"
+    out = list(lines)
+    for i, line in enumerate(out):
+        if line.split("=", 1)[0] == key:
+            out[i] = new
+            return out
+    pos = next((i for i, line in enumerate(out) if "=" in line and line > new), len(out))
+    out.insert(pos, new)
+    return out
+
+
+def _get_key(lines: list[str], key: str) -> str | None:
+    for line in lines:
+        k, _, v = line.partition("=")
+        if k == key:
+            return v
+    return None
+
+
+# ---- Kapellen-Logo ----
+
+def normalize_logo(data: bytes) -> bytes:
+    """Beliebiges Bild → PNG in Bildschirmgröße, eingepasst auf der Randfarbe des Bildes."""
+    try:
+        img = Image.open(io.BytesIO(data))
+        img.load()
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as e:
+        raise ValueError("Kein lesbares Bild (PNG, JPG oder BMP).") from e
+    img = ImageOps.exif_transpose(img)
+    rgba = img.convert("RGBA")
+    corners = [rgba.getpixel(p) for p in ((0, 0), (rgba.width - 1, 0), (0, rgba.height - 1),
+                                          (rgba.width - 1, rgba.height - 1))]
+    opaque = [c[:3] for c in corners if c[3] > 128]
+    bg = tuple(sorted(ch)[len(ch) // 2] for ch in zip(*opaque, strict=True)) if opaque else (255, 255, 255)
+    flat = Image.new("RGB", rgba.size, bg)
+    flat.paste(rgba, mask=rgba.getchannel("A"))
+    fitted = ImageOps.contain(flat, SCREEN, Image.LANCZOS)
+    canvas = Image.new("RGB", SCREEN, bg)
+    canvas.paste(fitted, ((SCREEN[0] - fitted.width) // 2, (SCREEN[1] - fitted.height) // 2))
+    buf = io.BytesIO()
+    canvas.save(buf, "PNG")
+    return buf.getvalue()
+
+
+def offlogo_bmp(data: bytes) -> bytes:
+    img = Image.open(io.BytesIO(normalize_logo(data))).convert("RGB")
+    buf = io.BytesIO()
+    img.save(buf, "BMP")
+    return buf.getvalue()
+
+
 def _state(root: Path, bundle: Bundle | None) -> PocketBook:
     app_path = root / "applications" / APP_FILE
     if not app_path.is_file():
@@ -190,14 +271,21 @@ def _state(root: Path, bundle: Bundle | None) -> PocketBook:
     icon_file = root / "applications" / "icons" / ICON_FILE
     icon = APP_ID in (view.get("applications") or {}) and icon_file.is_file()
     in_bar = any(isinstance(e, dict) and e.get("id") == APP_ID for e in bar.get("applications") or [])
-    return PocketBook(root=str(root), label=str(root), app=app, icon=bool(icon), in_bar=in_bar)
+    logo = False
+    try:
+        lines = parse_global((root / "system" / "config" / "global.cfg").read_bytes())
+        logo = _get_key(lines, "offlogo") == OFFLOGO_NAME and (
+            root / "system" / "logo" / "offlogo" / (OFFLOGO_NAME + ".bmp")).is_file()
+    except (OSError, InstallError):
+        pass
+    return PocketBook(root=str(root), label=str(root), app=app, icon=bool(icon), in_bar=in_bar, logo=logo)
 
 
 def find(roots: list[Path], bundle: Bundle | None) -> list[PocketBook]:
     return [_state(r, bundle) for r in roots if is_pocketbook(r)]
 
 
-def install(root: Path, bundle: Bundle, add_to_bar: bool = True) -> PocketBook:
+def install(root: Path, bundle: Bundle, add_to_bar: bool = True, logo: bytes | None = None) -> PocketBook:
     root = Path(root)
     if not is_pocketbook(root):
         raise InstallError("Kein PocketBook gefunden. Ist es per USB verbunden und als Laufwerk sichtbar?")
@@ -205,6 +293,17 @@ def install(root: Path, bundle: Bundle, add_to_bar: bool = True) -> PocketBook:
     # Erst alles lesen und prüfen, dann schreiben: eine kaputte Datei bricht ab, bevor etwas geändert ist.
     views = {d: _read_json(d / "view.json") for d in dirs}
     bar = _read_json(dirs[0] / "apps.json") if add_to_bar else None
+    cfg_path = root / "system" / "config" / "global.cfg"
+    global_lines = None
+    offlogo = None
+    if logo is not None:
+        if not cfg_path.is_file():
+            raise InstallError("global.cfg fehlt auf dem PocketBook; Logo nicht gesetzt, nichts geändert.")
+        global_lines = parse_global(cfg_path.read_bytes())
+        try:
+            offlogo = offlogo_bmp(logo)
+        except ValueError as e:
+            raise InstallError(str(e)) from e
 
     apps_dir = root / "applications"
     _write_atomic(apps_dir / APP_FILE, bundle.app)
@@ -217,4 +316,10 @@ def install(root: Path, bundle: Bundle, add_to_bar: bool = True) -> PocketBook:
         _backup_once(dirs[0] / "apps.json")
         compact = json.dumps(patch_bar(bar), separators=(",", ":"))
         _write_atomic(dirs[0] / "apps.json", compact.encode("utf-8"))
+    if offlogo is not None and global_lines is not None:
+        _write_atomic(root / "system" / "logo" / "offlogo" / (OFFLOGO_NAME + ".bmp"), offlogo)
+        _backup_once(cfg_path)
+        new_cfg = render_global(set_key(global_lines, "offlogo", OFFLOGO_NAME))
+        _write_atomic(cfg_path, new_cfg)
+        _write_atomic(cfg_path.with_name("global.cfg.back"), new_cfg)
     return _state(root, bundle)
