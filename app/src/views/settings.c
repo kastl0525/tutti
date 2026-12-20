@@ -32,7 +32,7 @@ static Rect btn_server(void) { Rect r = row(2), b = btn_change(); b.y = r.y + (r
 
 static void card(Rect b, const char *label) {
     const Layout *L = &g_app.L;
-    DrawRect(b.x, b.y, b.w, b.h, DGRAY);
+    ui_frame(b.x, b.y, b.w, b.h, L->radius_lg, DGRAY);
     ui_text(F_MD, BLACK, b.x + L->margin * 2, b.y, b.w * 3 / 10 - L->margin * 2, b.h, label, ALIGN_LEFT);
 }
 
@@ -82,7 +82,7 @@ static void render(void) {
     ui_text(F_SM, BLACK, r.x + r.w * 3 / 10, r.y, r.w * 7 / 10 - L->margin, r.h, buf, ALIGN_LEFT);
 
     r = row(4);
-    ui_fill_round(r.x, r.y, r.w, r.h, r.h / 5, BLACK);
+    ui_box(r.x, r.y, r.w, r.h, L->radius, 1, BLACK);
     ui_text(F_MD, WHITE, r.x, r.y, r.w, r.h, "Jetzt synchronisieren  \xe2\x80\xba", ALIGN_CENTER);
 
     ui_footer("Antippen zum \xc3\x84ndern   \xc2\xb7   < zur\xc3\xbc" "ck");

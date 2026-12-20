@@ -38,8 +38,8 @@ static void render(void) {
     char disp[64];
     int i;
     marches_draw();
-    FillArea(p.x - 6, p.y - 6, p.w + 12, p.h + 12, BLACK);
-    FillArea(p.x, p.y, p.w, p.h, WHITE);
+    ui_fill_round(p.x - 6, p.y - 6, p.w + 12, p.h + 12, L->radius_lg + 6, BLACK);
+    ui_fill_round(p.x, p.y, p.w, p.h, L->radius_lg, WHITE);
     if (g_app.numpad_msg[0]) snprintf(disp, sizeof disp, "%s", g_app.numpad_msg);
     else snprintf(disp, sizeof disp, "Nr.  %s_", g_app.numpad);
     ui_text(g_app.numpad_msg[0] ? F_SM : F_HD, BLACK, p.x + L->pad_gap, p.y, p.w - 2 * L->pad_gap,

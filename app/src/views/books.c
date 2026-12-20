@@ -57,8 +57,7 @@ static void render(void) {
         Rect r = tile(i, count);
         int sel = first + i == g_app.book;
         int pad = r.w / 16;
-        if (sel) ui_fill_round(r.x, r.y, r.w, r.h, r.w / 12, BLACK);
-        else { DrawRect(r.x, r.y, r.w, r.h, DGRAY); DrawRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2, DGRAY); }
+        ui_box(r.x, r.y, r.w, r.h, L->radius_lg, sel, DGRAY);
         ui_font(F_SM, sel ? WHITE : BLACK);
         DrawTextRect(r.x + pad, r.y + pad, r.w - 2 * pad, r.h - 3 * pad - L->font_xs, b->name,
                      ALIGN_CENTER | VALIGN_MIDDLE | DOTS);

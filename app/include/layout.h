@@ -14,6 +14,8 @@ typedef struct {
     int grid_pad, grid_gap;
     int pad_btn_w, pad_btn_h, pad_gap; /* numpad */
     int margin;                    /* generic outer margin */
+    int radius, radius_lg;         /* Ecken: Buttons/Zeilen bzw. Karten/Kacheln/Panels */
+    int stroke;                    /* Rahmenstärke */
     int list_top;                  /* y of the first list row */
     int visible_rows;              /* list rows that fit, >= 1 */
     int font_hd, font_md, font_sm, font_xs; /* point sizes */

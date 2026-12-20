@@ -31,6 +31,9 @@ Layout layout_for(int w, int h) {
     l.pad_btn_h = scaled(s, 110);
     l.pad_gap   = scaled(s, 12);
     l.margin    = scaled(s, 16);
+    l.radius    = scaled(s, 12);
+    l.radius_lg = scaled(s, 20);
+    l.stroke    = scaled(s, 2);
     l.list_top  = l.header_h + scaled(s, 12);
     l.font_hd   = scaled(s, 52);
     l.font_md   = scaled(s, 42);
