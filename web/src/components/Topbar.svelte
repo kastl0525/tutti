@@ -8,9 +8,10 @@
 
   const LINKS: { href: string; label: string; match: RouteName[] }[] = [
     { href: '#/uebersicht', label: 'Übersicht', match: ['home'] },
-    { href: '#/buecher', label: 'Marschbücher', match: ['books', 'book', 'march'] },
+    { href: '#/buecher', label: 'Marschbücher', match: ['books'] },
+    { href: '#/konzertmappen', label: 'Konzertmappen', match: ['concerts'] },
     { href: '#/besetzungen', label: 'Besetzungen', match: ['lineups'] },
-    { href: '#/geraete', label: 'Geräte', match: ['devices'] },
+    { href: '#/musiker', label: 'Musiker', match: ['musicians'] },
   ];
 
   let busy = $state(false);

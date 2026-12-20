@@ -1,9 +1,11 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { listBooks, listMarches, listDevices, type Book, type March, type Device } from '../lib/api';
+  import { listBooks, listMarches, listDevices, listMusicians, type Book, type March, type Device, type Musician } from '../lib/api';
+  import { deviceLabel, deviceSerial } from '../lib/devices';
+  import { pieceCount, termsFor } from '../lib/terms';
   import { setTitle } from '../lib/title';
   import { errorText } from '../lib/errors';
-  import { marchCount, parseServerTime } from '../lib/format';
+  import { parseServerTime } from '../lib/format';
 
   interface Todo {
     key: string;
@@ -21,19 +23,25 @@
   let books = $state<Book[]>([]);
   let todos = $state<Todo[]>([]);
 
-  function deviceName(d: Device): string {
-    return d.name || d.model || 'Gerät';
-  }
-
-  function build(devs: Device[], marches: { book: Book; march: March }[]): Todo[] {
+  function build(devs: Device[], musicians: Musician[], marches: { book: Book; march: March }[]): Todo[] {
     const out: Todo[] = [];
-    for (const d of devs.filter((x) => x.instruments.length === 0)) {
+    for (const d of devs.filter((x) => x.musician_id == null)) {
       out.push({
         key: `dev-${d.id}`,
-        title: d.name ? `${d.name} wartet auf eine Stimme` : 'Neues Gerät wartet auf eine Stimme',
-        detail: `${d.model || 'PocketBook'}, Seriennummer ${d.serial}`,
+        title: `Neues Gerät: ${deviceLabel(d)}`,
+        detail: `${deviceSerial(d)}. Gehört noch zu keinem Musiker.`,
+        action: 'Musiker zuordnen',
+        href: '#/musiker',
+        primary: true,
+      });
+    }
+    for (const m of musicians.filter((x) => x.instruments.length === 0)) {
+      out.push({
+        key: `mus-${m.id}`,
+        title: `${m.name} hat noch keine Stimme`,
+        detail: 'Ohne Stimme bekommen die Geräte keine Noten.',
         action: 'Stimme zuweisen',
-        href: '#/geraete',
+        href: '#/musiker',
         primary: true,
       });
     }
@@ -54,10 +62,10 @@
       if (days >= STALE_DAYS) {
         out.push({
           key: `stale-${d.id}`,
-          title: `${deviceName(d)} hat seit ${days} Tagen nicht synchronisiert`,
+          title: `${d.musician_name ? `${deviceLabel(d)} von ${d.musician_name}` : deviceLabel(d)} hat seit ${days} Tagen nicht synchronisiert`,
           detail: 'Neue Noten fehlen dort vielleicht noch.',
-          action: 'Gerät ansehen',
-          href: '#/geraete',
+          action: 'Musiker ansehen',
+          href: '#/musiker',
         });
       }
     }
@@ -66,10 +74,10 @@
 
   async function load() {
     try {
-      const [b, devs] = await Promise.all([listBooks(), listDevices()]);
+      const [b, devs, mus] = await Promise.all([listBooks(), listDevices(), listMusicians()]);
       const lists = await Promise.all(b.map((book) => listMarches(book.id).then((ms) => ms.map((march) => ({ book, march })))));
       books = b;
-      todos = build(devs, lists.flat());
+      todos = build(devs, mus, lists.flat());
       phase = 'ok';
     } catch (e) {
       loadError = errorText(e, 'Übersicht konnte nicht geladen werden');
@@ -87,7 +95,7 @@
   <a class="drop" href="#/hochladen">
     <span class="drop-text">
       <span class="drop-title">Noten hinzufügen</span>
-      <span class="drop-sub">PDF, Scan oder Handyfoto – Marsch und Stimme danach wählen.</span>
+      <span class="drop-sub">PDF, Scan oder Handyfoto – Ziel und Stimme danach wählen.</span>
     </span>
     <svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
       <path d="M12 15V4" /><path d="m7 9 5-5 5 5" /><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
@@ -103,7 +111,7 @@
       <section class="todo" aria-labelledby="todo-h">
         <h1 id="todo-h">Zu erledigen</h1>
         {#if todos.length === 0}
-          <p class="done">Alles erledigt: Alle Geräte haben Stimmen, alle Märsche haben Noten.</p>
+          <p class="done">Alles erledigt: Alle Musiker haben Stimmen, alle Märsche und Stücke haben Noten.</p>
         {:else}
           <ul>
             {#each todos as t (t.key)}
@@ -120,13 +128,18 @@
       </section>
 
       <nav class="books" aria-labelledby="books-h">
-        <h2 id="books-h">Marschbücher</h2>
+        <h2 id="books-h">Marschbücher und Konzertmappen</h2>
         <ul>
           {#each books as b (b.id)}
-            <li><a href={`#/buecher/${b.id}`}><span>{b.name}</span><span class="n">{marchCount(b.march_count)}</span></a></li>
+            <li>
+              <a href={`#/buecher/${b.id}`}
+                ><span>{b.name}</span><span class="n">{pieceCount(b.march_count, termsFor(b.kind))}</span></a
+              >
+            </li>
           {/each}
         </ul>
-        <a class="all" href="#/buecher">Alle Marschbücher verwalten</a>
+        <a class="all" href="#/buecher">Alle Marschbücher</a>
+        <a class="all" href="#/konzertmappen">Alle Konzertmappen</a>
       </nav>
     </div>
   {/if}
@@ -248,7 +261,7 @@
   }
   .all {
     display: inline-block;
-    margin-top: 12px;
+    margin: 12px 16px 0 0;
     font-weight: 600;
   }
 </style>

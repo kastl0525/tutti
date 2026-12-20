@@ -141,6 +141,6 @@ describe('March', () => {
   it('unknown march shows not found', async () => {
     mockApi(routes());
     render(March, { props: { marchId: 77, bookHint: null } });
-    expect(await screen.findByRole('heading', { name: 'Marsch nicht gefunden' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Nicht gefunden' })).toBeInTheDocument();
   });
 });

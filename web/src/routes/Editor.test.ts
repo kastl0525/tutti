@@ -59,6 +59,20 @@ describe('Editor', () => {
     expect(screen.getByText(/Besetzung „Kirche“/)).toBeInTheDocument();
   });
 
+  it('renders portrait previews for a Konzertmappe', async () => {
+    const api = mockApi(
+      routes({
+        'GET /api/books': [{ id: 3, name: 'Frühjahrskonzert', march_count: 2, kind: 'konzert' }],
+        'GET /api/books/3': { id: 3, name: 'Frühjahrskonzert', march_count: 2, kind: 'konzert', instruments: ['Horn_1'] },
+      }),
+    );
+    render(Editor, { props: { sid: SID } });
+    await ready();
+    expect(await screen.findByRole('heading', { name: 'Ergebnis (A4 hoch, 1654 × 2339)' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Stück')).toBeInTheDocument();
+    await waitFor(() => expect(api.calls.some((c) => c.url.endsWith('/preview') && (c.body as { format?: string })?.format === 'konzert')).toBe(true));
+  });
+
   it('shows all pages as thumbnails and the title', async () => {
     mockApi(routes());
     render(Editor, { props: { sid: SID } });

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, onDestroy } from 'svelte';
-  import { previewEditorPage, saveEditorPage, closeEditorSession, editorImageUrl, getBook, type Crop } from '../lib/api';
+  import { previewEditorPage, saveEditorPage, closeEditorSession, editorImageUrl, getBook, type BookKind, type Crop } from '../lib/api';
+  import { TERMS } from '../lib/terms';
   import { setTitle } from '../lib/title';
   import { errorText } from '../lib/errors';
   import { label } from '../lib/catalog';
@@ -57,6 +58,9 @@
   // Besetzung des Ziel-Buchs: nur diese Stimmen sind wählbar (null = alle, z. B. beim Laden)
   let allowed = $state<string[] | null>(null);
   let lineupName = $state<string | null>(null);
+  // Seitenformat folgt dem Ziel: Marschbuch quer (PocketBook), Konzertmappe A4 hoch (Tablet)
+  let format = $state<BookKind>('marsch');
+  let t = $derived(TERMS[format]);
   $effect(() => {
     const b = bookId;
     allowed = null;
@@ -67,6 +71,10 @@
         if (bookId !== b) return;
         allowed = d.instruments;
         lineupName = d.lineup_name ?? null;
+        if ((d.kind ?? 'marsch') !== format) {
+          format = d.kind ?? 'marsch';
+          schedulePreview();
+        }
       })
       .catch(() => {});
   });
@@ -86,7 +94,7 @@
   const requestPreview = debounce(async (i: number, ops: FullOps) => {
     const seq = ++previewSeq;
     try {
-      const blob = await previewEditorPage(sid, i, opsForApi(ops));
+      const blob = await previewEditorPage(sid, i, opsForApi(ops), format);
       if (seq !== previewSeq || i !== current) return;
       if (previewUrl) URL.revokeObjectURL?.(previewUrl);
       previewUrl = URL.createObjectURL?.(blob) ?? null;
@@ -264,7 +272,9 @@
               {/key}
             </div>
             <div class="pane">
-              <h2 class="pane-title">Ergebnis (1680 × 1264)</h2>
+              <h2 class="pane-title">
+                {format === 'konzert' ? 'Ergebnis (A4 hoch, 1654 × 2339)' : 'Ergebnis (1680 × 1264)'}
+              </h2>
               <div class="result" aria-live="polite">
                 {#if previewError}
                   <p class="notice" role="alert">{previewError}</p>
@@ -289,7 +299,7 @@
             <InstrumentPicker value={page.instrument} onchange={pickInstrument} {allowed} />
             {#if outside}
               <p class="notice notice-warn">
-                {label(page.instrument!)} gehört nicht zur Besetzung dieses Marschbuchs. Bitte eine andere Stimme wählen.
+                {label(page.instrument!)} gehört nicht zur Besetzung {t.ofBook}. Eine andere Stimme wählen.
               </p>
             {/if}
             {#if replaceNumber !== undefined}
@@ -402,6 +412,8 @@
     display: block;
     width: 100%;
     height: auto;
+    max-height: 70vh;
+    object-fit: contain;
     background: #fff;
   }
   .side {

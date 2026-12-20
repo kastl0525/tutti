@@ -2,12 +2,16 @@
 // URLs werden ausschließlich aus numerischen IDs, Katalog-IDs und Session-UUIDs
 // gebaut – Nutzertexte (Buch-, Marsch-, Gerätenamen) gehen nur im JSON-Body raus.
 
+/** Marschbuch (PocketBook, quer) oder Konzertmappe (Tablet, A4 hoch). */
+export type BookKind = 'marsch' | 'konzert';
+
 export interface Book {
   id: number;
   name: string;
   march_count: number;
   lineup_id?: number | null;
   lineup_name?: string | null;
+  kind?: BookKind;
 }
 
 /** Buch mit wirksamer Besetzung (ohne Variante: alle Stimmen). */
@@ -54,14 +58,27 @@ export interface Page {
   image_url: string;
 }
 
+export type Platform = 'pocketbook' | 'android';
+
 export interface Device {
   id: number;
   serial: string;
   model: string | null;
   name: string | null;
+  /** Stimmen des Musikers; ohne Musiker leer. */
   instruments: string[];
   last_seen: string | null;
   created_at?: string;
+  musician_id?: number | null;
+  musician_name?: string | null;
+  platform?: Platform;
+}
+
+export interface Musician {
+  id: number;
+  name: string;
+  instruments: string[];
+  devices: Device[];
 }
 
 /** Per USB am Server-PC angeschlossenes PocketBook. */
@@ -249,8 +266,8 @@ export const me = () => request<{ username: string }>('GET', '/api/auth/me');
 // ── Bücher und Märsche ──────────────────────────────────────────────────────
 
 export const listBooks = () => request<Book[]>('GET', '/api/books');
-export const createBook = (name: string, lineupId: number | null = null) =>
-  request<Book>('POST', '/api/books', { name, lineup_id: lineupId });
+export const createBook = (name: string, lineupId: number | null = null, kind: BookKind = 'marsch') =>
+  request<Book>('POST', '/api/books', { name, lineup_id: lineupId, kind });
 export const getBook = (bookId: number) => request<BookDetail>('GET', `/api/books/${id(bookId)}`);
 export const setBookLineup = (bookId: number, lineupId: number | null) =>
   request<Book>('PATCH', `/api/books/${id(bookId)}`, { lineup_id: lineupId });
@@ -291,8 +308,8 @@ export function editorImageUrl(sessionId: string, i: number, kind: 'original' | 
   return v === undefined ? url : `${url}?v=${encodeURIComponent(String(v))}`;
 }
 /** Rendert die Vorschau serverseitig (immer vom Original) und liefert das PNG direkt. */
-export const previewEditorPage = (sessionId: string, i: number, ops: EditOps) =>
-  request<Blob>('POST', `/api/editor/sessions/${sid(sessionId)}/pages/${index(i)}/preview`, { ops }, 'blob');
+export const previewEditorPage = (sessionId: string, i: number, ops: EditOps, format: BookKind = 'marsch') =>
+  request<Blob>('POST', `/api/editor/sessions/${sid(sessionId)}/pages/${index(i)}/preview`, { ops, format }, 'blob');
 export const saveEditorPage = (sessionId: string, i: number, req: SavePageRequest) =>
   request<SavedPage>('POST', `/api/editor/sessions/${sid(sessionId)}/pages/${index(i)}/save`, {
     ...req,
@@ -302,14 +319,26 @@ export const saveEditorPage = (sessionId: string, i: number, req: SavePageReques
 export const closeEditorSession = (sessionId: string) =>
   request<void>('DELETE', `/api/editor/sessions/${sid(sessionId)}`);
 
-// ── Geräte ──────────────────────────────────────────────────────────────────
+// ── Musiker und Geräte ──────────────────────────────────────────────────────
 
 export const listDevices = () => request<Device[]>('GET', '/api/devices');
 export const renameDevice = (deviceId: number, name: string) =>
   request<Device>('PATCH', `/api/devices/${id(deviceId)}`, { name });
+export const assignDevice = (deviceId: number, musicianId: number | null) =>
+  request<Device>('PATCH', `/api/devices/${id(deviceId)}`, {
+    musician_id: musicianId === null ? null : id(musicianId),
+  });
 export const deleteDevice = (deviceId: number) => request<void>('DELETE', `/api/devices/${id(deviceId)}`);
-export const setDeviceInstruments = (deviceId: number, instruments: string[]) =>
-  request<Device>('PUT', `/api/devices/${id(deviceId)}/instruments`, { instruments: instruments.map(instr) });
+
+export const listMusicians = () => request<Musician[]>('GET', '/api/musicians');
+export const createMusician = (name: string) => request<Musician>('POST', '/api/musicians', { name });
+export const renameMusician = (musicianId: number, name: string) =>
+  request<Musician>('PATCH', `/api/musicians/${id(musicianId)}`, { name });
+export const setMusicianInstruments = (musicianId: number, instruments: string[]) =>
+  request<Musician>('PUT', `/api/musicians/${id(musicianId)}/instruments`, {
+    instruments: instruments.map(instr),
+  });
+export const deleteMusician = (musicianId: number) => request<void>('DELETE', `/api/musicians/${id(musicianId)}`);
 
 // ---- PocketBook per USB ----
 

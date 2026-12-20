@@ -12,16 +12,18 @@
     listLineups,
     setBookLineup,
     type Lineup,
+    type BookKind,
     type Book as BookT,
     type March,
     type Part,
   } from '../lib/api';
   import { setTitle } from '../lib/title';
+  import { TERMS, pieceCount } from '../lib/terms';
   import { confirm } from '../lib/stores/dialog';
   import { toast } from '../lib/stores/toasts';
   import { errorText, isConflict, isNotFound } from '../lib/errors';
   import { autoNumber, filterMarches, moveId, sortingEnabled } from '../lib/marches';
-  import { marchCount, plural } from '../lib/format';
+  import { plural } from '../lib/format';
   import { instruments as allInstruments } from '../lib/catalog';
   import Breadcrumb from '../components/Breadcrumb.svelte';
   import EmptyState from '../components/EmptyState.svelte';
@@ -43,6 +45,9 @@
   let canSort = $derived(sortingEnabled(query));
 
   let allBooks = $state<BookT[]>([]);
+  let kind = $state<BookKind>('marsch');
+  let t = $derived(TERMS[kind]);
+  let railBooks = $derived(allBooks.filter((b) => (b.kind ?? 'marsch') === kind));
   let parts = $state<Part[] | null>(null);
   let partsError = $state('');
   let selected = $derived(marchId ? (marches.find((m) => m.id === marchId) ?? null) : null);
@@ -74,7 +79,7 @@
       await Promise.all([loadDetail(), loadMarches()]);
       partsVersion++;
       const name = lineups.find((l) => String(l.id) === value)?.name;
-      lineupMsg = name ? `Besetzung „${name}“ gilt jetzt für dieses Marschbuch.` : 'Das Marschbuch zeigt jetzt alle Stimmen.';
+      lineupMsg = name ? `Besetzung „${name}“ gilt jetzt für ${t.thisBook}.` : `${t.theBook[0].toUpperCase()}${t.theBook.slice(1)} zeigt jetzt alle Stimmen.`;
     } catch (e) {
       toast(errorText(e), 'error');
       await loadDetail();
@@ -110,12 +115,13 @@
         return;
       }
       bookName = b.name;
+      kind = b.kind ?? 'marsch';
       setTitle(b.name);
       phase = 'ok';
     } catch (e) {
       if (isNotFound(e)) phase = 'notfound';
       else {
-        loadError = errorText(e, 'Märsche konnten nicht geladen werden');
+        loadError = errorText(e, `${t.pieces} konnten nicht geladen werden`);
         phase = 'error';
       }
     }
@@ -184,7 +190,7 @@
 
   async function remove(m: March) {
     const ok = await confirm(
-      'Marsch löschen?',
+      `${t.piece} löschen?`,
       `„${m.name}“ und alle Noten darin werden gelöscht. Das lässt sich nicht rückgängig machen.`,
     );
     if (!ok) return;
@@ -214,7 +220,7 @@
   async function numberAll() {
     const ok = await confirm(
       'Automatisch nummerieren?',
-      'Alle Märsche werden in der aktuellen Reihenfolge mit 1, 2, 3 … nummeriert. Vorhandene Nummern werden überschrieben.',
+      `Alle ${t.pieces} werden in der aktuellen Reihenfolge mit 1, 2, 3 … nummeriert. Vorhandene Nummern werden überschrieben.`,
       'Nummerieren',
       { danger: false },
     );
@@ -228,7 +234,7 @@
           marches = marches.map((x) => (x.id === m.id ? { ...x, ...u } : x));
         }
       }
-      toast('Märsche nummeriert');
+      toast(`${t.pieces} nummeriert`);
     } catch (e) {
       toast(errorText(e), 'error');
     }
@@ -237,7 +243,7 @@
 
 <div class="page page-wide">
   {#if phase === 'notfound'}
-    <h1>Marschbuch nicht gefunden</h1>
+    <h1>Nicht gefunden</h1>
     <p class="muted" style="margin:8px 0 16px">Vielleicht wurde es inzwischen gelöscht.</p>
     <a class="btn" href="#/buecher">Zu den Marschbüchern</a>
   {:else if phase === 'error'}
@@ -246,9 +252,9 @@
     <p class="muted" aria-busy="true">Lädt …</p>
   {:else}
     <div class="lib">
-    <nav class="rail" aria-label="Marschbücher">
+    <nav class="rail" aria-label={t.books}>
       <ul>
-        {#each allBooks as b (b.id)}
+        {#each railBooks as b (b.id)}
           <li>
             <a href={`#/buecher/${b.id}`} aria-current={b.id === bookId ? 'page' : undefined}>
               <span>{b.name}</span><span class="n">{b.march_count}</span>
@@ -256,14 +262,14 @@
           </li>
         {/each}
       </ul>
-      <a class="rail-all" href="#/buecher">Alle Marschbücher</a>
+      <a class="rail-all" href={t.path}>Alle {t.books}</a>
     </nav>
     <div class="main">
-    <Breadcrumb items={[{ label: 'Marschbücher', href: '#/buecher' }, { label: bookName }]} />
+    <Breadcrumb items={[{ label: t.books, href: t.path }, { label: bookName }]} />
     <div class="page-head">
       <div>
         <h1>{bookName}</h1>
-        <p>{marchCount(marches.length)}</p>
+        <p>{pieceCount(marches.length, t)}{kind === 'konzert' ? ', nur auf Tablets' : ''}</p>
         <div class="lineup">
           <label for="book-lineup">Besetzung</label>
           <select id="book-lineup" bind:value={lineupValue} onchange={changeLineup}>
@@ -277,8 +283,8 @@
       <form class="create" onsubmit={create}>
         <input
           type="text"
-          placeholder="Neuer Marsch …"
-          aria-label="Name des neuen Marsches"
+          placeholder={`${t.newPiece} …`}
+          aria-label={`Name ${t.ofNewPiece}`}
           maxlength="120"
           bind:value={newName}
           aria-invalid={createError ? 'true' : undefined}
@@ -291,8 +297,8 @@
 
     {#if marches.length === 0}
       <EmptyState
-        title="Noch keine Märsche"
-        text="Oben den ersten Marsch anlegen, danach die Noten je Stimme hochladen."
+        title={`Noch keine ${t.pieces}`}
+        text={`Oben ${t.firstPiece} anlegen, danach die Noten je Stimme hochladen.`}
       />
     {:else}
       <div class="toolbar">
@@ -300,7 +306,7 @@
           type="search"
           class="search"
           placeholder="Suchen nach Name oder Nummer …"
-          aria-label="Märsche durchsuchen"
+          aria-label={`${t.pieces} durchsuchen`}
           bind:value={query}
         />
         <button type="button" class="btn btn-sm" onclick={numberAll} disabled={!canSort}>Automatisch nummerieren</button>
@@ -309,7 +315,7 @@
         <p class="hint muted" role="status">Sortieren ist während der Suche ausgeschaltet.</p>
       {/if}
       {#if shown.length === 0}
-        <p class="muted">Kein Marsch passt zu „{query}".</p>
+        <p class="muted">{t.noPiece} passt zu „{query}“.</p>
       {:else}
         <MarchTable
           marches={shown}
@@ -321,6 +327,7 @@
           onlabel={setLabel}
           onrename={rename}
           ondelete={remove}
+          terms={t}
         />
       {/if}
     {/if}
@@ -351,7 +358,7 @@
         {/if}
       </section>
     {:else if marches.length > 0}
-      <p class="detail detail-empty muted">Links einen Marsch wählen, um zu sehen, welche Stimmen schon Noten haben.</p>
+      <p class="detail detail-empty muted">Links {t.aPiece} wählen, um zu sehen, welche Stimmen schon Noten haben.</p>
     {/if}
     </div>
   {/if}
@@ -359,7 +366,7 @@
 
 <style>
   .page-wide {
-    max-width: 1400px;
+    max-width: 1600px;
   }
   .lineup {
     display: flex;

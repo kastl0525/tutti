@@ -13,6 +13,7 @@
     type Page,
   } from '../lib/api';
   import { setTitle } from '../lib/title';
+  import { TERMS, type Terms } from '../lib/terms';
   import { label, sortByCatalog } from '../lib/catalog';
   import { confirm } from '../lib/stores/dialog';
   import { toast } from '../lib/stores/toasts';
@@ -29,6 +30,8 @@
   let march = $state<March | null>(null);
   let bookId = $state(0);
   let bookName = $state('');
+  let t = $state<Terms>(TERMS.marsch);
+  const kindThis = (x: Terms) => (x.kind === 'konzert' ? 'dieses Stück' : 'diesen Marsch');
   let parts = $state<Part[]>([]);
   let selected = $state<string | null>(null);
   let pages = $state<Page[]>([]);
@@ -59,17 +62,18 @@
       const found = await findMarch();
       if (!found) {
         phase = 'notfound';
-        setTitle('Marsch nicht gefunden');
+        setTitle('Nicht gefunden');
         return;
       }
       march = found.m;
       bookId = found.b.id;
       bookName = found.b.name;
+      t = TERMS[found.b.kind ?? 'marsch'];
       setTitle(found.m.name);
       await loadParts();
       phase = 'ok';
     } catch (e) {
-      loadError = errorText(e, 'Marsch konnte nicht geladen werden');
+      loadError = errorText(e, 'Konnte nicht geladen werden');
       phase = 'error';
     }
   }
@@ -137,8 +141,8 @@
 
 <div class="page">
   {#if phase === 'notfound'}
-    <h1>Marsch nicht gefunden</h1>
-    <p class="muted" style="margin:8px 0 16px">Vielleicht wurde er inzwischen gelöscht.</p>
+    <h1>Nicht gefunden</h1>
+    <p class="muted" style="margin:8px 0 16px">Vielleicht wurde es inzwischen gelöscht.</p>
     <a class="btn" href="#/buecher">Zu den Marschbüchern</a>
   {:else if phase === 'error'}
     <p class="notice" role="alert">{loadError}</p>
@@ -147,7 +151,7 @@
   {:else}
     <Breadcrumb
       items={[
-        { label: 'Marschbücher', href: '#/buecher' },
+        { label: t.books, href: t.path },
         { label: bookName, href: `#/buecher/${bookId}` },
         { label: march.name },
       ]}
@@ -164,7 +168,7 @@
     </div>
 
     {#if parts.length === 0}
-      <EmptyState title="Noch keine Noten" text="Für diesen Marsch sind noch keine Noten hochgeladen." />
+      <EmptyState title="Noch keine Noten" text={`Für ${kindThis(t)} sind noch keine Noten hochgeladen.`} />
     {:else}
       <div class="layout">
         <div class="card list">

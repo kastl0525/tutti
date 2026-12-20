@@ -31,7 +31,7 @@ describe('App shell', () => {
     expect(nav).toBeInTheDocument();
     const current = screen.getByRole('link', { name: 'Marschbücher' });
     expect(current).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('link', { name: 'Geräte' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Musiker' })).not.toHaveAttribute('aria-current');
     expect(screen.getByRole('link', { name: 'Besetzungen' })).toHaveAttribute('href', '#/besetzungen');
     expect(screen.getByRole('main')).toBeInTheDocument();
     await waitFor(() => expect(document.title).toBe('Marschbücher — Tutti'));
