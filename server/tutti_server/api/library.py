@@ -21,14 +21,23 @@ def list_books():
     return [asdict(b) for b in repos().books.list()]
 
 
+def _lineup_id(value: object) -> int | None:
+    if value is not None and type(value) is not int:
+        raise ApiError(400, "invalid", "lineup_id muss eine Zahl oder null sein")
+    return value  # type: ignore[return-value]
+
+
 @bp.post("/books")
 def create_book():
-    return asdict(repos().books.create(json_body().get("name"))), 201
+    body = json_body()
+    return asdict(repos().books.create(body.get("name"), lineup_id=_lineup_id(body.get("lineup_id")))), 201
 
 
 @bp.get("/books/<int:book_id>")
 def get_book(book_id: int):
-    return asdict(repos().books.get(book_id))
+    book = asdict(repos().books.get(book_id))
+    book["instruments"] = repos().books.instruments(book_id)
+    return book
 
 
 @bp.get("/marches/<int:march_id>")
@@ -37,8 +46,13 @@ def get_march(march_id: int):
 
 
 @bp.patch("/books/<int:book_id>")
-def rename_book(book_id: int):
-    return asdict(repos().books.rename(book_id, json_body().get("name")))
+def update_book(book_id: int):
+    body = json_body()
+    if "lineup_id" in body:
+        repos().books.set_lineup(book_id, _lineup_id(body["lineup_id"]))
+    if "name" in body:
+        repos().books.rename(book_id, body["name"])
+    return asdict(repos().books.get(book_id))
 
 
 @bp.delete("/books/<int:book_id>")

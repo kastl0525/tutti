@@ -11,7 +11,7 @@ def test_catalog_endpoint(client):
     j = client.get("/api/catalog").json
     assert len(j["instruments"]) == 30
     assert j["instruments"][0]["id"] == "Klarinette_Es"
-    assert [g["id"] for g in j["groups"]] == ["holz", "blech", "schlagwerk"]
+    assert [g["id"] for g in j["groups"]] == ["holz", "blech", "schlagwerk", "sonstige"]
 
 
 def test_instrument_ids_in_catalog_order():
