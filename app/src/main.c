@@ -117,10 +117,10 @@ static void report_done(const SyncReport *r) {
 static void wait_for_assignment(int reregistered) {
     char detail[200];
     snprintf(detail, sizeof detail,
-             "%sIm Web unter \xe2\x80\x9eGer\xc3\xa4te\xe2\x80\x9c ein Instrument zuweisen, dann erneut synchronisieren.   "
+             "%sIm Web unter \xe2\x80\x9eGer\xc3\xa4te\xe2\x80\x9c eine Stimme zuweisen, dann erneut synchronisieren.   "
              "Seriennummer: %s",
              reregistered ? "Das Ger\xc3\xa4t wurde neu angemeldet. " : "", device_serial());
-    sync_finish("Warten auf Zuweisung", detail, V_SETTINGS);
+    sync_finish("Wartet auf Stimmen", detail, V_SETTINGS);
 }
 
 static void sync_error(ApiResult r, const char *extra) {
@@ -164,11 +164,11 @@ void app_start_sync(int want_pick) {
     int attempt, registered = 0, had_token = g_app.cfg.token[0] != '\0';
 
     if (g_app.sync_running) return;
-    if (depth > 2) { sync_error(API_FORBIDDEN, "Instrumentzuweisung \xc3\xa4ndert sich gerade. Bitte erneut synchronisieren."); return; }
+    if (depth > 2) { sync_error(API_FORBIDDEN, "Stimmen werden gerade ge\xc3\xa4ndert. Erneut synchronisieren."); return; }
     depth++;
     g_app.sync_running = 1;
     g_app.sync_done = g_app.sync_total = 0;
-    sync_status("Verbinde mit WLAN \xe2\x80\xa6", NULL);
+    sync_status("WLAN wird verbunden \xe2\x80\xa6", NULL);
     g_app.pick_offline = 0;
     if (!wlan_up()) {
         if (want_pick && offline_pick()) goto out;
@@ -176,22 +176,22 @@ void app_start_sync(int want_pick) {
         goto out;
     }
 
-    sync_status("Suche Server \xe2\x80\xa6", NULL);
+    sync_status("Server wird gesucht \xe2\x80\xa6", NULL);
     {
         ServerCandidate cand[DISCOVERY_MAX_CANDIDATES];
         int i, found = 0;
         int n = resolve_candidates(&g_app.cfg, discover, DISCOVERY_TIMEOUT_MS, cand, DISCOVERY_MAX_CANDIDATES, &found);
         if (n == 0) {
             if (want_pick && offline_pick()) goto out;
-            sync_error(API_UNREACHABLE, "Kein Tutti-Server im WLAN gefunden. L\xc3\xa4uft der Server am PC?");
+            sync_error(API_UNREACHABLE, "Kein Tutti-Server im WLAN gefunden. L\xc3\xa4uft Tutti am PC?");
             goto out;
         }
         if (found == 0) {
             char note[120];
-            snprintf(note, sizeof note, "Suche ohne Treffer \xe2\x80\x93 verwende gespeicherte Adresse %s", cand[0].ip);
-            sync_status("Verbinde mit Server \xe2\x80\xa6", note);
+            snprintf(note, sizeof note, "Suche ohne Treffer \xe2\x80\x93 gespeicherte Adresse %s wird verwendet", cand[0].ip);
+            sync_status("Verbindung zum Server \xe2\x80\xa6", note);
         } else {
-            sync_status("Verbinde mit Server \xe2\x80\xa6", NULL);
+            sync_status("Verbindung zum Server \xe2\x80\xa6", NULL);
         }
         api_global_init();
         /* A PC with several adapters answers under several addresses; take the first that responds. */
@@ -224,8 +224,8 @@ void app_start_sync(int want_pick) {
         step = flow_next(&g_app.cfg, &g_app.info, r);
 
         if (step == STEP_REGISTER) {
-            if (registered) { sync_error(API_UNAUTHORIZED, "Anmeldung wird vom Server abgelehnt."); goto out; }
-            sync_status("Melde Ger\xc3\xa4t an \xe2\x80\xa6", NULL);
+            if (registered) { sync_error(API_UNAUTHORIZED, "Server lehnt die Anmeldung ab."); goto out; }
+            sync_status("Ger\xc3\xa4t wird angemeldet \xe2\x80\xa6", NULL);
             r = api_register(&g_app.cfg);
             if (r != API_OK) { sync_error(r, NULL); goto out; }
             registered = 1;
@@ -244,7 +244,7 @@ void app_start_sync(int want_pick) {
             goto out;
         }
 
-        sync_status("Lade Noten \xe2\x80\xa6", NULL);
+        sync_status("Noten werden geladen \xe2\x80\xa6", NULL);
         r = sync_run(&g_app.cfg, on_progress, NULL, &rep);
         app_reload_library();
         switch (flow_after_sync(r)) {
@@ -257,7 +257,7 @@ void app_start_sync(int want_pick) {
             g_app.cfg.token[0] = '\0';
             continue;
         default:
-            sync_error(r, rep.bad_hash ? "Eine Seite kam besch\xc3\xa4" "digt an. Bitte erneut versuchen."
+            sync_error(r, rep.bad_hash ? "Eine Seite kam besch\xc3\xa4" "digt an. Erneut synchronisieren."
                                        : "Die bisherigen Noten bleiben erhalten.");
             goto out;
         }

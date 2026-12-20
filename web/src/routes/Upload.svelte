@@ -24,7 +24,7 @@
   async function upload(file: File) {
     error = '';
     if (!/\.(png|jpe?g|pdf)$/i.test(file.name)) {
-      error = 'Bitte eine PNG-, JPG- oder PDF-Datei wählen (PNG, JPG oder PDF).';
+      error = 'Nur PNG, JPG oder PDF möglich.';
       return;
     }
     if (bookId === null || marchId === null) return;
@@ -60,7 +60,7 @@
   </div>
 
   {#if noBooks}
-    <EmptyState title="Noch keine Marschbücher" text="Bevor du Noten hochladen kannst, brauchst du ein Marschbuch mit mindestens einem Marsch.">
+    <EmptyState title="Noch keine Marschbücher" text="Zum Hochladen braucht es ein Marschbuch mit mindestens einem Marsch.">
       <a class="btn btn-primary" href="#/buecher">Marschbuch anlegen</a>
     </EmptyState>
   {:else}

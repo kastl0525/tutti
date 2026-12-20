@@ -118,7 +118,7 @@
       return;
     }
     if (instruments.length === 0) {
-      editError = 'Bitte mindestens eine Stimme wählen.';
+      editError = 'Mindestens eine Stimme wählen.';
       return;
     }
     saving = true;
@@ -267,14 +267,14 @@
   {/if}
 
   {#if !loaded}
-    <p class="muted" aria-busy="true">Lade …</p>
+    <p class="muted" aria-busy="true">Lädt …</p>
   {:else if loadError}
     <p class="notice" role="alert">{loadError}</p>
   {:else}
     {#if lineups.length === 0}
       <EmptyState
         title="Noch keine Besetzungen"
-        text="Ohne Besetzung zeigt ein Marschbuch alle Stimmen. Lege eine Besetzung an, zum Beispiel „Kirche“, wenn ein Buch nur einen Teil der Stimmen braucht."
+        text="Ohne Besetzung zeigt ein Marschbuch alle Stimmen. Eine Besetzung, zum Beispiel „Kirche“, beschränkt ein Marschbuch auf einen Teil der Stimmen."
       />
     {:else}
       <ul class="lineups">

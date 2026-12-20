@@ -12,7 +12,7 @@ bp = Blueprint("pages", __name__, url_prefix="/api")
 
 def _instrument(instrument: str) -> str:
     if not repos().instruments.known(instrument):
-        raise ApiError(404, "unknown_instrument", f"Unbekanntes Instrument: {instrument}")
+        raise ApiError(404, "unknown_instrument", f"Unbekannte Stimme: {instrument}")
     return instrument
 
 

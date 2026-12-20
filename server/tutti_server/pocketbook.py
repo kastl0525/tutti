@@ -242,7 +242,7 @@ def normalize_logo(data: bytes) -> bytes:
         img = Image.open(io.BytesIO(data))
         img.load()
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as e:
-        raise ValueError("Kein lesbares Bild. Bitte ein Logo als PNG mit transparentem Hintergrund.") from e
+        raise ValueError("Kein lesbares Bild. Gebraucht wird ein PNG mit transparentem Hintergrund.") from e
     img = ImageOps.exif_transpose(img)
     rgba = img.convert("RGBA")
     if rgba.getchannel("A").getextrema()[0] == 255:  # nichts durchsichtig

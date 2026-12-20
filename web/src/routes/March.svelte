@@ -143,7 +143,7 @@
   {:else if phase === 'error'}
     <p class="notice" role="alert">{loadError}</p>
   {:else if phase === 'loading' || !march}
-    <p class="muted" aria-busy="true">Lade …</p>
+    <p class="muted" aria-busy="true">Lädt …</p>
   {:else}
     <Breadcrumb
       items={[
@@ -155,7 +155,7 @@
     <div class="page-head">
       <div>
         <div class="title">
-          {#if march.label}<span class="plaque big" title="Anzeigenummer">{march.label}</span>{/if}
+          {#if march.label}<span class="plaque big" title="Nummer">{march.label}</span>{/if}
           <h1>{march.name}</h1>
         </div>
         <p>{parts.length} von 30 Stimmen mit Noten</p>
@@ -164,7 +164,7 @@
     </div>
 
     {#if parts.length === 0}
-      <EmptyState title="Noch keine Noten" text="Für diesen Marsch wurde noch keine Stimme hochgeladen." />
+      <EmptyState title="Noch keine Noten" text="Für diesen Marsch sind noch keine Noten hochgeladen." />
     {:else}
       <div class="layout">
         <div class="card list">

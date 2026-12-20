@@ -69,6 +69,7 @@ Datenablage des Servers: `TUTTI_HOME` bzw. Ordner der exe bzw. aktuelles Verzeic
 - Gerätedaten unter `/mnt/ext1/tutti/`, App heißt `tutti.app`.
 - App: `-std=c99`, muss mit SDK_481 gcc 4.8.1 bauen; das SDK kommt nie ins Repo.
 - Keine CDNs, keine base64-eingebetteten Bilder. Oberfläche deutsch, WCAG 2.1 AA, Text ≥ 4.5:1.
+- Texte in Web und App nach `docs/wording.md`: ohne Anrede, kurz, immer dieselben Begriffe (Stimme, Marschbuch, Gerät, synchronisieren).
 - Kein TLS, nur Heimnetz (bewusst).
 - Fehler der API immer `{"error": {"code", "message"}}` (`docs/api.md`).
 
@@ -82,7 +83,7 @@ Datenablage des Servers: `TUTTI_HOME` bzw. Ordner der exe bzw. aktuelles Verzeic
 1. Sync ohne Token → App sucht den Server (Discovery, sonst gespeicherte Adresse) und registriert sich; Gerät erscheint im Web unter „Geräte".
 2. Admin weist Instrumente zu (auch eigene Stimmen). Nächster Sync: `GET /api/device/me` → Auswahl nur aus zugewiesenen Instrumenten (eines → automatisch); eigene Stimmen stehen in der App unter „Eigene Stimmen“.
 3. Sync: `GET /api/device/manifest/<instrument>` → fehlende/geänderte Seiten laden (`*.part`, nach Prüfung des Hashes umbenennen), Manifest atomar ersetzen, dann veraltete Seiten löschen. Abbruch mittendrin: altes Manifest bleibt gültig.
-4. `403 instrument_not_assigned` → zurück zur Instrumentauswahl (lokale Noten bleiben lesbar). `401 device_unknown` (Gerät im Web gelöscht) → Token verwerfen, neu registrieren, „Warten auf Zuweisung".
+4. `403 instrument_not_assigned` → zurück zur Instrumentauswahl (lokale Noten bleiben lesbar). `401 device_unknown` (Gerät im Web gelöscht) → Token verwerfen, neu registrieren, „Wartet auf Stimmen“.
 
 ## PocketBook Era (U700)
 

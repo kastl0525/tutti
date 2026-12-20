@@ -235,7 +235,7 @@ class Marches(_Repo):
             self.conn.execute("UPDATE marches SET name = ? WHERE id = ?", (clean_name(name), march_id))
         if label is not None:
             if not isinstance(label, str) or len(label.strip()) > 16:
-                raise ValueError("Anzeigenummer: höchstens 16 Zeichen")
+                raise ValueError("Nummer: höchstens 16 Zeichen")
             self.conn.execute("UPDATE marches SET label = ? WHERE id = ?", (label.strip(), march_id))
         return self.get(march_id)
 
@@ -249,7 +249,7 @@ class Marches(_Repo):
             rows = self.conn.execute("SELECT id FROM marches WHERE book_id = ?", (book_id,))
             current = {r[0] for r in rows}
             if len(march_ids) != len(set(march_ids)) or set(march_ids) != current:
-                raise ConflictError("Die Reihenfolge passt nicht mehr zum aktuellen Stand des Buchs")
+                raise ConflictError("Die Reihenfolge passt nicht mehr zum aktuellen Stand des Marschbuchs")
             for pos, mid in enumerate(march_ids, start=1):
                 self.conn.execute("UPDATE marches SET position = ? WHERE id = ?", (pos, mid))
 
@@ -501,7 +501,8 @@ class Lineups(_Repo):
     def delete(self, lineup_id: int) -> None:
         lu = self.get(lineup_id)
         if lu.book_count:
-            raise ConflictError(f"Die Besetzung wird noch von {lu.book_count} Marschbuch/-büchern verwendet.")
+            books = "einem Marschbuch" if lu.book_count == 1 else f"{lu.book_count} Marschbüchern"
+            raise ConflictError(f"Die Besetzung wird noch von {books} verwendet.")
         self.conn.execute("DELETE FROM lineups WHERE id = ?", (lineup_id,))
 
 

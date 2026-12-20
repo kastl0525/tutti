@@ -44,7 +44,7 @@
 
 <div class="pop" role="dialog" aria-label={title} bind:this={pop} {onkeydown} tabindex="-1">
   {#if available.length === 0}
-    <p class="none">Alle Instrumente sind schon zugewiesen.</p>
+    <p class="none">Alle Stimmen sind schon zugewiesen.</p>
   {:else}
     {#each available as g (g.id)}
       <div role="group" aria-label={g.label} class="grp">

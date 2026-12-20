@@ -46,7 +46,7 @@
       const b = await createBook(name, newLineup === '' ? null : Number(newLineup));
       books = [...books, b].sort((a, c) => a.name.localeCompare(c.name, 'de'));
       newName = '';
-      toast(`„${b.name}" angelegt`);
+      toast(`„${b.name}“ angelegt`);
     } catch (err) {
       createError = errorText(err);
     } finally {
@@ -67,13 +67,13 @@
   async function remove(b: Book) {
     const ok = await confirm(
       'Marschbuch löschen?',
-      `„${b.name}" mit allen Märschen und Notenseiten wird gelöscht. Das lässt sich nicht rückgängig machen.`,
+      `„${b.name}“ und alle Märsche darin werden gelöscht. Das lässt sich nicht rückgängig machen.`,
     );
     if (!ok) return;
     try {
       await deleteBook(b.id);
       books = books.filter((x) => x.id !== b.id);
-      toast(`„${b.name}" gelöscht`);
+      toast(`„${b.name}“ gelöscht`);
     } catch (err) {
       toast(errorText(err), 'error');
     }
@@ -84,7 +84,7 @@
   <div class="page-head">
     <div>
       <h1>Marschbücher</h1>
-      <p>Jedes Buch hält seine Märsche in der Reihenfolge der Mappe.</p>
+      <p>Jedes Marschbuch enthält die Märsche in der Reihenfolge der Mappe.</p>
     </div>
     <form class="create" onsubmit={create}>
       <input
@@ -106,13 +106,13 @@
   {#if createError}<p class="notice" id="book-create-error" role="alert">{createError}</p>{/if}
 
   {#if !loaded}
-    <p class="muted" aria-busy="true">Lade …</p>
+    <p class="muted" aria-busy="true">Lädt …</p>
   {:else if loadError}
     <p class="notice" role="alert">{loadError}</p>
   {:else if books.length === 0}
     <EmptyState
       title="Noch keine Marschbücher"
-      text="Lege oben dein erstes Marschbuch an, zum Beispiel „Marschbuch 1“. Danach kannst du Märsche hinzufügen und Noten hochladen."
+      text="Oben das erste Marschbuch anlegen, zum Beispiel „Marschbuch 1“. Danach Märsche hinzufügen und Noten hochladen."
     />
   {:else}
     <ul class="list">

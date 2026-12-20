@@ -43,7 +43,7 @@ static void render(void) {
     if (n_books() == 0) {
         ui_text(F_MD, BLACK, L->margin, L->height / 2 - L->row_h, L->width - 2 * L->margin, L->row_h,
                 g_app.cfg.instrument[0] ? "Noch keine Noten auf dem Ger\xc3\xa4t."
-                                        : "Noch kein Instrument gew\xc3\xa4hlt.",
+                                        : "Noch keine Stimme gew\xc3\xa4hlt.",
                 ALIGN_CENTER);
         ui_footer("Einstellungen (=) \xe2\x80\xba Jetzt synchronisieren");
         FullUpdate();

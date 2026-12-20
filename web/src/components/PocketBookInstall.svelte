@@ -111,7 +111,7 @@
   {:else if loadError}
     <p class="muted">{loadError}</p>
   {:else if !bundled}
-    <p class="notice">Diese Server-Version enthält keine PocketBook-App. Die fertige exe aus dem Release bringt sie mit.</p>
+    <p class="notice">Diese Server-Version enthält keine PocketBook-App. Die exe aus dem GitHub-Release enthält sie.</p>
   {:else}
     <div class="logo">
       {#if bandLogo}

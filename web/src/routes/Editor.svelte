@@ -199,7 +199,7 @@
 
 <div class="page wide">
   {#if !info}
-    <h1>Sitzung nicht gefunden</h1>
+    <h1>Bearbeitung nicht mehr verfügbar</h1>
     <p class="muted" style="margin:8px 0 16px">
       Diese Editor-Sitzung ist abgelaufen oder wurde in einem anderen Tab geöffnet. Bitte die Datei erneut hochladen.
     </p>

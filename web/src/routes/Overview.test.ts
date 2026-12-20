@@ -26,11 +26,11 @@ describe('Overview', () => {
     const todo = await screen.findByRole('region', { name: 'Zu erledigen' });
     const items = await within(todo).findAllByRole('listitem');
     expect(items).toHaveLength(3);
-    expect(items[0]).toHaveTextContent('Neues Gerät wartet auf ein Instrument');
-    expect(within(items[0]).getByRole('link', { name: 'Instrument zuweisen' })).toHaveAttribute('href', '#/geraete');
+    expect(items[0]).toHaveTextContent('Neues Gerät wartet auf eine Stimme');
+    expect(within(items[0]).getByRole('link', { name: 'Stimme zuweisen' })).toHaveAttribute('href', '#/geraete');
     expect(items[1]).toHaveTextContent('Mein Heimatland hat noch keine Noten');
     expect(within(items[1]).getByRole('link', { name: 'Noten hochladen' })).toHaveAttribute('href', '#/hochladen?buch=3&marsch=11');
-    expect(items[2]).toHaveTextContent('Horn Florian war seit 20 Tagen nicht mehr da');
+    expect(items[2]).toHaveTextContent('Horn Florian hat seit 20 Tagen nicht synchronisiert');
     expect(screen.getByRole('link', { name: /Noten hinzufügen/ })).toHaveAttribute('href', '#/hochladen');
     expect(screen.getByRole('link', { name: /Marschbuch 1/ })).toHaveAttribute('href', '#/buecher/3');
     expect(document.title).toBe('Übersicht — Tutti');
@@ -40,6 +40,6 @@ describe('Overview', () => {
   it('shows a calm empty state when nothing is open', async () => {
     mockApi({ 'GET /api/books': books, 'GET /api/books/3/marches': [marches[0]], 'GET /api/devices': [devices[2]] });
     render(Overview);
-    expect(await screen.findByText('Alles erledigt. Alle Geräte haben Instrumente, alle Märsche haben Noten.')).toBeInTheDocument();
+    expect(await screen.findByText('Alles erledigt: Alle Geräte haben Stimmen, alle Märsche haben Noten.')).toBeInTheDocument();
   });
 });

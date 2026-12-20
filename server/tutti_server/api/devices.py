@@ -32,7 +32,7 @@ def set_instruments(device_id: int):
         raise ApiError(400, "invalid", "instruments muss eine Liste sein")
     unknown = [i for i in instruments if not repos().instruments.known(i)]
     if unknown:
-        raise ApiError(400, "unknown_instrument", f"Unbekannte Instrumente: {', '.join(unknown)}")
+        raise ApiError(400, "unknown_instrument", f"Unbekannte Stimmen: {', '.join(unknown)}")
     return asdict(repos().devices.set_instruments(device_id, instruments))
 
 

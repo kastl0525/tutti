@@ -61,9 +61,9 @@ static void render(void) {
     }
 
     r = row(1);
-    card(r, "Instrument");
+    card(r, "Stimme");
     ui_text(F_MD, BLACK, r.x + r.w * 3 / 10, r.y, c.x - r.x - r.w * 3 / 10 - L->margin, r.h,
-            instr ? instr : "keines gew\xc3\xa4hlt", ALIGN_LEFT);
+            instr ? instr : "keine gew\xc3\xa4hlt", ALIGN_LEFT);
     ui_button(c.x, c.y, c.w, c.h, "\xc3\x84ndern", 0);
 
     r = row(2);

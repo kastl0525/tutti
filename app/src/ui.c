@@ -130,7 +130,7 @@ void ui_header(const char *title, int buttons) {
     int text_w;
     const char *badge = g_app.cfg.instrument[0]
                             ? instrument_label(&g_app.info, g_app.cfg.instrument, g_app.cfg.instrument_label)
-                            : "Kein Instrument";
+                            : "Keine Stimme";
 
     for (i = 0; i < 4; i++) if (buttons & order[i]) n++;
     text_w = (n ? btn_x(n - 1) : L->width) - 2 * L->margin;

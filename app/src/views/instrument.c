@@ -58,10 +58,10 @@ static void render(void) {
     }
     if (g_n_regs == 0)
         ui_text(F_MD, BLACK, L->margin, L->height / 2 - L->row_h, L->width - 2 * L->margin, L->row_h,
-                "Keine Instrumente zugewiesen.", ALIGN_CENTER);
+                "Keine Stimmen zugewiesen.", ALIGN_CENTER);
     ui_footer(g_app.pick_offline
-                  ? "Offline: Stand vom letzten Sync, nur Instrumente mit Noten auf dem Ger\xc3\xa4t"
-                  : "Nur die im Web zugewiesenen Instrumente   \xc2\xb7   Antippen: w\xc3\xa4hlen");
+                  ? "Offline: Stand vom letzten Synchronisieren, nur Stimmen mit Noten auf dem Ger\xc3\xa4t"
+                  : "Im Web zugewiesene Stimmen   \xc2\xb7   Antippen: w\xc3\xa4hlen");
     FullUpdate();
 }
 

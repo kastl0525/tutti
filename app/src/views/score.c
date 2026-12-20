@@ -32,7 +32,7 @@ static void render(void) {
         StretchBitmap(r.x, r.y, r.w, r.h, bmp, 0);
     } else {
         ui_text(F_MD, BLACK, 0, img_h / 2 - L->row_h, L->width, L->row_h,
-                "Seite fehlt \xe2\x80\x93 bitte synchronisieren.", ALIGN_CENTER);
+                "Seite fehlt \xe2\x80\x93 synchronisieren.", ALIGN_CENTER);
     }
     snprintf(info, sizeof info, "\xe2\x80\xb9   %s%s%s   \xc2\xb7   Seite %d / %d   \xe2\x80\xba",
              m->label, m->label[0] ? "  " : "", m->name, g_app.pos.page + 1, m->n_pages);

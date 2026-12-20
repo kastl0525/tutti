@@ -20,7 +20,7 @@ def _valid_sid(sid: str) -> str:
             return sid
     except (ValueError, TypeError, AttributeError):
         pass
-    raise KeyError("Sitzung nicht gefunden")
+    raise KeyError("Bearbeitung nicht mehr verfügbar – Datei bitte neu hochladen")
 
 
 class EditorSessions:
@@ -32,7 +32,7 @@ class EditorSessions:
     def _dir(self, sid: str) -> Path:
         d = self.root / _valid_sid(sid)
         if not d.is_dir():
-            raise KeyError("Sitzung nicht gefunden")
+            raise KeyError("Bearbeitung nicht mehr verfügbar – Datei bitte neu hochladen")
         return d
 
     def _meta(self, sid: str) -> dict:
