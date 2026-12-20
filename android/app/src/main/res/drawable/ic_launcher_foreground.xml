@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aus docs/brand/tutti-icon.svg: i mit Achtelnote (weiß/Senf) auf Moos; verkleinert in die sichere Zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="121"
+    android:viewportHeight="121">
+    <group
+        android:pivotX="60.5"
+        android:pivotY="60.5"
+        android:scaleX="0.72"
+        android:scaleY="0.72">
+        <group
+            android:translateX="-144.1"
+            android:translateY="-3.2">
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M190.2,117.7V116.5L194.4,116.1Q195.8,116.0 196.3,115.1Q196.8,114.2 196.8,111.6V73.7Q196.8,70.4 196.2,69.15Q195.6,67.9 193.3,67.7L189.5,67.4L189.6,66.3L212.0,65.2L212.7,65.9V111.7Q212.7,114.2 213.25,115.05Q213.8,115.9 215.5,116.1L219.6,116.5V117.7Z" />
+            <group
+                android:pivotX="203.7"
+                android:pivotY="50.4"
+                android:rotation="-22">
+                <path
+                    android:fillColor="#ECBD4C"
+                    android:pathData="M193.9,50.4a9.8,6.9 0,1 0,19.6 0a9.8,6.9 0,1 0,-19.6 0z" />
+            </group>
+            <path
+                android:fillColor="#ECBD4C"
+                android:pathData="M208.9,20.4h2.8v30.0h-2.8z" />
+            <path
+                android:fillColor="#ECBD4C"
+                android:pathData="M211.7,20.4C214.7,28.4 227.7,30.4 223.7,44.4C222.7,36.4 215.7,33.4 211.7,32.4Z" />
+        </group>
+    </group>
+</vector>
