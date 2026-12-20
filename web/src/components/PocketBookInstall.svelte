@@ -120,14 +120,16 @@
       <div>
         <h3>Logo der Kapelle</h3>
         <p class="muted">
-          Erscheint auf dem PocketBook, wenn es ausgeschaltet ist oder schläft. Am besten ein Bild im Querformat.
+          Erscheint auf dem PocketBook, wenn es ausgeschaltet ist oder schläft. Bitte das Logo als PNG mit
+          transparentem Hintergrund hochladen. Es wird in Graustufen umgewandelt, der Hintergrund bleibt am Gerät
+          durchsichtig.
         </p>
         <div class="logo-actions">
           <label class="btn btn-sm file">
             {bandLogo ? 'Anderes Logo wählen' : 'Logo hochladen'}
             <input
               type="file"
-              accept="image/png,image/jpeg,image/bmp"
+              accept="image/png,image/webp,image/gif,image/bmp"
               aria-label="Kapellen-Logo hochladen"
               disabled={logoBusy}
               onchange={onLogo}

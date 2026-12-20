@@ -17,7 +17,7 @@ import zlib
 from dataclasses import dataclass
 from pathlib import Path
 
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageChops, ImageOps, UnidentifiedImageError
 
 from .resources import resource
 
@@ -31,6 +31,8 @@ BACKUP_SUFFIX = ".vor-tutti"
 DEFAULT_BAR = ["PB_Library", "PB_Settings", "SYS_Apps"]
 OFFLOGO_NAME = "tutti_kapelle"  # fester Dateiname: Nutzertexte kommen nie in Pfade
 SCREEN = (1680, 1264)
+TRANSPARENT = (128, 128, 64)  # #808040: diese Farbe zeigt die Firmware im Aus-/Schlafbild durchsichtig
+LOGO_BOX = (1260, 1040)  # Logo höchstens so groß, mittig (wie bei mitgelieferten Bildern)
 
 
 class InstallError(Exception):
@@ -225,32 +227,61 @@ def _get_key(lines: list[str], key: str) -> str | None:
 # ---- Kapellen-Logo ----
 
 def normalize_logo(data: bytes) -> bytes:
-    """Beliebiges Bild → PNG in Bildschirmgröße, eingepasst auf der Randfarbe des Bildes."""
+    """Logo mit transparentem Hintergrund → Graustufen-PNG mit Alpha ("LA"), auf LOGO_BOX eingepasst.
+
+    Ein schon fertiges PocketBook-Bild, dessen Hintergrund die Transparenzfarbe #808040 hat,
+    wird ebenfalls angenommen (diese Farbe gilt dann als durchsichtig).
+    """
     try:
         img = Image.open(io.BytesIO(data))
         img.load()
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as e:
-        raise ValueError("Kein lesbares Bild (PNG, JPG oder BMP).") from e
+        raise ValueError("Kein lesbares Bild. Bitte ein Logo als PNG mit transparentem Hintergrund.") from e
     img = ImageOps.exif_transpose(img)
     rgba = img.convert("RGBA")
-    corners = [rgba.getpixel(p) for p in ((0, 0), (rgba.width - 1, 0), (0, rgba.height - 1),
-                                          (rgba.width - 1, rgba.height - 1))]
-    opaque = [c[:3] for c in corners if c[3] > 128]
-    bg = tuple(sorted(ch)[len(ch) // 2] for ch in zip(*opaque, strict=True)) if opaque else (255, 255, 255)
-    flat = Image.new("RGB", rgba.size, bg)
-    flat.paste(rgba, mask=rgba.getchannel("A"))
-    fitted = ImageOps.contain(flat, SCREEN, Image.LANCZOS)
-    canvas = Image.new("RGB", SCREEN, bg)
-    canvas.paste(fitted, ((SCREEN[0] - fitted.width) // 2, (SCREEN[1] - fitted.height) // 2))
+    if rgba.getchannel("A").getextrema()[0] == 255:  # nichts durchsichtig
+        rgb = img.convert("RGB")
+        key = Image.new("RGB", rgb.size, TRANSPARENT)
+        diff = ImageChops.difference(rgb, key).convert("L")
+        alpha = diff.point(lambda v: 0 if v == 0 else 255)
+        if alpha.getextrema()[0] == 255:
+            raise ValueError(
+                "Das Logo braucht einen transparenten Hintergrund (PNG). "
+                "Sonst würde der ganze Bildschirm vom Hintergrund verdeckt."
+            )
+        rgba.putalpha(alpha)
+    bbox = rgba.getchannel("A").getbbox()
+    if bbox:
+        rgba = rgba.crop(bbox)
+    grey = rgba.convert("LA")
+    grey = ImageOps.contain(grey, LOGO_BOX, Image.LANCZOS)
     buf = io.BytesIO()
-    canvas.save(buf, "PNG")
+    grey.save(buf, "PNG")
     return buf.getvalue()
 
 
+def _prepared(data: bytes) -> Image.Image:
+    """Schon aufbereitetes Logo (Graustufen + Alpha, passt in LOGO_BOX) direkt, sonst aufbereiten."""
+    try:
+        img = Image.open(io.BytesIO(data))
+        if img.mode == "LA" and img.width <= LOGO_BOX[0] and img.height <= LOGO_BOX[1]:
+            img.load()
+            return img
+    except (UnidentifiedImageError, OSError):
+        pass
+    return Image.open(io.BytesIO(normalize_logo(data))).convert("LA")
+
+
 def offlogo_bmp(data: bytes) -> bytes:
-    img = Image.open(io.BytesIO(normalize_logo(data))).convert("RGB")
+    """Bildschirmgroßes 24-Bit-BMP: Logo in Grau, alles andere in der Transparenzfarbe."""
+    logo = _prepared(data)
+    grey, alpha = logo.split()
+    mask = alpha.point(lambda v: 255 if v >= 128 else 0)  # harte Kante: keine Mischfarben mit #808040
+    canvas = Image.new("RGB", SCREEN, TRANSPARENT)
+    pos = ((SCREEN[0] - logo.width) // 2, (SCREEN[1] - logo.height) // 2)
+    canvas.paste(Image.merge("RGB", (grey, grey, grey)), pos, mask)
     buf = io.BytesIO()
-    img.save(buf, "BMP")
+    canvas.save(buf, "BMP")
     return buf.getvalue()
 
 

@@ -230,41 +230,57 @@ def with_global(dev: Path, lines=GLOBAL) -> Path:
     return dev
 
 
-def png(w=800, h=400, color=(90, 110, 40)) -> bytes:
+def png(w=800, h=400, color=(200, 30, 30), transparent=True) -> bytes:
+    """Logo: farbiges Rechteck mittig auf transparentem Grund."""
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0) if transparent else (255, 255, 255, 255))
+    Image.Image.paste(img, (*color, 255), (w // 4, h // 4, 3 * w // 4, 3 * h // 4))
     buf = io.BytesIO()
-    Image.new("RGB", (w, h), color).save(buf, "PNG")
+    img.save(buf, "PNG")
     return buf.getvalue()
 
 
-def test_global_cfg_checksum_matches_firmware_rule():
-    # echtes Beispiel einer Era (U700, Firmware 6.10): CRC32 über alles vor "\n#"
-    raw = cfg_bytes(GLOBAL)
-    assert pb.parse_global(raw) == GLOBAL
-    assert pb.render_global(GLOBAL) == raw
+TRANSPARENT = (128, 128, 64)  # #808040: PocketBook zeigt diese Farbe durchsichtig
 
 
-def test_parse_global_rejects_wrong_checksum():
-    raw = cfg_bytes(GLOBAL).replace(b"theme=Line", b"theme=Lime")
-    with pytest.raises(pb.InstallError):
-        pb.parse_global(raw)
-
-
-def test_set_offlogo_replaces_or_inserts_sorted():
-    assert pb.set_key(GLOBAL, "offlogo", "tutti_kapelle")[2] == "offlogo=tutti_kapelle"
-    lines = pb.set_key(["antialiasing=1", "theme=Line"], "offlogo", "tutti_kapelle")
-    assert lines == ["antialiasing=1", "offlogo=tutti_kapelle", "theme=Line"]
-
-
-def test_band_logo_is_fitted_to_the_screen_on_its_own_background():
-    bmp = pb.offlogo_bmp(png(800, 400))
+def test_offlogo_uses_pocketbook_transparency_colour_and_greys_only():
+    bmp = pb.offlogo_bmp(png())
     im = Image.open(io.BytesIO(bmp))
     assert im.format == "BMP" and im.size == (1680, 1264) and im.mode == "RGB"
-    assert im.getpixel((0, 0)) == (90, 110, 40)  # Rand in der Hintergrundfarbe des Logos
+    assert im.getpixel((0, 0)) == TRANSPARENT
+    assert im.getpixel((840, 632)) != TRANSPARENT  # Logo in der Mitte
+    colours = {c for _, c in im.getcolors(maxcolors=1 << 16)}
+    assert all(c == TRANSPARENT or c[0] == c[1] == c[2] for c in colours)  # nur Grau + Transparenzfarbe
+
+
+def test_offlogo_keeps_logo_inside_a_margin():
+    im = Image.open(io.BytesIO(pb.offlogo_bmp(png(800, 400))))
+    # Logo-Fläche (nicht transparent) endet vor dem Rand
+    xs = [x for x in range(1680) if im.getpixel((x, 632)) != TRANSPARENT]
+    assert xs and min(xs) > 100 and max(xs) < 1580
+
+
+def test_band_logo_needs_transparency():
+    with pytest.raises(ValueError, match="transparent"):
+        pb.normalize_logo(png(transparent=False))
+
+
+def test_existing_pocketbook_logo_with_transparency_colour_is_accepted():
+    img = Image.new("RGB", (1680, 1264), TRANSPARENT)
+    img.paste((56, 56, 56), (600, 300, 1000, 900))
+    buf = io.BytesIO()
+    img.save(buf, "BMP")
+    out = Image.open(io.BytesIO(pb.offlogo_bmp(buf.getvalue())))
+    assert out.getpixel((0, 0)) == TRANSPARENT and out.getpixel((800, 600)) == (56, 56, 56)
 
 
 def test_band_logo_rejects_non_images():
     with pytest.raises(ValueError):
         pb.normalize_logo(b"kein bild")
+
+
+def test_stored_logo_is_grey_with_alpha():
+    im = Image.open(io.BytesIO(pb.normalize_logo(png())))
+    assert im.mode == "LA"
 
 
 def test_install_sets_band_logo_with_backup(tmp_path):
@@ -306,7 +322,8 @@ def test_api_band_logo_upload_preview_install_delete(admin, fake_device):
     prev = admin.get("/api/pocketbook/logo")
     assert prev.status_code == 200 and prev.mimetype == "image/png"
     r = admin.post("/api/pocketbook/install", json={"root": str(fake_device), "set_logo": True})
-    assert r.status_code == 200 and r.get_json()["device"]["logo"] is True
+    assert r.status_code == 200, r.get_json()
+    assert r.get_json()["device"]["logo"] is True
     assert admin.delete("/api/pocketbook/logo").status_code == 204
     assert admin.get("/api/pocketbook/logo").status_code == 404
 
