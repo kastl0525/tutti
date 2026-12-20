@@ -38,8 +38,8 @@
     width: 100%;
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 8px 10px;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
     border: 1px solid transparent;
     border-radius: var(--radius);
     background: transparent;

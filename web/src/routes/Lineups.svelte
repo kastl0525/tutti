@@ -352,15 +352,15 @@
 
 <style>
   .editor {
-    margin-bottom: 24px;
+    margin-bottom: var(--space-6);
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: var(--space-4);
   }
   .editor form {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: var(--space-4);
   }
   h2 {
     font-size: var(--fs-h2);
@@ -368,7 +368,7 @@
   .field {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-1);
     font-weight: 600;
     font-size: var(--fs-sm);
   }
@@ -379,27 +379,27 @@
   .grp {
     border: none;
     border-top: 1px solid var(--border);
-    padding-top: 10px;
+    padding-top: var(--space-3);
   }
   legend {
     font-weight: 600;
     font-size: var(--fs-ui);
     float: left;
-    margin-right: 12px;
+    margin-right: var(--space-3);
   }
   .all {
-    margin-bottom: 8px;
+    margin-bottom: var(--space-2);
   }
   .checks {
     clear: both;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-    gap: 4px 16px;
+    gap: var(--space-1) var(--space-4);
   }
   .check {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
     min-height: 32px;
   }
   .check input {
@@ -409,7 +409,7 @@
   }
   .acts {
     display: flex;
-    gap: 8px;
+    gap: var(--space-2);
     align-items: center;
     justify-content: flex-end;
   }
@@ -420,32 +420,32 @@
     list-style: none;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-    gap: 16px;
+    gap: var(--space-4);
   }
   .lineup {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-2);
     height: 100%;
   }
   .lu-head {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 12px;
+    gap: var(--space-3);
   }
   .lu-acts {
     display: flex;
-    gap: 4px;
+    gap: var(--space-1);
   }
   .parts {
     line-height: 1.5;
   }
   .custom {
-    margin-top: 36px;
+    margin-top: var(--space-9);
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--space-3);
   }
   .custom > p {
     max-width: 70ch;
@@ -462,18 +462,18 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 6px 12px;
+    padding: var(--space-2) var(--space-3);
   }
   .parts-list li + li {
     border-top: 1px solid var(--border);
   }
   .part-acts {
     display: flex;
-    gap: 4px;
+    gap: var(--space-1);
   }
   .add {
     display: flex;
-    gap: 12px;
+    gap: var(--space-3);
     align-items: flex-end;
     flex-wrap: wrap;
   }

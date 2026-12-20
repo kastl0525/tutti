@@ -142,13 +142,13 @@
 <style>
   .create {
     display: flex;
-    gap: 8px;
+    gap: var(--space-2);
   }
   .create input {
     width: 260px;
   }
   .notice {
-    margin-bottom: 16px;
+    margin-bottom: var(--space-4);
   }
   .list {
     background: var(--surface);

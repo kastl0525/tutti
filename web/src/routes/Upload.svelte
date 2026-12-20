@@ -88,13 +88,13 @@
   .step {
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    margin-bottom: 16px;
+    gap: var(--space-4);
+    margin-bottom: var(--space-4);
   }
   h2 {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-3);
   }
   .num {
     display: inline-grid;

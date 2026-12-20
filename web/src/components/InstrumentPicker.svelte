@@ -78,39 +78,39 @@
     border: none;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--space-2);
   }
   legend {
     font-size: var(--fs-sm);
     font-weight: 600;
     color: var(--text-muted);
-    margin-bottom: 6px;
+    margin-bottom: var(--space-2);
   }
   .regs {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 5px;
+    gap: var(--space-1);
   }
   .parts {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 5px;
+    gap: var(--space-2);
     margin-top: 2px;
   }
   .plabel {
     font-size: var(--fs-sm);
     font-weight: 600;
     color: var(--text-muted);
-    margin-right: 4px;
+    margin-right: var(--space-1);
   }
   .opt {
     position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-2);
     min-height: 34px;
-    padding: 4px 8px;
+    padding: var(--space-1) var(--space-2);
     border-radius: var(--radius);
     border: 1px solid var(--border-strong);
     background: var(--surface);

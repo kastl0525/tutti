@@ -141,7 +141,7 @@
   th,
   td {
     text-align: left;
-    padding: 10px 14px;
+    padding: var(--space-3) var(--space-4);
     vertical-align: middle;
   }
   thead th {
@@ -165,7 +165,7 @@
   .chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: var(--space-2);
     align-items: center;
   }
   .add-wrap {

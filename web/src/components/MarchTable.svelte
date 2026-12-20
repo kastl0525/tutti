@@ -149,12 +149,12 @@
     font-size: var(--fs-sm);
     font-weight: 650;
     color: var(--text-muted);
-    padding: 10px 12px;
+    padding: var(--space-3) var(--space-3);
     background: var(--surface-2);
     border-bottom: 1px solid var(--border);
   }
   td {
-    padding: 10px 12px;
+    padding: var(--space-3) var(--space-3);
     border-bottom: 1px solid var(--border);
     vertical-align: middle;
   }
@@ -178,7 +178,7 @@
   .label {
     width: 60px;
     min-height: 36px;
-    padding: 4px 6px;
+    padding: var(--space-1) var(--space-2);
     text-align: center;
     font-weight: 500;
     font-stretch: 90%;
@@ -230,8 +230,8 @@
     }
     td,
     th {
-      padding-left: 6px;
-      padding-right: 6px;
+      padding-left: var(--space-2);
+      padding-right: var(--space-2);
     }
     .col-acts {
       white-space: normal;

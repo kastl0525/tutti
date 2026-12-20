@@ -122,7 +122,7 @@
   .musician {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: var(--space-4);
   }
   .musician.waiting {
     border-color: var(--brass);
@@ -132,7 +132,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: var(--space-3);
     min-height: 40px;
   }
   .top :global(form) {
@@ -144,22 +144,22 @@
   }
   .block {
     border-top: 1px solid var(--border);
-    padding-top: 12px;
+    padding-top: var(--space-3);
   }
   h3 {
     font: 650 var(--fs-sm) var(--font);
     color: var(--text-muted);
-    margin-bottom: 8px;
+    margin-bottom: var(--space-2);
   }
   .note {
     font-size: var(--fs-ui);
     color: var(--text-muted);
-    margin-bottom: 10px;
+    margin-bottom: var(--space-3);
   }
   .chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 7px;
+    gap: var(--space-2);
   }
   .add-wrap {
     position: relative;
@@ -167,7 +167,7 @@
   .add {
     font: 600 var(--fs-sm) var(--font);
     color: var(--accent-ink);
-    padding: 6px 12px;
+    padding: var(--space-2) var(--space-3);
     min-height: 34px;
     border-radius: var(--radius);
     border: 1px dashed var(--accent);
@@ -181,13 +181,13 @@
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-1);
   }
   .devices li {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: var(--space-3);
   }
   .dev {
     display: flex;
@@ -206,6 +206,6 @@
     display: flex;
     justify-content: flex-end;
     border-top: 1px solid var(--border);
-    padding-top: 8px;
+    padding-top: var(--space-2);
   }
 </style>

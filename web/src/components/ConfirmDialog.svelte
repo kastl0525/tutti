@@ -75,7 +75,7 @@
     place-items: center;
     background: rgba(20, 14, 8, 0.5);
     backdrop-filter: blur(2px);
-    padding: 16px;
+    padding: var(--space-4);
   }
   .dialog {
     width: min(420px, 100%);
@@ -84,23 +84,23 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-pop);
-    padding: 22px 24px;
+    padding: var(--space-6) var(--space-6);
   }
   .dialog:focus {
     outline: none;
   }
   h2 {
     font-size: var(--fs-h2);
-    margin-bottom: 8px;
+    margin-bottom: var(--space-2);
   }
   p {
     color: var(--text-muted);
-    margin-bottom: 20px;
+    margin-bottom: var(--space-5);
     overflow-wrap: anywhere;
   }
   .actions {
     display: flex;
     justify-content: flex-end;
-    gap: 8px;
+    gap: var(--space-2);
   }
 </style>

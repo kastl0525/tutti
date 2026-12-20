@@ -189,26 +189,26 @@
   .pb {
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    margin-top: 28px;
+    gap: var(--space-4);
+    margin-top: var(--space-7);
   }
   .head {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    gap: 16px;
+    gap: var(--space-4);
   }
   h2 {
     font-size: var(--fs-h2);
   }
   .head p {
-    margin-top: 4px;
+    margin-top: var(--space-1);
     max-width: 60ch;
   }
   .bar {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-3);
   }
   .bar input {
     width: 20px;
@@ -219,20 +219,20 @@
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--space-2);
   }
   .drives li {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 16px;
-    padding: 10px 14px;
+    gap: var(--space-4);
+    padding: var(--space-3) var(--space-4);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     background: var(--surface-2);
   }
   .state {
-    margin-left: 12px;
+    margin-left: var(--space-3);
     color: var(--text-muted);
   }
   .state.ok {
@@ -240,9 +240,9 @@
   }
   .logo {
     display: flex;
-    gap: 20px;
+    gap: var(--space-5);
     align-items: flex-start;
-    padding: 14px 0;
+    padding: var(--space-4) 0;
     border-top: 1px solid var(--border);
     border-bottom: 1px solid var(--border);
   }
@@ -258,13 +258,13 @@
     font-size: var(--fs-body);
   }
   .logo p {
-    margin-top: 4px;
+    margin-top: var(--space-1);
     max-width: 60ch;
   }
   .logo-actions {
     display: flex;
-    gap: 8px;
-    margin-top: 10px;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
   }
   .file {
     position: relative;
@@ -281,7 +281,7 @@
     outline-offset: 2px;
   }
   .done {
-    padding: 10px 14px;
+    padding: var(--space-3) var(--space-4);
     border-radius: var(--radius-sm);
     background: var(--success-bg);
     color: var(--text);

@@ -51,11 +51,11 @@
 
 <style>
   .group + .group {
-    margin-top: 18px;
+    margin-top: var(--space-5);
   }
   h3 {
     font-size: var(--fs-body);
-    margin-bottom: 8px;
+    margin-bottom: var(--space-2);
   }
   .sum {
     font-weight: 400;
@@ -65,14 +65,14 @@
     list-style: none;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-    gap: 8px;
+    gap: var(--space-2);
   }
   .cell {
     display: flex;
     flex-direction: column;
     gap: 2px;
     min-height: 60px;
-    padding: 9px 11px;
+    padding: var(--space-3) var(--space-3);
     border-radius: var(--radius);
     border: 1px solid var(--border);
     background: var(--surface);

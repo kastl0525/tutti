@@ -11,22 +11,22 @@
 
 <style>
   .empty {
-    padding: 32px 28px;
+    padding: var(--space-8) var(--space-7);
     border-radius: var(--radius-lg);
     background: var(--surface);
     border: 1px solid var(--border);
   }
   h2 {
-    margin-bottom: 6px;
+    margin-bottom: var(--space-2);
   }
   p {
     color: var(--text-muted);
     max-width: 56ch;
   }
   .action {
-    margin-top: 18px;
+    margin-top: var(--space-5);
     display: flex;
-    gap: 8px;
+    gap: var(--space-2);
     flex-wrap: wrap;
   }
 </style>

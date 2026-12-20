@@ -233,8 +233,8 @@
                   <form class="inline" onsubmit={(e) => createFor(e, d)}>
                     <label class="sr-only" for={`new-for-${d.id}`}>Name des neuen Musikers</label>
                     <input id={`new-for-${d.id}`} type="text" maxlength="60" placeholder="z. B. Florian" bind:value={newForName} />
-                    <button type="submit" class="btn btn-primary btn-sm">Anlegen</button>
-                    <button type="button" class="btn btn-ghost btn-sm" onclick={() => (newFor = null)}>Abbrechen</button>
+                    <button type="submit" class="btn btn-primary">Anlegen</button>
+                    <button type="button" class="btn btn-ghost" onclick={() => (newFor = null)}>Abbrechen</button>
                   </form>
                 {:else}
                   <label class="sr-only" for={`assign-${d.id}`}>{deviceLabel(d)} zuordnen</label>
@@ -282,8 +282,8 @@
           {#each registerOptions as r (r)}<option value={r}>{r}</option>{/each}
         </select>
         <div class="view" role="group" aria-label="Ansicht">
-          <button type="button" class="btn btn-sm" aria-pressed={view === 'kacheln'} onclick={() => setView('kacheln')}>Kacheln</button>
-          <button type="button" class="btn btn-sm" aria-pressed={view === 'liste'} onclick={() => setView('liste')}>Liste</button>
+          <button type="button" class="btn" aria-pressed={view === 'kacheln'} onclick={() => setView('kacheln')}>Kacheln</button>
+          <button type="button" class="btn" aria-pressed={view === 'liste'} onclick={() => setView('liste')}>Liste</button>
         </div>
       </div>
       {#if filtering}
@@ -328,7 +328,7 @@
 
 <style>
   .new {
-    margin-bottom: 24px;
+    margin-bottom: var(--space-6);
     border-color: var(--brass);
     box-shadow: inset 0 0 0 1px var(--brass);
   }
@@ -337,15 +337,15 @@
   }
   .new ul {
     list-style: none;
-    margin-top: 12px;
+    margin-top: var(--space-3);
   }
   .new li {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: var(--space-4);
     flex-wrap: wrap;
-    padding: 10px 0;
+    padding: var(--space-3) 0;
   }
   .new li + li {
     border-top: 1px solid var(--border);
@@ -366,7 +366,7 @@
   .inline {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
     flex-wrap: wrap;
   }
   .dev-actions select {
@@ -378,16 +378,16 @@
   }
   .create {
     display: flex;
-    gap: 8px;
+    gap: var(--space-2);
     max-width: 520px;
-    margin-bottom: 24px;
+    margin-bottom: var(--space-6);
   }
   .toolbar {
     display: flex;
-    gap: 8px;
+    gap: var(--space-2);
     flex-wrap: wrap;
     align-items: center;
-    margin-bottom: 14px;
+    margin-bottom: var(--space-4);
   }
   .toolbar .search {
     flex: 1;
@@ -416,13 +416,13 @@
     color: var(--accent-text);
   }
   .count {
-    margin-bottom: 12px;
+    margin-bottom: var(--space-3);
   }
   .link-btn {
     background: none;
     border: none;
     padding: 0;
-    margin-left: 8px;
+    margin-left: var(--space-2);
     color: var(--link);
     text-decoration: underline;
     font: inherit;
@@ -431,7 +431,7 @@
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-    gap: 18px;
+    gap: var(--space-5);
     align-items: start;
   }
 </style>

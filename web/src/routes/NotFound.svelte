@@ -6,6 +6,6 @@
 
 <div class="page">
   <h1>Seite nicht gefunden</h1>
-  <p class="muted" style="margin:8px 0 16px">Diese Adresse gibt es in Tutti nicht.</p>
+  <p class="muted" style="margin: var(--space-2) 0 var(--space-4)">Diese Adresse gibt es in Tutti nicht.</p>
   <a class="btn" href="#/buecher">Zu den Marschbüchern</a>
 </div>

@@ -85,6 +85,6 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     align-items: end;
-    gap: 12px;
+    gap: var(--space-3);
   }
 </style>

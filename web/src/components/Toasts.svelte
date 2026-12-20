@@ -22,7 +22,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
     pointer-events: none;
     width: max-content;
     max-width: calc(100vw - 32px);
@@ -31,8 +31,8 @@
     pointer-events: auto;
     display: inline-flex;
     align-items: center;
-    gap: 9px;
-    padding: 8px 8px 8px 16px;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
     border-radius: var(--radius-pill);
     background: var(--toast-bg);
     color: var(--toast-text);

@@ -27,15 +27,15 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-2);
     font-size: var(--fs-sm);
     color: var(--text-muted);
-    margin-bottom: 12px;
+    margin-bottom: var(--space-3);
   }
   li {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-2);
   }
   span[aria-current] {
     color: var(--text);

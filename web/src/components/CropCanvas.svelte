@@ -167,7 +167,7 @@
   .crop-wrap {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--space-2);
     align-items: flex-start;
   }
   .area {
@@ -224,7 +224,7 @@
   .below {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-3);
     flex-wrap: wrap;
     width: 100%;
   }

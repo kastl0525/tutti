@@ -15,10 +15,10 @@
   .chip {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
+    gap: var(--space-2);
     font-size: var(--fs-sm);
     font-weight: 600;
-    padding: 4px 5px 4px 11px;
+    padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
     border-radius: var(--radius-pill);
     border: 1px solid var(--border-strong);
     background: var(--surface-2);

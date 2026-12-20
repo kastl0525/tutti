@@ -73,6 +73,6 @@
   .rename {
     font: inherit;
     min-height: 32px;
-    padding: 4px 8px;
+    padding: var(--space-1) var(--space-2);
   }
 </style>

@@ -113,7 +113,7 @@
     min-height: 100vh;
     display: grid;
     place-items: center;
-    padding: 20px;
+    padding: var(--space-5);
   }
   .login-wrap:focus {
     outline: none;
@@ -121,19 +121,19 @@
   .login {
     width: 100%;
     max-width: 380px;
-    padding: 30px;
+    padding: var(--space-8);
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: var(--space-4);
   }
   .brand {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-3);
   }
   h1 {
     font-size: var(--fs-h2);
-    margin-top: 8px;
+    margin-top: var(--space-2);
   }
   .sub {
     color: var(--text-muted);
@@ -141,7 +141,7 @@
   }
   .submit {
     width: 100%;
-    margin-top: 4px;
+    margin-top: var(--space-1);
     min-height: 40px;
   }
 </style>
