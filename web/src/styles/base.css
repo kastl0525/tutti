@@ -188,7 +188,7 @@ input[aria-invalid='true'] {
 .page {
   max-width: var(--content-w);
   margin: 0 auto;
-  padding: 36px 28px 72px;
+  padding: 36px 28px 32px;
 }
 .page-head {
   display: flex;

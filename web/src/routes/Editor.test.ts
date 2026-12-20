@@ -47,7 +47,7 @@ afterEach(() => {
 });
 
 async function ready() {
-  return screen.findByRole('button', { name: 'Seite speichern' });
+  return screen.findByRole('button', { name: /^Seite speichern/ });
 }
 
 describe('Editor', () => {
@@ -55,7 +55,7 @@ describe('Editor', () => {
     mockApi(routes({ 'GET /api/books/3': { id: 3, name: 'Gruß aus Seeham', march_count: 2, lineup_id: 7, lineup_name: 'Kirche', instruments: ['Horn_1', 'Horn_2'] } }));
     render(Editor, { props: { sid: SID } });
     await ready();
-    await waitFor(() => expect(screen.getAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(['Horn_1', 'Horn_2']));
+    await waitFor(() => expect(screen.getAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(['Horn']));
     expect(screen.getByText(/Besetzung „Kirche“/)).toBeInTheDocument();
   });
 
@@ -93,7 +93,7 @@ describe('Editor', () => {
     render(Editor, { props: { sid: SID } });
     const save = await ready();
     expect(save).toBeDisabled();
-    await userEvent.click(screen.getByRole('radio', { name: 'Horn 1' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Horn' }));
     expect(save).toBeEnabled();
     await userEvent.click(screen.getByRole('button', { name: /Seite 2/ }));
     expect(screen.getByRole('radio', { name: 'Horn 1' })).toBeChecked();
@@ -120,8 +120,8 @@ describe('Editor', () => {
     const api = mockApi(routes());
     render(Editor, { props: { sid: SID } });
     await ready();
-    await userEvent.click(screen.getByRole('radio', { name: 'Horn 1' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Seite speichern' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Horn' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Seite speichern/ }));
     expect(await screen.findByRole('button', { name: 'Seite 1, gespeichert' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Seite 2/ })).toHaveAttribute('aria-current', 'true');
     const save = api.calls.find((c) => c.url.endsWith('/save'))!;
@@ -145,7 +145,7 @@ describe('Editor', () => {
     const api = mockApi(routes());
     render(Editor, { props: { sid: SID } });
     await ready();
-    await userEvent.click(screen.getByRole('radio', { name: 'Horn 1' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Horn' }));
     const slider = screen.getByLabelText('Helligkeit');
     slider.focus();
     await userEvent.keyboard('{Control>}s{/Control}');

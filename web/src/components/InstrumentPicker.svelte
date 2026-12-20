@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { groups, label, color } from '../lib/catalog';
+  // Stimme in zwei Schritten: erst das Register (Horn), dann die Nummer (2).
+  // Register mit nur einer Stimme (Fagott, eigene Stimmen) werden direkt gewählt.
+  import { instruments, label, color, get, registerLabel, partLabel, type Instrument } from '../lib/catalog';
 
   let {
     value,
@@ -13,24 +15,62 @@
     /** Nur diese Stimmen anbieten (Besetzung des Ziel-Buchs); null = alle. */
     allowed?: string[] | null;
   } = $props();
+
+  interface Register {
+    key: string;
+    label: string;
+    color: string;
+    parts: Instrument[];
+  }
+
+  const keyOf = (i: Instrument) => (i.custom ? `eigen:${i.id}` : i.register);
+
+  let registers = $derived.by(() => {
+    const keep = allowed ? new Set(allowed) : null;
+    const out: Register[] = [];
+    for (const i of instruments()) {
+      if (keep && !keep.has(i.id)) continue;
+      const k = keyOf(i);
+      let r = out.find((x) => x.key === k);
+      if (!r) out.push((r = { key: k, label: registerLabel(i), color: color(i.id), parts: [] }));
+      r.parts.push(i);
+    }
+    return out;
+  });
+
+  // Gewähltes Register: das der aktuellen Stimme
+  let current = $derived(value ? get(value) : undefined);
+  let regKey = $derived(current ? keyOf(current) : null);
+  let reg = $derived(registers.find((r) => r.key === regKey) ?? null);
+
+  function pickRegister(r: Register) {
+    if (r.key === regKey) return;
+    onchange(r.parts[0].id);
+  }
 </script>
 
 <fieldset class="picker">
   <legend>Stimme</legend>
-  {#each groups(allowed ?? undefined) as g (g.id)}
-    <div class="group" role="group" aria-labelledby={`${name}-g-${g.id}`}>
-      <span class="glabel" id={`${name}-g-${g.id}`}>{g.label}</span>
-      <div class="chips">
-        {#each g.instruments as i (i.id)}
-          <label class="chip" class:checked={value === i.id}>
-            <input type="radio" {name} value={i.id} checked={value === i.id} onchange={() => onchange(i.id)} />
-            <span class="dot" style:background={color(i.id)} aria-hidden="true"></span>
-            {label(i.id)}
-          </label>
-        {/each}
-      </div>
+  <div class="regs" role="radiogroup" aria-label="Register">
+    {#each registers as r (r.key)}
+      <label class="opt" class:checked={r.key === regKey}>
+        <input type="radio" name={`${name}-register`} value={r.key} checked={r.key === regKey} onchange={() => pickRegister(r)} />
+        <span class="dot" style:background={r.color} aria-hidden="true"></span>
+        <span class="txt">{r.label}</span>
+      </label>
+    {/each}
+  </div>
+  {#if reg && reg.parts.length > 1}
+    <div class="parts" role="radiogroup" aria-label="Stimme">
+      <span class="plabel" aria-hidden="true">Nummer</span>
+      {#each reg.parts as i (i.id)}
+        <label class="opt part" class:checked={i.id === value}>
+          <input type="radio" {name} value={i.id} checked={i.id === value} aria-label={label(i.id)} onchange={() => onchange(i.id)} />
+          {partLabel(i)}
+        </label>
+      {/each}
     </div>
-  {/each}
+  {/if}
 </fieldset>
 
 <style>
@@ -38,7 +78,7 @@
     border: none;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
   }
   legend {
     font-size: 14px;
@@ -46,51 +86,73 @@
     color: var(--text-muted);
     margin-bottom: 6px;
   }
-  .glabel {
-    display: block;
-    font-size: 14px;
-    font-weight: 650;
-    color: var(--text-muted);
-    margin-bottom: 5px;
-  }
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
+  .regs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 5px;
   }
-  .chip {
+  .parts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    margin-top: 2px;
+  }
+  .plabel {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-right: 4px;
+  }
+  .opt {
     position: relative;
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 4px 10px;
-    border-radius: 999px;
+    min-height: 34px;
+    padding: 4px 8px;
+    border-radius: var(--radius);
     border: 1px solid var(--border-strong);
     background: var(--surface);
     color: var(--text);
     font-size: 14px;
     font-weight: 500;
     cursor: pointer;
+    min-width: 0;
   }
-  .chip input {
+  .txt {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .part {
+    justify-content: center;
+    min-width: 44px;
+    font-size: 15px;
+  }
+  .opt input {
     position: absolute;
     opacity: 0;
     width: 1px;
     height: 1px;
   }
-  .chip:focus-within {
+  .opt:focus-within {
     outline: 3px solid var(--focus);
     outline-offset: 2px;
   }
-  .chip.checked {
+  .opt:hover {
+    background: var(--sunken);
+  }
+  .opt.checked {
     background: var(--accent);
     border-color: var(--accent);
     color: var(--accent-text);
-    font-weight: 600;
+    font-weight: 650;
   }
   .dot {
-    width: 9px;
-    height: 9px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
+    flex: none;
   }
 </style>

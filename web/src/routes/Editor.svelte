@@ -221,27 +221,27 @@
           {unsaved === 0 ? 'alle gespeichert' : `${unsaved} noch nicht gespeichert`}
         </p>
       </div>
+      <ul class="thumbs" aria-label="Seiten">
+        {#each pages as p, i (i)}
+          <li>
+            <button
+              type="button"
+              class="thumb"
+              class:saved={p.saved}
+              aria-current={i === current ? 'true' : undefined}
+              aria-label={`Seite ${i + 1}${p.saved ? ', gespeichert' : ''}`}
+              onclick={() => goto(i)}
+            >
+              <img src={editorImageUrl(sid, i, 'original')} alt={`Vorschau Seite ${i + 1}`} loading="lazy" />
+              <span class="no " aria-hidden="true">{i + 1}</span>
+              {#if p.saved}<span class="check" aria-hidden="true">✓</span>{/if}
+            </button>
+          </li>
+        {/each}
+      </ul>
       <button type="button" class="btn" onclick={finish}>Fertig</button>
     </div>
 
-    <ul class="thumbs" aria-label="Seiten">
-      {#each pages as p, i (i)}
-        <li>
-          <button
-            type="button"
-            class="thumb"
-            class:saved={p.saved}
-            aria-current={i === current ? 'true' : undefined}
-            aria-label={`Seite ${i + 1}${p.saved ? ', gespeichert' : ''}`}
-            onclick={() => goto(i)}
-          >
-            <img src={editorImageUrl(sid, i, 'original')} alt={`Vorschau Seite ${i + 1}`} loading="lazy" />
-            <span class="no " aria-hidden="true">{i + 1}</span>
-            {#if p.saved}<span class="check" aria-hidden="true">✓</span>{/if}
-          </button>
-        </li>
-      {/each}
-    </ul>
 
     {#if page}
       <div class="workspace">
@@ -258,6 +258,8 @@
               disabled={current >= pages.length - 1}
               onclick={() => goto(current + 1)}>›</button
             >
+            <span class="keys muted">Strg+S speichert, ← und → wechseln die Seite.</span>
+            <button type="button" class="btn btn-ghost btn-sm reset" onclick={resetOps}>Alles zurücksetzen</button>
           </div>
           <div class="panes">
             <div class="pane">
@@ -290,7 +292,7 @@
 
         <div class="side">
           <div class="card">
-            <EditControls ops={page.ops} onchange={changeOps} onreset={resetOps} />
+            <EditControls ops={page.ops} onchange={changeOps} />
           </div>
           <div class="card save">
             <h2>Speichern als</h2>
@@ -309,9 +311,8 @@
               type="button"
               class="btn btn-primary"
               disabled={saving || outside || !canSave(marchId, page.instrument)}
-              onclick={save}>Seite speichern</button
+              onclick={save}>{page.instrument ? `Seite speichern als ${label(page.instrument)}` : 'Seite speichern'}</button
             >
-            <p class="muted keys">Strg+S speichert, ← und → wechseln die Seite.</p>
           </div>
         </div>
       </div>
@@ -322,18 +323,30 @@
 <style>
   .wide {
     max-width: 1500px;
+    padding-top: 20px;
+    padding-bottom: 16px;
   }
+  .wide :global(.page-head) {
+    margin-bottom: 14px;
+  }
+  /* Seiten neben dem Titel: spart eine ganze Zeile, viele Seiten scrollen waagrecht */
   .thumbs {
     list-style: none;
     display: flex;
     gap: 8px;
     overflow-x: auto;
-    padding: 4px 2px 10px;
-    margin-bottom: 12px;
+    padding: 4px 2px;
+    flex: 1 1 240px;
+    min-width: 0;
+    align-self: center;
+  }
+  .thumbs li:first-child {
+    /* rechtsbündig, ohne dass bei vielen Seiten die ersten unerreichbar werden */
+    margin-left: auto;
   }
   .thumb {
     position: relative;
-    width: 84px;
+    width: 64px;
     padding: 3px;
     border: 2px solid var(--border);
     border-radius: 8px;
@@ -376,7 +389,7 @@
   }
   .workspace {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 330px;
+    grid-template-columns: minmax(0, 1fr) 380px;
     gap: 16px;
     align-items: start;
   }
@@ -410,9 +423,11 @@
   }
   .result img {
     display: block;
-    width: 100%;
+    width: auto;
+    max-width: 100%;
+    margin: 0 auto;
     height: auto;
-    max-height: 70vh;
+    max-height: max(280px, calc(100vh - 400px));
     object-fit: contain;
     background: #fff;
   }
@@ -426,7 +441,11 @@
     flex-direction: column;
     gap: 12px;
   }
+  .reset {
+    margin-left: auto;
+  }
   .keys {
+    margin-left: 12px;
     font-size: 14px;
   }
   @media (max-width: 1100px) {

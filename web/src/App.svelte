@@ -110,7 +110,7 @@
           {/if}
         {/key}
       </main>
-      <footer class="foot">{version ? `Tutti-Server ${version}` : ''}</footer>
+      {#if $route.name !== 'editor'}<footer class="foot">{version ? `Tutti-Server ${version}` : ''}</footer>{/if}
     </div>
   </div>
 {/if}

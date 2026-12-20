@@ -99,10 +99,14 @@
     border-radius: var(--radius);
     padding: 10px;
   }
+  /* Die ganze Seite passt ohne Scrollen ins Fenster (quer wie hoch) */
   img {
     display: block;
-    width: 100%;
+    margin: 0 auto;
+    width: auto;
     height: auto;
+    max-width: 100%;
+    max-height: max(280px, calc(100vh - 450px));
     background: #fff;
     cursor: pointer;
     box-shadow: 0 4px 14px -8px rgba(0, 0, 0, 0.4);
