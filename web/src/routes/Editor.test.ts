@@ -167,7 +167,7 @@ describe('Editor', () => {
   it('unknown session explains and links to upload', async () => {
     mockApi(routes());
     render(Editor, { props: { sid: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' } });
-    expect(await screen.findByRole('heading', { name: 'Sitzung nicht gefunden' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Bearbeitung nicht mehr verfügbar' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Noten hochladen' })).toHaveAttribute('href', '#/hochladen');
   });
 });

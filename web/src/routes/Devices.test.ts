@@ -57,7 +57,7 @@ describe('Devices', () => {
     const c = await screen.findByRole('article', { name: /PocketBook Era/ });
     expect(document.querySelector('img[src="x"]')).toBeNull();
     expect(within(c).getByTitle(fresh.serial)).toBeInTheDocument();
-    expect(c).toHaveTextContent('wartet auf Zuweisung');
+    expect(c).toHaveTextContent('wartet auf Stimmen');
     expect(c).toHaveClass('waiting');
     expect(c).toHaveTextContent('noch nie');
     expect(card('Horn Florian')).not.toHaveClass('waiting');
@@ -67,10 +67,10 @@ describe('Devices', () => {
     mockApi({ 'GET /api/devices': [named] });
     render(Devices);
     const c = await screen.findByRole('article', { name: 'Horn Florian' });
-    const add = within(c).getByRole('button', { name: 'Instrument hinzufügen' });
+    const add = within(c).getByRole('button', { name: 'Stimme hinzufügen' });
     await userEvent.click(add);
     expect(add).toHaveAttribute('aria-expanded', 'true');
-    const pop = screen.getByRole('dialog', { name: 'Instrument für Horn Florian hinzufügen' });
+    const pop = screen.getByRole('dialog', { name: 'Stimme für Horn Florian hinzufügen' });
     expect(within(pop).queryByRole('button', { name: 'Horn 1' })).toBeNull();
     expect(within(pop).getByRole('button', { name: 'Horn 3' })).toBeInTheDocument();
     expect(within(pop).getAllByRole('group').map((g) => g.getAttribute('aria-label'))).toEqual([
@@ -95,7 +95,7 @@ describe('Devices', () => {
     });
     render(Devices);
     const c = await screen.findByRole('article', { name: 'Horn Florian' });
-    await userEvent.click(within(c).getByRole('button', { name: 'Instrument hinzufügen' }));
+    await userEvent.click(within(c).getByRole('button', { name: 'Stimme hinzufügen' }));
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Klarinette 1' }));
     await waitFor(() => expect(within(c).getByText('Klarinette 1')).toBeInTheDocument());
     expect(api.calls.at(-1)?.body).toEqual({ instruments: ['Klarinette_1', 'Horn_1', 'Horn_2'] });
@@ -151,7 +151,7 @@ describe('Devices', () => {
     const c = await screen.findByRole('article', { name: 'Horn Florian' });
     await userEvent.click(within(c).getByRole('button', { name: 'Gerät Horn Florian löschen' }));
     const dlg = await screen.findByRole('dialog', { name: 'Gerät löschen?' });
-    expect(dlg).toHaveTextContent('neu registrieren');
+    expect(dlg).toHaveTextContent('meldet es wieder an');
     await userEvent.click(within(dlg).getByRole('button', { name: 'Löschen' }));
     await waitFor(() => expect(screen.queryByRole('article', { name: 'Horn Florian' })).toBeNull());
     expect(api.calls.some((c) => c.method === 'DELETE' && c.url === '/api/devices/1')).toBe(true);
@@ -161,7 +161,7 @@ describe('Devices', () => {
     mockApi({ 'GET /api/devices': [] });
     render(Devices);
     const h = await screen.findByRole('heading', { name: 'Noch keine Geräte' });
-    expect(h.parentElement).toHaveTextContent(/Sync/);
-    expect(h.parentElement).toHaveTextContent(/Tutti-App/);
+    expect(h.parentElement).toHaveTextContent(/synchronisieren/);
+    expect(h.parentElement).toHaveTextContent(/Tutti am PocketBook/);
   });
 });

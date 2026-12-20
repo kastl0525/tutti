@@ -81,7 +81,7 @@
             placeholder="–"
             maxlength="12"
             value={m.label}
-            aria-label={`Anzeigenummer für ${m.name}`}
+            aria-label={`Nummer von ${m.name}`}
             onchange={(e) => onlabel(m, e.currentTarget.value.trim())}
           />
         </td>

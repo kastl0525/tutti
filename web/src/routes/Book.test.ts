@@ -129,7 +129,7 @@ describe('Book', () => {
     render(Book, { props: { bookId: 3 } });
     await userEvent.click(await screen.findByRole('button', { name: 'Arosa nach unten' }));
     await waitFor(() => expect(names()).toEqual(['Zillertaler', 'Arosa', "Kaiser's / Marsch"]));
-    expect(get(toasts).at(-1)?.message).toMatch(/inzwischen geändert/);
+    expect(get(toasts).at(-1)?.message).toMatch(/woanders geändert/);
   });
 
   it('search filters and switches sorting off', async () => {
@@ -149,7 +149,7 @@ describe('Book', () => {
       'PATCH /api/marches/11': json({ ...marches[1], label: '12a' }),
     });
     render(Book, { props: { bookId: 3 } });
-    const input = await screen.findByLabelText("Anzeigenummer für Kaiser's / Marsch");
+    const input = await screen.findByLabelText("Nummer von Kaiser's / Marsch");
     await userEvent.type(input, '12a');
     expect(api.calls.some((c) => c.method === 'PATCH')).toBe(false);
     await userEvent.tab();

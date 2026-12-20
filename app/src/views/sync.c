@@ -47,7 +47,7 @@ static void render(void) {
     const Layout *L = &g_app.L;
     int mid = L->height / 2;
     ui_clear();
-    ui_header("Synchronisierung", g_app.sync_running ? 0 : BTN_CLOSE);
+    ui_header("Synchronisieren", g_app.sync_running ? 0 : BTN_CLOSE);
     {
         int top = L->header_h + L->margin * 2, bottom = mid - L->row_h * 3 - L->margin;
         ui_logo(L->margin, top, L->width - 2 * L->margin, bottom - top);

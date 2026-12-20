@@ -73,7 +73,7 @@ def save(sid: str, i: int):
     if type(march_id) is not int:
         raise ApiError(400, "invalid", "march_id fehlt")
     if not isinstance(instrument, str) or not repos().instruments.known(instrument):
-        raise ApiError(400, "unknown_instrument", "Unbekanntes Instrument")
+        raise ApiError(400, "unknown_instrument", "Unbekannte Stimme")
     if number is not None and (type(number) is not int or number < 1):
         raise ApiError(400, "invalid", "number muss eine positive ganze Zahl sein")
     repos().marches.get(march_id)

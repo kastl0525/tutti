@@ -34,10 +34,10 @@ def _authenticate():
     th = hash_token(token)
     dev = repos().devices.by_token_hash(th) if token else None
     if dev is None:
-        raise ApiError(401, "device_unknown", "Gerät unbekannt – bitte neu registrieren")
+        raise ApiError(401, "device_unknown", "Gerät unbekannt – bitte neu anmelden")
     stored = repos().conn.execute("SELECT token_hash FROM devices WHERE id = ?", (dev.id,)).fetchone()[0]
     if not hmac.compare_digest(stored, th):
-        raise ApiError(401, "device_unknown", "Gerät unbekannt – bitte neu registrieren")
+        raise ApiError(401, "device_unknown", "Gerät unbekannt – bitte neu anmelden")
     g.device = dev
 
 
@@ -81,9 +81,9 @@ def _labels(ids: list[str]) -> dict[str, str]:
 
 def _assigned(instrument: str) -> str:
     if not repos().instruments.known(instrument):
-        raise ApiError(404, "unknown_instrument", f"Unbekanntes Instrument: {instrument}")
+        raise ApiError(404, "unknown_instrument", f"Unbekannte Stimme: {instrument}")
     if instrument not in g.device.instruments:
-        raise ApiError(403, "instrument_not_assigned", "Dieses Instrument ist dem Gerät nicht zugewiesen")
+        raise ApiError(403, "instrument_not_assigned", "Diese Stimme ist dem Gerät nicht zugewiesen")
     return instrument
 
 
@@ -117,7 +117,7 @@ def manifest(instrument: str):
 def page(page_id: int):
     p = repos().pages.get(page_id)
     if p.instrument not in g.device.instruments:
-        raise ApiError(403, "instrument_not_assigned", "Seite gehört zu keinem zugewiesenen Instrument")
+        raise ApiError(403, "instrument_not_assigned", "Seite gehört zu keiner zugewiesenen Stimme")
     book_id = repos().marches.get(p.march_id).book_id
     if p.instrument not in repos().books.instruments(book_id):
         raise ApiError(403, "not_in_lineup", "Seite gehört nicht zur Besetzung des Marschbuchs")

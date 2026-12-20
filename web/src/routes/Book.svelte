@@ -74,7 +74,7 @@
       await Promise.all([loadDetail(), loadMarches()]);
       partsVersion++;
       const name = lineups.find((l) => String(l.id) === value)?.name;
-      lineupMsg = name ? `Besetzung „${name}“ gilt jetzt für dieses Buch.` : 'Das Buch zeigt jetzt alle Stimmen.';
+      lineupMsg = name ? `Besetzung „${name}“ gilt jetzt für dieses Marschbuch.` : 'Das Marschbuch zeigt jetzt alle Stimmen.';
     } catch (e) {
       toast(errorText(e), 'error');
       await loadDetail();
@@ -141,7 +141,7 @@
       if (Array.isArray(fresh)) marches = fresh;
     } catch (e) {
       if (isConflict(e)) {
-        toast('Die Reihenfolge wurde inzwischen geändert (anderer Tab?) – neu geladen.', 'error');
+        toast('Die Reihenfolge wurde woanders geändert und neu geladen.', 'error');
       } else {
         marches = before;
         toast(errorText(e), 'error');
@@ -185,13 +185,13 @@
   async function remove(m: March) {
     const ok = await confirm(
       'Marsch löschen?',
-      `„${m.name}" mit allen Stimmen und Notenseiten wird gelöscht. Das lässt sich nicht rückgängig machen.`,
+      `„${m.name}“ und alle Noten darin werden gelöscht. Das lässt sich nicht rückgängig machen.`,
     );
     if (!ok) return;
     try {
       await deleteMarch(m.id);
       marches = marches.filter((x) => x.id !== m.id);
-      toast(`„${m.name}" gelöscht`);
+      toast(`„${m.name}“ gelöscht`);
     } catch (e) {
       toast(errorText(e), 'error');
     }
@@ -214,7 +214,7 @@
   async function numberAll() {
     const ok = await confirm(
       'Automatisch nummerieren?',
-      'Alle Märsche bekommen die Anzeigenummern 1, 2, 3 … in der aktuellen Reihenfolge. Vorhandene Nummern werden überschrieben.',
+      'Alle Märsche werden in der aktuellen Reihenfolge mit 1, 2, 3 … nummeriert. Vorhandene Nummern werden überschrieben.',
       'Nummerieren',
       { danger: false },
     );
@@ -243,7 +243,7 @@
   {:else if phase === 'error'}
     <p class="notice" role="alert">{loadError}</p>
   {:else if phase === 'loading'}
-    <p class="muted" aria-busy="true">Lade …</p>
+    <p class="muted" aria-busy="true">Lädt …</p>
   {:else}
     <div class="lib">
     <nav class="rail" aria-label="Marschbücher">
@@ -256,7 +256,7 @@
           </li>
         {/each}
       </ul>
-      <a class="rail-all" href="#/buecher">Bücher verwalten</a>
+      <a class="rail-all" href="#/buecher">Alle Marschbücher</a>
     </nav>
     <div class="main">
     <Breadcrumb items={[{ label: 'Marschbücher', href: '#/buecher' }, { label: bookName }]} />
@@ -292,7 +292,7 @@
     {#if marches.length === 0}
       <EmptyState
         title="Noch keine Märsche"
-        text="Lege oben den ersten Marsch an. Danach kannst du für jede Stimme die Noten hochladen."
+        text="Oben den ersten Marsch anlegen, danach die Noten je Stimme hochladen."
       />
     {:else}
       <div class="toolbar">
@@ -334,7 +334,7 @@
         {#if partsError}
           <p class="notice" role="alert">{partsError}</p>
         {:else if parts === null}
-          <p class="muted" aria-busy="true">Lade Stimmen …</p>
+          <p class="muted" aria-busy="true">Stimmen werden geladen …</p>
         {:else}
           <p class="detail-sum">{filled} von {lineupParts.length} Stimmen haben Noten.</p>
           {#if selected.hidden_part_count}
@@ -351,7 +351,7 @@
         {/if}
       </section>
     {:else if marches.length > 0}
-      <p class="detail detail-empty muted">Wähle links einen Marsch, um seine Besetzung zu sehen: welche Stimmen schon Noten haben und welche noch fehlen.</p>
+      <p class="detail detail-empty muted">Links einen Marsch wählen, um zu sehen, welche Stimmen schon Noten haben.</p>
     {/if}
     </div>
   {/if}

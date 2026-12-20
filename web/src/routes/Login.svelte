@@ -48,7 +48,7 @@
       } else if (err instanceof ApiError && err.code === 'not_configured') {
         needsSetup = true;
       } else if (err instanceof ApiError && err.status === 0) {
-        error = 'Server nicht erreichbar. Läuft tutti-server auf dem PC?';
+        error = 'Server nicht erreichbar. Läuft Tutti am PC?';
       } else {
         error = err instanceof Error ? err.message : 'Anmeldung fehlgeschlagen.';
       }
@@ -68,8 +68,8 @@
 
     {#if showSetup}
       <div class="notice notice-warn" role="alert">
-        Es ist noch kein Passwort gesetzt. Bitte auf dem Server-PC einmalig
-        <code>tutti-server set-password</code> ausführen und danach diese Seite neu laden.
+        Noch kein Passwort gesetzt. Am Server-PC einmalig
+        <code>tutti-server set-password</code> ausführen, dann diese Seite neu laden.
       </div>
     {:else if error}
       <div class="notice" role="alert" id="login-error">{error}</div>

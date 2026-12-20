@@ -83,7 +83,7 @@ class PageService:
 
     def add(self, march_id: int, instrument: str, png: bytes, number: int | None = None) -> Page:
         if not self.repos.instruments.known(instrument):
-            raise ValueError(f"Unbekanntes Instrument: {instrument!r}")
+            raise ValueError(f"Unbekannte Stimme: {instrument!r}")
         book_id = self.repos.marches.get(march_id).book_id
         if instrument not in self.repos.books.instruments(book_id):
             raise NotInLineupError("Diese Stimme gehört nicht zur Besetzung des Marschbuchs.")

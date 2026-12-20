@@ -16,11 +16,11 @@ ApiResult api_result_from_status(long s) {
 
 const char *api_result_text(ApiResult r) {
     switch (r) {
-    case API_OK:           return "Synchronisierung erfolgreich";
+    case API_OK:           return "Synchronisiert";
     case API_NO_NETWORK:   return "Kein WLAN";
     case API_UNREACHABLE:  return "Server nicht erreichbar";
-    case API_UNAUTHORIZED: return "Gerät ist nicht (mehr) angemeldet";
-    case API_FORBIDDEN:    return "Instrument ist nicht zugewiesen";
+    case API_UNAUTHORIZED: return "Gerät ist nicht mehr angemeldet";
+    case API_FORBIDDEN:    return "Stimme ist nicht mehr zugewiesen";
     case API_SERVER_ERROR: return "Fehler vom Server";
     }
     return "Unbekannter Fehler";

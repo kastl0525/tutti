@@ -16,7 +16,7 @@
 </script>
 
 <fieldset class="picker">
-  <legend>Instrument</legend>
+  <legend>Stimme</legend>
   {#each groups(allowed ?? undefined) as g (g.id)}
     <div class="group" role="group" aria-labelledby={`${name}-g-${g.id}`}>
       <span class="glabel" id={`${name}-g-${g.id}`}>{g.label}</span>

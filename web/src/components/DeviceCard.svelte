@@ -34,14 +34,14 @@
     <div class="ident">
       <h2 id={headId}>{title}</h2>
       <p class="serial" title={device.serial}>Seriennummer {shortSerial(device.serial)}</p>
-      {#if waiting}<span class="badge">wartet auf Zuweisung</span>{/if}
+      {#if waiting}<span class="badge">wartet auf Stimmen</span>{/if}
     </div>
   </div>
 
   <div class="instr">
-    <h3>Instrumente</h3>
+    <h3>Stimmen</h3>
     {#if waiting}
-      <p class="note">Das Gerät hat sich angemeldet. Weise ihm mindestens ein Instrument zu. Beim nächsten Sync kann der Musiker dann wählen.</p>
+      <p class="note">Noch keine Stimme zugewiesen. Nach dem nächsten Synchronisieren ist sie am Gerät wählbar.</p>
     {/if}
     <div class="chips">
       {#each device.instruments as id (id)}
@@ -54,12 +54,12 @@
           bind:this={addBtn}
           aria-expanded={open}
           aria-haspopup="dialog"
-          onclick={() => (open = !open)}><span aria-hidden="true">+</span> Instrument hinzufügen</button
+          onclick={() => (open = !open)}><span aria-hidden="true">+</span> Stimme hinzufügen</button
         >
         {#if open}
           <InstrumentPopover
             assigned={device.instruments}
-            title={`Instrument für ${title} hinzufügen`}
+            title={`Stimme für ${title} hinzufügen`}
             anchor={addBtn}
             onpick={(id) => {
               close(true);

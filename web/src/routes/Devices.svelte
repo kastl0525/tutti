@@ -67,7 +67,7 @@
     const name = d.name || d.serial;
     const ok = await confirm(
       'Gerät löschen?',
-      `„${name}" verliert den Zugang zum Server. Um es wieder zu nutzen, muss es sich am Gerät neu registrieren (Sync drücken).`,
+      `„${name}“ verliert den Zugang zum Server. Synchronisieren am Gerät meldet es wieder an.`,
     );
     if (!ok) return;
     try {
@@ -94,13 +94,13 @@
   </div>
 
   {#if !loaded}
-    <p class="muted" aria-busy="true">Lade …</p>
+    <p class="muted" aria-busy="true">Lädt …</p>
   {:else if loadError}
     <p class="notice" role="alert">{loadError}</p>
   {:else if devices.length === 0}
     <EmptyState
       title="Noch keine Geräte"
-      text="Ein PocketBook erscheint hier, sobald es sich zum ersten Mal meldet: Tutti-App am Gerät öffnen und Sync drücken (Gerät und PC im selben WLAN). Danach hier Instrumente zuweisen."
+      text="Tutti am PocketBook öffnen und synchronisieren (Gerät und PC im selben WLAN). Danach erscheint es hier und bekommt seine Stimmen."
     />
   {:else}
     <div class="grid">

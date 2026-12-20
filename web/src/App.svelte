@@ -65,7 +65,7 @@
   <main class="center" id="main">
     <div class="card status">
       <h1>Tutti</h1>
-      <p class="notice" role="alert">Server nicht erreichbar. Läuft tutti-server auf dem PC?</p>
+      <p class="notice" role="alert">Server nicht erreichbar. Läuft Tutti am PC?</p>
       <button class="btn btn-primary" type="button" onclick={start}>Erneut versuchen</button>
     </div>
   </main>
@@ -75,7 +75,7 @@
   <Login next={$route.query.next ?? null} />
 {:else if $session.status === 'loading' || catalogState === 'loading'}
   <main class="center" id="main" aria-busy="true">
-    <p class="muted">Lade …</p>
+    <p class="muted">Lädt …</p>
   </main>
 {:else}
   <a class="skip-link" href="#main" onclick={skip}>Zum Inhalt springen</a>

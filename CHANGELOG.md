@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.2 (2026-12-20)
+
+- Texte in Weboberfläche und PocketBook-App überarbeitet: ohne „du“, kürzer und mit einheitlichen Begriffen. Was ein Gerät bekommt, heißt jetzt überall „Stimme“ (nicht mehr mal „Instrument“), dazu durchgehend „Marschbuch“, „Nummer“ und „synchronisieren“ statt „Sync“. Die Regeln stehen in `docs/wording.md`.
+
 ## 2.3.1 (2026-12-20)
 
 - Eigene Stimmen lassen sich unter *Besetzungen* jetzt auch umbenennen. Der neue Name erscheint auf den PocketBooks beim nächsten Sync.
