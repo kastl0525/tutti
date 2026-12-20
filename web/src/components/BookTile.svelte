@@ -31,6 +31,7 @@
     <a class="link" href={`#/buecher/${book.id}`}>
       <span class="name">{book.name}</span>
       <span class="sub">{marchCount(book.march_count)}</span>
+      {#if book.lineup_name}<span class="sub">Besetzung {book.lineup_name}</span>{/if}
     </a>
     <div class="acts">
       <button type="button" class="btn btn-ghost btn-sm" aria-label={`${book.name} umbenennen`} onclick={() => (editing = true)}

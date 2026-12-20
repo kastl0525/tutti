@@ -53,6 +53,17 @@ static void test_parse_me(void) {
     TEST_ASSERT_FALSE(device_info_has(&d, ""));
 }
 
+static void test_parse_me_custom_instruments_with_labels(void) {
+    DeviceInfo d;
+    TEST_ASSERT_EQUAL_INT(0, api_parse_me(
+        "{\"name\":\"x\",\"instruments\":[\"Horn_1\",\"Eigen_3\",\"Eigen_x\"],"
+        "\"labels\":{\"Horn_1\":\"Horn 1\",\"Eigen_3\":\"Akkordeon\\n\"}}", &d));
+    TEST_ASSERT_EQUAL_INT(2, d.n_instruments);
+    TEST_ASSERT_EQUAL_STRING("Eigen_3", d.instruments[1]);
+    TEST_ASSERT_EQUAL_STRING("Akkordeon", d.labels[1]);
+    TEST_ASSERT_EQUAL_STRING("Horn 1", d.labels[0]);
+}
+
 static void test_parse_me_null_name_and_empty_list(void) {
     DeviceInfo d;
     TEST_ASSERT_EQUAL_INT(0, api_parse_me("{\"name\":null,\"instruments\":[]}", &d));
@@ -84,6 +95,7 @@ int main(void) {
     RUN_TEST(test_parse_register);
     RUN_TEST(test_parse_me);
     RUN_TEST(test_parse_me_null_name_and_empty_list);
+    RUN_TEST(test_parse_me_custom_instruments_with_labels);
     RUN_TEST(test_register_body_escapes);
     return UNITY_END();
 }

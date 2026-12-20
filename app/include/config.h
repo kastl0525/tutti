@@ -13,7 +13,8 @@ typedef struct {
     int  port;             /* HTTP port, default 5000 */
     char server_name[33];  /* name from discovery, display only */
     char token[128];       /* device token, "" = not registered */
-    char instrument[64];   /* catalog id, "" = none chosen */
+    char instrument[64];   /* instrument_id_valid() id, "" = none chosen */
+    char instrument_label[48]; /* name of an own part (not in the catalog), for offline display */
     int  brightness;       /* frontlight 0..100, default 50 */
 } AppConfig;
 

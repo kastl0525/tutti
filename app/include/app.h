@@ -39,7 +39,7 @@ typedef struct {
     char numpad[8];
     char numpad_msg[48];
 
-    int pick_reg;           /* -1: register list, else stimme list of that register */
+    int pick_reg;           /* -1: register list, else stimme list of that register (99: own parts) */
     int pick_then_sync;
     int pick_offline;       /* choice from the saved list, no sync afterwards */
 

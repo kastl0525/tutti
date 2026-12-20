@@ -3,6 +3,7 @@
 #include "app.h"
 #include "catalog.h"
 #include "logo.h"
+#include "instruments.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -125,9 +126,11 @@ void ui_header(const char *title, int buttons) {
     const Layout *L = &g_app.L;
     static const int order[] = { BTN_CLOSE, BTN_SETTINGS, BTN_NUMPAD, BTN_BACK };
     static const char *const label[] = { "X", "=", "123", "<" };
-    int i, n = 0, by = (L->header_h - L->btn_r) / 2, idx = catalog_find(g_app.cfg.instrument);
+    int i, n = 0, by = (L->header_h - L->btn_r) / 2;
     int text_w;
-    const char *badge = idx >= 0 ? catalog_instruments(NULL)[idx].short_label : "Kein Instrument";
+    const char *badge = g_app.cfg.instrument[0]
+                            ? instrument_label(&g_app.info, g_app.cfg.instrument, g_app.cfg.instrument_label)
+                            : "Kein Instrument";
 
     for (i = 0; i < 4; i++) if (buttons & order[i]) n++;
     text_w = (n ? btn_x(n - 1) : L->width) - 2 * L->margin;

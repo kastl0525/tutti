@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.0 (2026-12-20)
+
+- Neu: **Besetzungen.** Unter *Besetzungen* legt der Kapellmeister Varianten an, zum Beispiel „Kirche“ oder „Kleine Besetzung“, und wählt für jede die benötigten Stimmen, registerweise mit „Alle …“. Beim Anlegen eines Marschbuchs wählt er eine Variante (oder „Alle Stimmen“); im Buch lässt sie sich jederzeit wechseln. Änderungen an einer Variante gelten für alle Bücher, die sie verwenden.
+- Die Besetzung eines Buchs wirkt überall: Das Raster zeigt und zählt nur ihre Stimmen („7 von 10 Stimmen haben Noten“), der Bildeditor bietet nur sie zum Speichern an, und ein PocketBook bekommt das Buch nur, wenn sein Instrument dazugehört. Noten von Stimmen außerhalb der Besetzung bleiben erhalten, werden nur ausgeblendet und kommen zurück, wenn die Stimme wieder dazukommt.
+- Neu: **Eigene Stimmen** zusätzlich zu den 30 Standardstimmen, z. B. „Akkordeon“ oder „Horn 1+2“, mit Register. Sie lassen sich in Besetzungen wählen, mit Noten bestücken und Geräten zuweisen.
+- App: Eigene Stimmen erscheinen in der Instrumentauswahl unter „Eigene Stimmen“; ihr Name kommt vom Server und bleibt offline gespeichert. **Für eigene Stimmen braucht das PocketBook die App 2.3.0** (per USB im Web aktualisieren); ältere Apps ignorieren sie einfach.
+- Datenbank-Schema v2; bestehende Daten werden beim ersten Start automatisch übernommen (alle Bücher zunächst „Alle Stimmen“).
+
 ## 2.2.2 (2026-12-20)
 
 - Kapellen-Logo auch im **Standby**: Beim Installieren mit Logo schreibt der Server zusätzlich die beiden Standby-Bilder der Firmware (`system/resources/<Theme>/taskmgr_lock_background.bmp` hoch und `…_landscape.bmp` quer). Das Logo liegt dort klein unten rechts über dem Bildschirminhalt, der Rest ist durchsichtig (#808040). Vorhandene Bilder werden vorher als `*.vor-tutti` gesichert.

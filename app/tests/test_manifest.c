@@ -175,6 +175,15 @@ static void test_paths_reject_non_catalog_instruments(void) {
     TEST_ASSERT_EQUAL_INT(-1, page_path("Horn_1", 0, p, sizeof p));
     TEST_ASSERT_EQUAL_INT(-1, instrument_dir("/tmp", "", p, sizeof p));
     TEST_ASSERT_EQUAL_INT(-1, page_path("Horn_1", 1, p, 10)); /* too small */
+    TEST_ASSERT_EQUAL_INT(-1, instrument_dir("/tmp", "Eigen_..", p, sizeof p));
+}
+
+static void test_paths_for_custom_instruments(void) {
+    char p[128];
+    TEST_ASSERT_EQUAL_INT(0, manifest_path("/tmp/x", "Eigen_3", p, sizeof p));
+    TEST_ASSERT_EQUAL_STRING("/tmp/x/Eigen_3/manifest.json", p);
+    TEST_ASSERT_EQUAL_INT(0, page_path("Eigen_3", 7, p, sizeof p));
+    TEST_ASSERT_EQUAL_STRING("/mnt/ext1/tutti/Eigen_3/pages/7.png", p);
 }
 
 int main(void) {
@@ -191,5 +200,6 @@ int main(void) {
     RUN_TEST(test_missing_label_is_empty);
     RUN_TEST(test_names_never_appear_in_paths);
     RUN_TEST(test_paths_reject_non_catalog_instruments);
+    RUN_TEST(test_paths_for_custom_instruments);
     return UNITY_END();
 }

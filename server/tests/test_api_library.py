@@ -40,7 +40,9 @@ def test_crud_with_unicode_names(admin):
     marches = admin.get(f"/api/books/{b['id']}/marches").get_json()
     assert [m["name"] for m in marches] == ["Kaiser's / Marsch", ".."]
     books = admin.get("/api/books").get_json()
-    assert books == [{"id": b["id"], "name": "Gruß aus Seeham", "march_count": 2}]
+    assert books == [
+        {"id": b["id"], "name": "Gruß aus Seeham", "march_count": 2, "lineup_id": None, "lineup_name": None}
+    ]
     r = admin.patch(f"/api/books/{b['id']}", json={"name": "Grüße  aus   Seeham "})
     assert r.get_json()["name"] == "Grüße aus Seeham"
     assert admin.delete(f"/api/books/{b['id']}").status_code == 204

@@ -1,5 +1,6 @@
 #include "config.h"
 #include "catalog.h"
+#include "instruments.h"
 #include "util.h"
 
 #include <ctype.h>
@@ -98,7 +99,9 @@ int config_load(const char *path, AppConfig *cfg) {
         } else if (strcmp(key, "token") == 0) {
             if (config_valid_token(val)) str_copy(cfg->token, sizeof cfg->token, val);
         } else if (strcmp(key, "instrument") == 0) {
-            if (catalog_find(val) >= 0) str_copy(cfg->instrument, sizeof cfg->instrument, val);
+            if (instrument_id_valid(val)) str_copy(cfg->instrument, sizeof cfg->instrument, val);
+        } else if (strcmp(key, "instrument_label") == 0) {
+            instrument_clean_label(val, cfg->instrument_label, sizeof cfg->instrument_label);
         } else if (strcmp(key, "brightness") == 0) {
             if (to_int(val, &x)) cfg->brightness = x < 0 ? 0 : x > 100 ? 100 : x;
         }
@@ -110,9 +113,10 @@ int config_load(const char *path, AppConfig *cfg) {
 int config_save(const char *path, const AppConfig *cfg) {
     char buf[600];
     int n = snprintf(buf, sizeof buf,
-                     "server=%s\nport=%d\nserver_name=%s\ntoken=%s\ninstrument=%s\nbrightness=%d\n",
+                     "server=%s\nport=%d\nserver_name=%s\ntoken=%s\ninstrument=%s\ninstrument_label=%s\n"
+                     "brightness=%d\n",
                      cfg->server, cfg->port, cfg->server_name, cfg->token, cfg->instrument,
-                     cfg->brightness);
+                     cfg->instrument_label, cfg->brightness);
     if (n < 0 || n >= (int)sizeof buf) return -1;
     return write_file_atomic(path, buf, (size_t)n);
 }

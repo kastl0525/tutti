@@ -83,7 +83,7 @@ def test_bad_token_401(client):
 
 def test_new_device_has_no_instruments(device_client):
     r = device_client.get("/api/device/me")
-    assert r.get_json() == {"name": None, "instruments": []}
+    assert r.get_json() == {"name": None, "instruments": [], "labels": {}}
 
 
 def test_me_updates_last_seen(device_client, services):

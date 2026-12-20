@@ -6,7 +6,6 @@ from dataclasses import asdict
 
 from flask import Blueprint
 
-from ..catalog import INSTRUMENT_SET
 from ..errors import ApiError
 from .deps import json_body, repos
 
@@ -31,7 +30,7 @@ def set_instruments(device_id: int):
     instruments = json_body().get("instruments")
     if not isinstance(instruments, list) or not all(isinstance(i, str) for i in instruments):
         raise ApiError(400, "invalid", "instruments muss eine Liste sein")
-    unknown = [i for i in instruments if i not in INSTRUMENT_SET]
+    unknown = [i for i in instruments if not repos().instruments.known(i)]
     if unknown:
         raise ApiError(400, "unknown_instrument", f"Unbekannte Instrumente: {', '.join(unknown)}")
     return asdict(repos().devices.set_instruments(device_id, instruments))

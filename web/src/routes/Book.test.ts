@@ -7,6 +7,10 @@ import ConfirmDialog from '../components/ConfirmDialog.svelte';
 import { mockApi, json, noContent, apiError } from '../test/fetch';
 import { expectNoA11yViolations } from '../test/axe';
 import { toasts } from '../lib/stores/toasts';
+import { useRealCatalog } from '../test/catalog';
+import catalog from '../../../shared/instruments.json';
+
+const ALL = catalog.instruments.map((i) => i.id);
 
 const books = [{ id: 3, name: 'Gruß aus Seeham', march_count: 3 }];
 const marches = [
@@ -18,6 +22,7 @@ const marches = [
 beforeEach(() => {
   window.location.hash = '#/buecher/3';
   toasts.set([]);
+  useRealCatalog();
 });
 afterEach(() => cleanup());
 
@@ -25,11 +30,53 @@ const rows = () => screen.getAllByRole('row').slice(1);
 const names = () => rows().map((r) => within(r).getByRole('link').textContent);
 
 describe('Book', () => {
+  const kirche = { id: 7, name: 'Kirche', instruments: ['Horn_1', 'Horn_2'], book_count: 1 };
+
+  it('limits the instrumentation to the book lineup and explains hidden parts', async () => {
+    mockApi({
+      'GET /api/books': books,
+      'GET /api/books/3/marches': [{ ...marches[0], hidden_part_count: 1 }, ...marches.slice(1)],
+      'GET /api/marches/10/parts': [{ instrument: 'Horn_1', page_count: 2 }],
+      'GET /api/books/3': { ...books[0], lineup_id: 7, lineup_name: 'Kirche', instruments: ['Horn_1', 'Horn_2'] },
+      'GET /api/lineups': [kirche],
+    });
+    render(Book, { props: { bookId: 3, marchId: 10 } });
+    const detail = await screen.findByRole('region', { name: 'Arosa' });
+    expect(await within(detail).findByText('1 von 2 Stimmen haben Noten.')).toBeInTheDocument();
+    expect(within(detail).getByText(/1 Stimme mit Noten gehört nicht zur Besetzung/)).toBeInTheDocument();
+    const select = screen.getByRole('combobox', { name: 'Besetzung' });
+    await waitFor(() => expect(select).toHaveValue('7'));
+    await expectNoA11yViolations();
+  });
+
+  it('switches the lineup of the book', async () => {
+    let lineup: number | null = null;
+    const api = mockApi({
+      'GET /api/books': books,
+      'GET /api/books/3/marches': marches,
+      'GET /api/books/3': () =>
+        json({ ...books[0], lineup_id: lineup, lineup_name: lineup ? 'Kirche' : null, instruments: lineup ? kirche.instruments : ALL }),
+      'GET /api/lineups': [kirche],
+      'PATCH /api/books/3': (req: { body: unknown }) => {
+        lineup = (req.body as { lineup_id: number | null }).lineup_id;
+        return json({ ...books[0], lineup_id: lineup, lineup_name: 'Kirche' });
+      },
+    });
+    render(Book, { props: { bookId: 3 } });
+    const select = await screen.findByRole('combobox', { name: 'Besetzung' });
+    await waitFor(() => expect(within(select).getByRole('option', { name: 'Kirche' })).toBeInTheDocument());
+    await userEvent.selectOptions(select, '7');
+    await waitFor(() => expect(api.calls.find((c) => c.method === 'PATCH')?.body).toEqual({ lineup_id: 7 }));
+    expect(await screen.findByRole('status')).toHaveTextContent(/Besetzung „Kirche“/);
+  });
+
   it('shows other books in a side list and the selected march with its parts', async () => {
     mockApi({
       'GET /api/books': [...books, { id: 4, name: 'Kirchenmusik', march_count: 1 }],
       'GET /api/books/3/marches': marches,
       'GET /api/marches/10/parts': [{ instrument: 'Horn_1', page_count: 2 }],
+      'GET /api/books/3': { ...books[0], lineup_id: null, lineup_name: null, instruments: ALL },
+      'GET /api/lineups': [],
     });
     render(Book, { props: { bookId: 3, marchId: 10 } });
     const side = await screen.findByRole('navigation', { name: 'Marschbücher' });

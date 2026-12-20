@@ -66,7 +66,7 @@ describe('URLs are built from IDs only', () => {
       'DELETE /api/pages/9',
     ]);
     for (const c of calls) expect(c.url).not.toContain('Seeham');
-    expect(JSON.parse(calls[1].init.body as string)).toEqual({ name: NASTY });
+    expect(JSON.parse(calls[1].init.body as string)).toEqual({ name: NASTY, lineup_id: null });
     expect(JSON.parse(calls[6].init.body as string)).toEqual({ march_ids: [5, 4, 6] });
     expect(JSON.parse(calls[7].init.body as string)).toEqual({ name: NASTY, label: '12a' });
   });

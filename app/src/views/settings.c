@@ -6,6 +6,7 @@
 #include "app.h"
 #include "catalog.h"
 #include "config.h"
+#include "instruments.h"
 #include "ui.h"
 
 #define BRIGHTNESS_STEP 10
@@ -39,7 +40,9 @@ static void render(void) {
     const Layout *L = &g_app.L;
     Rect r, m = btn_minus(), p = btn_plus(), c = btn_change(), sv = btn_server();
     char buf[160];
-    int idx = catalog_find(g_app.cfg.instrument);
+    const char *instr = g_app.cfg.instrument[0]
+                            ? instrument_label(&g_app.info, g_app.cfg.instrument, g_app.cfg.instrument_label)
+                            : NULL;
 
     ui_clear();
     ui_header("Einstellungen", BTN_CLOSE | BTN_BACK);
@@ -60,7 +63,7 @@ static void render(void) {
     r = row(1);
     card(r, "Instrument");
     ui_text(F_MD, BLACK, r.x + r.w * 3 / 10, r.y, c.x - r.x - r.w * 3 / 10 - L->margin, r.h,
-            idx >= 0 ? catalog_instruments(NULL)[idx].short_label : "keines gew\xc3\xa4hlt", ALIGN_LEFT);
+            instr ? instr : "keines gew\xc3\xa4hlt", ALIGN_LEFT);
     ui_button(c.x, c.y, c.w, c.h, "\xc3\x84ndern", 0);
 
     r = row(2);

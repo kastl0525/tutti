@@ -5,6 +5,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "instruments.h"
 #include <unistd.h>
 
 #include "api_client.h"
@@ -144,8 +146,8 @@ ApiResult api_me(const AppConfig *cfg, DeviceInfo *info) {
 ApiResult api_manifest(const AppConfig *cfg, const char *instr, char **json) {
     char path[128];
     *json = NULL;
-    if (catalog_find(instr) < 0) return API_FORBIDDEN;
-    snprintf(path, sizeof path, "/api/device/manifest/%s", instr); /* catalog ids are URL-safe */
+    if (!instrument_id_valid(instr)) return API_FORBIDDEN;
+    snprintf(path, sizeof path, "/api/device/manifest/%s", instr); /* valid ids are URL-safe */
     return request_json(cfg, path, 1, NULL, json);
 }
 

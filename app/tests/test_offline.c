@@ -36,6 +36,23 @@ static void test_parse_ignores_junk_and_crlf(void) {
     TEST_ASSERT_EQUAL_INT(0, out.n_instruments);
 }
 
+static void test_custom_instruments_keep_their_names(void) {
+    DeviceInfo in, out;
+    char buf[256];
+    memset(&in, 0, sizeof in);
+    strcpy(in.instruments[0], "Horn_1");
+    strcpy(in.instruments[1], "Eigen_3");
+    strcpy(in.labels[1], "Akkordeon");
+    in.n_instruments = 2;
+    TEST_ASSERT_EQUAL_INT(0, assigned_format(&in, buf, sizeof buf));
+    TEST_ASSERT_EQUAL_STRING("Horn_1\nEigen_3\tAkkordeon\n", buf);
+    TEST_ASSERT_EQUAL_INT(0, assigned_parse(buf, &out));
+    TEST_ASSERT_EQUAL_INT(2, out.n_instruments);
+    TEST_ASSERT_EQUAL_STRING("Eigen_3", out.instruments[1]);
+    TEST_ASSERT_EQUAL_STRING("Akkordeon", out.labels[1]);
+    TEST_ASSERT_EQUAL_STRING("", out.labels[0]);
+}
+
 static void test_format_too_small_fails(void) {
     const char *ids[] = { "Fluegelhorn_1" };
     DeviceInfo in = info_of(ids, 1);
@@ -59,6 +76,7 @@ static void test_offline_choices_only_with_local_notes(void) {
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_roundtrip);
+    RUN_TEST(test_custom_instruments_keep_their_names);
     RUN_TEST(test_parse_ignores_junk_and_crlf);
     RUN_TEST(test_format_too_small_fails);
     RUN_TEST(test_offline_choices_only_with_local_notes);

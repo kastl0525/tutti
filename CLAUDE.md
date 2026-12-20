@@ -11,13 +11,13 @@ server/                      # Python-Paket tutti_server (Flask, cheroot, Pillow
   tutti_server/
     __main__.py              # serve (Standard) | set-password | selftest
     app.py config.py catalog.py errors.py resources.py version.py
-    db.py schema.sql         # SQLite, Repositories (Books, Marches, Pages, Devices)
+    db.py schema.sql         # SQLite (Schema v2), Repositories (Books, Marches, Pages, Devices, Instruments, Lineups)
     store.py                 # Seitenbilder data/pages/<page_id>.png, SHA-256, PageService
     auth.py                  # Web-Login, Session-Secret in data/auth.json, LoginThrottle
     images.py editor.py      # EditOps, PDF-Import, Editor-Sitzungen in temp/editor/<uuid>/
     discovery.py backup.py   # UDP-Erkennung v2, tägliches Backup
     pocketbook.py            # Installation per USB (docs/pocketbook-install.md)
-    api/                     # Blueprints: auth library pages editor devices device pocketbook meta web
+    api/                     # Blueprints: auth library lineups pages editor devices device pocketbook meta web
   tests/                     # pytest; fixtures/manifest_horn1.json (von Tests aktuell gehalten)
   tutti-server.spec pyinstaller_entry.py   # Windows-exe
 web/                         # Svelte 5 + Vite + TypeScript SPA, Vitest, axe-core
@@ -64,7 +64,8 @@ Datenablage des Servers: `TUTTI_HOME` bzw. Ordner der exe bzw. aktuelles Verzeic
 - HTTP **5000**; Discovery: Anfrage `TUTTI?2` an UDP **5001** und **47801** (zweiter Port, falls 5001 belegt), Antwort/Ankündigung `TUTTI!2 <port> <name>`, Ankündigung an UDP **5002** auf jedem Interface einzeln (`docs/discovery.md`).
 - Kanonische Seite **1680 × 1264 px**, PNG, Graustufen. Seiten-Hash: SHA-256 hex klein über die gespeicherten Bytes.
 - Dateien auf dem Server nur unter `data/pages/<page_id>.png`. Nutzertexte (Buch-, Marsch-, Gerätenamen) erscheinen **nie** in Dateipfaden — weder auf dem Server noch auf dem Gerät.
-- Instrument-IDs `<Register>_<Stimme>` (z. B. `Horn_1`, `Klarinette_Es`); Katalog nur aus `shared/instruments.json`.
+- Instrument-IDs `<Register>_<Stimme>` (z. B. `Horn_1`, `Klarinette_Es`); fester Katalog nur aus `shared/instruments.json`. Dazu eigene Stimmen der Kapelle mit vom Server vergebener ID `Eigen_<n>` (Name in der DB, App bekommt ihn über `/api/device/me` `labels`). Nur diese beiden ID-Formen gelangen in URLs und Pfade (App: `instrument_id_valid`).
+- Besetzungsvarianten (`lineups`): ein Buch ist mit höchstens einer verknüpft (NULL = alle Stimmen); sie begrenzt Raster, Hochladen und Geräte-Sync. Noten außerhalb bleiben gespeichert, nur ausgeblendet.
 - Gerätedaten unter `/mnt/ext1/tutti/`, App heißt `tutti.app`.
 - App: `-std=c99`, muss mit SDK_481 gcc 4.8.1 bauen; das SDK kommt nie ins Repo.
 - Keine CDNs, keine base64-eingebetteten Bilder. Oberfläche deutsch, WCAG 2.1 AA, Text ≥ 4.5:1.
@@ -79,7 +80,7 @@ Datenablage des Servers: `TUTTI_HOME` bzw. Ordner der exe bzw. aktuelles Verzeic
 ## Geräteablauf
 
 1. Sync ohne Token → App sucht den Server (Discovery, sonst gespeicherte Adresse) und registriert sich; Gerät erscheint im Web unter „Geräte".
-2. Admin weist Instrumente zu. Nächster Sync: `GET /api/device/me` → Auswahl nur aus zugewiesenen Instrumenten (eines → automatisch).
+2. Admin weist Instrumente zu (auch eigene Stimmen). Nächster Sync: `GET /api/device/me` → Auswahl nur aus zugewiesenen Instrumenten (eines → automatisch); eigene Stimmen stehen in der App unter „Eigene Stimmen“.
 3. Sync: `GET /api/device/manifest/<instrument>` → fehlende/geänderte Seiten laden (`*.part`, nach Prüfung des Hashes umbenennen), Manifest atomar ersetzen, dann veraltete Seiten löschen. Abbruch mittendrin: altes Manifest bleibt gültig.
 4. `403 instrument_not_assigned` → zurück zur Instrumentauswahl (lokale Noten bleiben lesbar). `401 device_unknown` (Gerät im Web gelöscht) → Token verwerfen, neu registrieren, „Warten auf Zuweisung".
 
