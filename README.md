@@ -12,7 +12,9 @@ A self-hosted system for distributing sheet music to brass band musicians. The c
 - **Built-in image editor**: crop, rotate, brightness, contrast, sharpen, black & white; PDF import
 - **PocketBook app**: book grid, march list, page turning, numpad quick select, brightness
 - **Sync by manifest**: only changed pages are downloaded, checked by SHA-256; an interrupted sync keeps the old state
+- **Lineups** per march book (e.g. "Church", "Small band") and the band's **own parts** beyond the 30 standard parts; a book shows, accepts and distributes only the parts of its lineup
 - **Devices** register themselves, get instruments assigned in the web UI, and can be removed again
+- **One-click PocketBook install** over USB from the web UI: app with its own icon, home-screen bottom bar, band logo as sleep and power-off image
 - **Automatic server discovery** in the local network (UDP)
 - Login with brute-force throttling, daily backups, dark mode, WCAG 2.1 AA
 
@@ -26,6 +28,8 @@ Download from the [latest release](https://github.com/kastl0525/tutti/releases):
 4. **PocketBook**: connect it by USB to the server PC and click *Install Tutti* under *Devices* in the web UI (installs the app with its own icon and puts it in the home screen's bottom bar). Eject, restart the e-reader, open Tutti and press *Sync*. (Manual alternative: copy `tutti.app` from `tutti-<version>-pocketbook.zip` into `applications/`.) The device then appears under *Devices* in the web UI — assign its instruments and sync again.
 
 Details: [docs/release.md](docs/release.md).
+
+**Code signing policy:** [CODE_SIGNING.md](CODE_SIGNING.md) (team roles, what is signed, privacy). Free code signing for the Windows server via the SignPath Foundation is applied for; until then Windows SmartScreen shows an "unknown publisher" warning — choose *More info → Run anyway*.
 
 ## Repository
 

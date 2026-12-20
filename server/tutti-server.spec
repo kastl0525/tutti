@@ -23,6 +23,16 @@ if APP_BIN.is_file():
 elif os.environ.get("TUTTI_REQUIRE_APP") == "1":
     raise SystemExit("app/build/tutti.app fehlt – zuerst die PocketBook-App bauen")
 
+# Produktname/-version in der exe (Explorer › Eigenschaften › Details; für Code-Signing nötig)
+import sys  # noqa: E402
+
+sys.path.insert(0, str(ROOT / "server"))
+from tutti_server.winversion import version_info_text  # noqa: E402
+
+VERSION_FILE = Path(SPECPATH) / "build" / "version_info.txt"  # noqa: F821
+VERSION_FILE.parent.mkdir(parents=True, exist_ok=True)
+VERSION_FILE.write_text(version_info_text((ROOT / "VERSION").read_text(encoding="utf-8").strip()), encoding="utf-8")
+
 a = Analysis(  # noqa: F821
     [str(ROOT / "server" / "pyinstaller_entry.py")],
     pathex=[str(ROOT / "server")],
@@ -39,5 +49,6 @@ exe = EXE(  # noqa: F821
     name="tutti-server",
     console=True,
     icon=str(ROOT / "docs" / "brand" / "tutti-icon.ico"),
+    version=str(VERSION_FILE),
     upx=False,
 )

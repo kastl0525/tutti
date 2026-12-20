@@ -151,6 +151,8 @@ jobs:
               if [ -n "$lines" ]; then echo "### $title"; echo "$lines"; echo; fi
             done
             echo "Installation: siehe docs/release.md. Prüfsummen: SHA256SUMS.txt"
+            echo
+            echo "Code signing policy: https://github.com/kastl0525/tutti/blob/main/CODE_SIGNING.md"
           } > notes.md
           cat notes.md
       - name: Release erstellen

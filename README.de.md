@@ -12,7 +12,9 @@ Ein selbst gehostetes System zum Verteilen von Noten an die Musikerinnen und Mus
 - **Bildeditor**: Zuschneiden, Drehen, Helligkeit, Kontrast, Schärfen, Schwarz/Weiß; PDF-Import
 - **PocketBook-App**: Bücher-Raster, Marschliste, Blättern, Direktwahl per Ziffernblock, Helligkeit
 - **Sync per Manifest**: nur geänderte Seiten werden geladen und per SHA-256 geprüft; ein abgebrochener Sync lässt den alten Stand gültig
+- **Besetzungen** je Marschbuch (z. B. „Kirche“, „Kleine Besetzung“) und **eigene Stimmen** zusätzlich zu den 30 Standardstimmen; ein Buch zeigt, nimmt und verteilt nur die Stimmen seiner Besetzung
 - **Geräte** registrieren sich selbst, bekommen im Web Instrumente zugewiesen und lassen sich wieder entfernen
+- **PocketBook-Installation per USB** mit einem Klick im Web: App mit eigenem Symbol, Bodenleiste der Startseite, Kapellen-Logo als Standby- und Ausschaltbild
 - **Automatische Server-Erkennung** im Heimnetz (UDP)
 - Login mit Schutz gegen Durchprobieren, tägliche Backups, Dark Mode, WCAG 2.1 AA
 
@@ -26,6 +28,8 @@ Aus dem [neuesten Release](https://github.com/kastl0525/tutti/releases) laden:
 4. **PocketBook**: per USB an den Server-PC hängen und im Web unter *Geräte › Tutti auf ein PocketBook installieren* auf *Tutti installieren* klicken. Das installiert die App mit eigenem Symbol und legt sie in die Bodenleiste der Startseite. Danach PocketBook auswerfen, neu starten, Tutti öffnen und *Sync* drücken. (Von Hand geht es auch: `tutti.app` aus `tutti-<version>-pocketbook.zip` nach `applications/` kopieren.) Das Gerät erscheint dann im Web unter *Geräte* — Instrumente zuweisen und erneut synchronisieren.
 
 Details: [docs/release.md](docs/release.md).
+
+**Code signing policy:** [CODE_SIGNING.md](CODE_SIGNING.md) (Rollen, was signiert wird, Datenschutz). Kostenlose Code-Signierung des Windows-Servers über die SignPath Foundation ist beantragt; bis dahin warnt Windows SmartScreen vor einem „unbekannten Herausgeber“ – „Weitere Informationen → Trotzdem ausführen“.
 
 ## Repository
 
