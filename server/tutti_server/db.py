@@ -10,7 +10,9 @@ from pathlib import Path
 from .catalog import instrument_ids
 from .resources import resource
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+CUSTOM_PREFIX = "Eigen_"
+CUSTOM_GROUPS = ("holz", "blech", "schlagwerk", "sonstige")
 _ORDER = {iid: n for n, iid in enumerate(instrument_ids())}
 
 
@@ -31,8 +33,16 @@ def connect(path: Path) -> sqlite3.Connection:
 
 
 def init_db(conn: sqlite3.Connection) -> None:
-    if conn.execute("PRAGMA user_version").fetchone()[0] >= SCHEMA_VERSION:
+    version = conn.execute("PRAGMA user_version").fetchone()[0]
+    if version >= SCHEMA_VERSION:
         return
+    if version == 1:
+        # v1 → v2: Bücher bekommen eine Besetzungsvariante (NULL = alle Stimmen)
+        cols = [r[1] for r in conn.execute("PRAGMA table_info(books)")]
+        if "lineup_id" not in cols:
+            conn.execute(
+                "ALTER TABLE books ADD COLUMN lineup_id INTEGER REFERENCES lineups(id) ON DELETE RESTRICT"
+            )
     conn.executescript(resource("schema.sql").read_text(encoding="utf-8"))
     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
@@ -74,6 +84,23 @@ class Book:
     id: int
     name: str
     march_count: int = 0
+    lineup_id: int | None = None
+    lineup_name: str | None = None
+
+
+@dataclass
+class CustomInstrument:
+    id: str
+    name: str
+    group: str
+
+
+@dataclass
+class Lineup:
+    id: int
+    name: str
+    instruments: list[str]
+    book_count: int = 0
 
 
 @dataclass
@@ -85,6 +112,7 @@ class March:
     position: int
     part_count: int = 0
     page_count: int = 0
+    hidden_part_count: int = 0  # Stimmen mit Noten, die nicht (mehr) in der Besetzung des Buchs sind
 
 
 @dataclass
@@ -119,8 +147,9 @@ class _Repo:
 
 
 class Books(_Repo):
-    _SELECT = """SELECT b.id, b.name, COUNT(m.id) AS march_count
-                 FROM books b LEFT JOIN marches m ON m.book_id = b.id"""
+    _SELECT = """SELECT b.id, b.name, COUNT(m.id) AS march_count, b.lineup_id, l.name AS lineup_name
+                 FROM books b LEFT JOIN marches m ON m.book_id = b.id
+                 LEFT JOIN lineups l ON l.id = b.lineup_id"""
 
     def list(self) -> list[Book]:
         rows = self.conn.execute(self._SELECT + " GROUP BY b.id ORDER BY b.name COLLATE NOCASE")
@@ -129,9 +158,16 @@ class Books(_Repo):
     def get(self, book_id: int) -> Book:
         return Book(**self._one(self._SELECT + " WHERE b.id = ? GROUP BY b.id", (book_id,), "Buch"))
 
+    def _check_lineup(self, lineup_id: int | None) -> None:
+        if lineup_id is not None:
+            self._one("SELECT id FROM lineups WHERE id = ?", (lineup_id,), "Besetzung")
+
     @_unique
-    def create(self, name: str) -> Book:
-        cur = self.conn.execute("INSERT INTO books(name) VALUES (?)", (clean_name(name),))
+    def create(self, name: str, lineup_id: int | None = None) -> Book:
+        self._check_lineup(lineup_id)
+        cur = self.conn.execute(
+            "INSERT INTO books(name, lineup_id) VALUES (?, ?)", (clean_name(name), lineup_id)
+        )
         return self.get(cur.lastrowid)
 
     @_unique
@@ -140,15 +176,37 @@ class Books(_Repo):
         self.conn.execute("UPDATE books SET name = ? WHERE id = ?", (clean_name(name), book_id))
         return self.get(book_id)
 
+    def set_lineup(self, book_id: int, lineup_id: int | None) -> Book:
+        self.get(book_id)
+        self._check_lineup(lineup_id)
+        self.conn.execute("UPDATE books SET lineup_id = ? WHERE id = ?", (lineup_id, book_id))
+        return self.get(book_id)
+
+    def instruments(self, book_id: int) -> list[str]:
+        """Wirksame Besetzung: die der Variante, ohne Variante alle Stimmen (Katalog + eigene)."""
+        book = self.get(book_id)
+        if book.lineup_id is None:
+            return Instruments(self.conn).all_ids()
+        return Lineups(self.conn).get(book.lineup_id).instruments
+
     def delete(self, book_id: int) -> None:
         self.get(book_id)
         self.conn.execute("DELETE FROM books WHERE id = ?", (book_id,))
 
 
+# Seite gehört zur Besetzung ihres Buchs (ohne Variante: jede bekannte Stimme)
+IN_LINEUP = """(b.lineup_id IS NULL OR p.instrument IN
+                (SELECT li.instrument FROM lineup_instruments li WHERE li.lineup_id = b.lineup_id))"""
+
+
 class Marches(_Repo):
-    _SELECT = """SELECT m.id, m.book_id, m.name, m.label, m.position,
-                        COUNT(DISTINCT p.instrument) AS part_count, COUNT(p.id) AS page_count
-                 FROM marches m LEFT JOIN pages p ON p.march_id = m.id"""
+    _SELECT = f"""SELECT m.id, m.book_id, m.name, m.label, m.position,
+                        COUNT(DISTINCT CASE WHEN {IN_LINEUP} THEN p.instrument END) AS part_count,
+                        COUNT(CASE WHEN {IN_LINEUP} THEN p.id END) AS page_count,
+                        COUNT(DISTINCT CASE WHEN p.id IS NOT NULL AND NOT {IN_LINEUP}
+                                            THEN p.instrument END) AS hidden_part_count
+                 FROM marches m JOIN books b ON b.id = m.book_id
+                 LEFT JOIN pages p ON p.march_id = m.id"""
 
     def list(self, book_id: int) -> list[March]:
         rows = self.conn.execute(
@@ -308,6 +366,145 @@ class Devices(_Repo):
         self.conn.execute("DELETE FROM devices WHERE id = ?", (device_id,))
 
 
+class Instruments(_Repo):
+    """Eigene Stimmen; zusammen mit dem Katalog die bekannten Stimmen."""
+
+    def _build(self, row: sqlite3.Row) -> CustomInstrument:
+        return CustomInstrument(id=f"{CUSTOM_PREFIX}{row['num']}", name=row["name"], group=row["grp"])
+
+    @staticmethod
+    def _num(instrument_id: str) -> int | None:
+        if not instrument_id.startswith(CUSTOM_PREFIX):
+            return None
+        tail = instrument_id[len(CUSTOM_PREFIX):]
+        return int(tail) if tail.isdigit() else None
+
+    def list(self) -> list[CustomInstrument]:
+        rows = self.conn.execute("SELECT num, name, grp FROM custom_instruments ORDER BY num")
+        return [self._build(r) for r in rows]
+
+    def get(self, instrument_id: str) -> CustomInstrument:
+        num = self._num(instrument_id)
+        return self._build(self._one("SELECT num, name, grp FROM custom_instruments WHERE num = ?",
+                                     (num if num is not None else -1,), "Stimme"))
+
+    def all_ids(self) -> list[str]:
+        return list(instrument_ids()) + [i.id for i in self.list()]
+
+    def known(self, instrument_id: str) -> bool:
+        if instrument_id in _ORDER:
+            return True
+        num = self._num(instrument_id)
+        return num is not None and self.conn.execute(
+            "SELECT 1 FROM custom_instruments WHERE num = ?", (num,)).fetchone() is not None
+
+    def order_key(self, instrument_id: str) -> tuple[int, int]:
+        if instrument_id in _ORDER:
+            return (0, _ORDER[instrument_id])
+        return (1, self._num(instrument_id) or 0)
+
+    @staticmethod
+    def _group(group: object) -> str:
+        if group not in CUSTOM_GROUPS:
+            raise ValueError("Unbekanntes Register")
+        return group  # type: ignore[return-value]
+
+    @_unique
+    def create(self, name: str, group: str) -> CustomInstrument:
+        cur = self.conn.execute("INSERT INTO custom_instruments(name, grp) VALUES (?, ?)",
+                                (clean_name(name, 40), self._group(group)))
+        return self.get(f"{CUSTOM_PREFIX}{cur.lastrowid}")
+
+    @_unique
+    def update(
+        self, instrument_id: str, *, name: str | None = None, group: str | None = None
+    ) -> CustomInstrument:
+        current = self.get(instrument_id)
+        self.conn.execute("UPDATE custom_instruments SET name = ?, grp = ? WHERE num = ?",
+                          (clean_name(name, 40) if name is not None else current.name,
+                           self._group(group) if group is not None else current.group,
+                           self._num(instrument_id)))
+        return self.get(instrument_id)
+
+    def delete(self, instrument_id: str) -> None:
+        self.get(instrument_id)
+        n = self.conn.execute(
+            "SELECT COUNT(*) FROM pages WHERE instrument = ?", (instrument_id,)
+        ).fetchone()[0]
+        if n:
+            raise ConflictError(f"Die Stimme hat noch {n} Notenseiten; zuerst die Noten löschen.")
+        with transaction(self.conn):
+            self.conn.execute("DELETE FROM lineup_instruments WHERE instrument = ?", (instrument_id,))
+            self.conn.execute("DELETE FROM device_instruments WHERE instrument = ?", (instrument_id,))
+            self.conn.execute("DELETE FROM custom_instruments WHERE num = ?", (self._num(instrument_id),))
+
+
+class Lineups(_Repo):
+    def _instruments(self, lineup_id: int) -> list[str]:
+        ids = [r[0] for r in self.conn.execute(
+            "SELECT instrument FROM lineup_instruments WHERE lineup_id = ?", (lineup_id,))]
+        return sorted(ids, key=Instruments(self.conn).order_key)
+
+    def _build(self, row: sqlite3.Row) -> Lineup:
+        return Lineup(id=row["id"], name=row["name"], instruments=self._instruments(row["id"]),
+                      book_count=row["book_count"])
+
+    _SELECT = """SELECT l.id, l.name, COUNT(b.id) AS book_count
+                 FROM lineups l LEFT JOIN books b ON b.lineup_id = l.id"""
+
+    def list(self) -> list[Lineup]:
+        rows = self.conn.execute(self._SELECT + " GROUP BY l.id ORDER BY l.name COLLATE NOCASE")
+        return [self._build(r) for r in rows]
+
+    def get(self, lineup_id: int) -> Lineup:
+        row = self._one(self._SELECT + " WHERE l.id = ? GROUP BY l.id", (lineup_id,), "Besetzung")
+        return self._build(row)
+
+    def _clean(self, instruments: object) -> list[str]:
+        if not isinstance(instruments, list) or not all(isinstance(i, str) for i in instruments):
+            raise ValueError("instruments muss eine Liste sein")
+        if not instruments:
+            raise ValueError("Eine Besetzung braucht mindestens eine Stimme")
+        known = Instruments(self.conn)
+        unknown = [i for i in instruments if not known.known(i)]
+        if unknown:
+            raise ValueError(f"Unbekannte Stimmen: {', '.join(unknown)}")
+        return list(dict.fromkeys(instruments))
+
+    def _set(self, lineup_id: int, instruments: list[str]) -> None:
+        self.conn.execute("DELETE FROM lineup_instruments WHERE lineup_id = ?", (lineup_id,))
+        self.conn.executemany("INSERT INTO lineup_instruments(lineup_id, instrument) VALUES (?, ?)",
+                              [(lineup_id, i) for i in instruments])
+
+    @_unique
+    def create(self, name: str, instruments: list[str]) -> Lineup:
+        name, ids = clean_name(name, 60), self._clean(instruments)
+        with transaction(self.conn):
+            cur = self.conn.execute("INSERT INTO lineups(name) VALUES (?)", (name,))
+            self._set(cur.lastrowid, ids)
+        return self.get(cur.lastrowid)
+
+    @_unique
+    def update(
+        self, lineup_id: int, *, name: str | None = None, instruments: list[str] | None = None
+    ) -> Lineup:
+        self.get(lineup_id)
+        new_name = clean_name(name, 60) if name is not None else None
+        ids = self._clean(instruments) if instruments is not None else None
+        with transaction(self.conn):
+            if new_name is not None:
+                self.conn.execute("UPDATE lineups SET name = ? WHERE id = ?", (new_name, lineup_id))
+            if ids is not None:
+                self._set(lineup_id, ids)
+        return self.get(lineup_id)
+
+    def delete(self, lineup_id: int) -> None:
+        lu = self.get(lineup_id)
+        if lu.book_count:
+            raise ConflictError(f"Die Besetzung wird noch von {lu.book_count} Marschbuch/-büchern verwendet.")
+        self.conn.execute("DELETE FROM lineups WHERE id = ?", (lineup_id,))
+
+
 class Repos:
     def __init__(self, conn: sqlite3.Connection):
         self.conn = conn
@@ -315,3 +512,5 @@ class Repos:
         self.marches = Marches(conn)
         self.pages = Pages(conn)
         self.devices = Devices(conn)
+        self.instruments = Instruments(conn)
+        self.lineups = Lineups(conn)
