@@ -10,7 +10,7 @@
 
 #define ASSIGNED_PATH TUTTI_DIR "/assigned.txt"
 
-/* One catalog id per line. 0, or -1 if out is too small. */
+/* One id per line; own parts as "id<TAB>name". 0, or -1 if out is too small. */
 int assigned_format(const DeviceInfo *info, char *out, size_t n);
 /* Reverse; unknown ids, blank lines and CR are ignored. -1 for NULL text. */
 int assigned_parse(const char *text, DeviceInfo *info);

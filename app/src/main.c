@@ -12,6 +12,8 @@
 #include "device.h"
 #include "flow.h"
 #include "offline.h"
+#include "catalog.h"
+#include "instruments.h"
 #include "ui.h"
 #include "util.h"
 
@@ -92,6 +94,16 @@ static int wlan_up(void) {
     /* hotspots need a moment after NetConnect before UDP works (v1 finding) */
     for (i = 0; i < 10 && !device_net_connected(GetNetState()); i++) usleep(500000);
     return device_net_connected(GetNetState()) || rc == NET_OK;
+}
+
+/* An own part may have been renamed in the web: keep the saved name current. */
+static void refresh_instrument_label(void) {
+    const char *now;
+    if (!g_app.cfg.instrument[0] || catalog_find(g_app.cfg.instrument) >= 0) return;
+    now = instrument_label(&g_app.info, g_app.cfg.instrument, g_app.cfg.instrument_label);
+    if (strcmp(now, g_app.cfg.instrument) == 0 || strcmp(now, g_app.cfg.instrument_label) == 0) return;
+    snprintf(g_app.cfg.instrument_label, sizeof g_app.cfg.instrument_label, "%s", now);
+    app_save_config();
 }
 
 static void report_done(const SyncReport *r) {
@@ -205,7 +217,10 @@ void app_start_sync(int want_pick) {
         SyncStep step;
         r = api_me(&g_app.cfg, &g_app.info);
         g_app.info_valid = r == API_OK;
-        if (r == API_OK) save_assigned(&g_app.info);
+        if (r == API_OK) {
+            save_assigned(&g_app.info);
+            refresh_instrument_label();
+        }
         step = flow_next(&g_app.cfg, &g_app.info, r);
 
         if (step == STEP_REGISTER) {

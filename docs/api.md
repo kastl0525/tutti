@@ -27,18 +27,18 @@ GET    /api/auth/me                         → {username}
 ## Bibliothek
 
 ```
-GET    /api/books                           → [Book]                Book  = {id, name, march_count}
-POST   /api/books {name}                    → 201 Book
-GET    /api/books/{id}                      → Book
-PATCH  /api/books/{id} {name}               → Book
+GET    /api/books                           → [Book]                Book  = {id, name, march_count, lineup_id|null, lineup_name|null}
+POST   /api/books {name, lineup_id?}        → 201 Book   (404 unbekannte Besetzung)
+GET    /api/books/{id}                      → Book + {instruments}  (wirksame Besetzung; ohne Variante alle Stimmen)
+PATCH  /api/books/{id} {name?, lineup_id?}  → Book   (lineup_id null = alle Stimmen)
 DELETE /api/books/{id}                      → 204  (löscht Märsche und Seitenbilder)
-GET    /api/books/{id}/marches              → [March]               March = {id, book_id, name, label, position, part_count, page_count}
+GET    /api/books/{id}/marches              → [March]               March = {id, book_id, name, label, position, part_count, page_count, hidden_part_count}
 POST   /api/books/{id}/marches {name}       → 201 March  (hinten angefügt)
 PUT    /api/books/{id}/marches/order {march_ids}  → [March] neu sortiert; nicht exakt alle IDs des Buchs → 409
 GET    /api/marches/{id}                    → March
 PATCH  /api/marches/{id} {name?, label?}    → March  (label höchstens 16 Zeichen)
 DELETE /api/marches/{id}                    → 204
-GET    /api/marches/{id}/parts              → [{instrument, page_count}]  (Katalog-Reihenfolge)
+GET    /api/marches/{id}/parts              → [{instrument, page_count}]  (Katalog-Reihenfolge, nur Stimmen der Besetzung)
 GET    /api/marches/{id}/parts/{instrument} → [{id, number, hash, image_url}]
 DELETE /api/marches/{id}/parts/{instrument} → 204
 GET    /api/pages/{id}/image                → PNG, ETag = hash, Cache-Control: no-cache (304 bei If-None-Match)
@@ -46,6 +46,22 @@ DELETE /api/pages/{id}                      → 204  (Nummern der Stimme danach 
 ```
 
 Namen werden getrimmt, Mehrfach-Leerzeichen zusammengefasst, höchstens 120 Zeichen; beliebige Unicode-Zeichen inkl. `/`, `'`, `..` sind erlaubt (sie landen nie in Dateipfaden).
+
+## Besetzungen und eigene Stimmen
+
+```
+GET    /api/catalog                         → {groups, instruments}  fester Katalog + eigene Stimmen ({…, custom:true}); Gruppe „sonstige“
+GET    /api/instruments                     → [{id, name, group}]   eigene Stimmen, id = "Eigen_<n>" (vom Server, nie wiederverwendet)
+POST   /api/instruments {name, group}       → 201                   group ∈ holz|blech|schlagwerk|sonstige; Name ≤ 40, eindeutig (409)
+PATCH  /api/instruments/{id} {name?, group?} → …                    Katalog-Stimmen: 404
+DELETE /api/instruments/{id}                → 204; 409, solange die Stimme Notenseiten hat (entfernt sie aus Besetzungen und Geräten)
+GET    /api/lineups                         → [{id, name, instruments, book_count}]
+POST   /api/lineups {name, instruments}     → 201  (mind. eine bekannte Stimme; Name ≤ 60, eindeutig)
+PUT    /api/lineups/{id} {name?, instruments?} → Lineup  (wirkt auf alle Bücher der Variante)
+DELETE /api/lineups/{id}                    → 204; 409, solange Bücher sie verwenden
+```
+
+Die Besetzung eines Buchs bestimmt: welche Stimmen das Raster zeigt und zählt, welche Stimmen sich hochladen lassen (sonst `409 not_in_lineup`) und welche Noten ein Gerät bekommt. Noten von Stimmen außerhalb der Besetzung bleiben gespeichert, werden aber ausgeblendet (`hidden_part_count`) und kommen zurück, sobald die Stimme wieder zur Besetzung gehört.
 
 ## Bildeditor
 
@@ -81,11 +97,12 @@ PocketBook per USB installieren: `GET /api/pocketbook`, `POST /api/pocketbook/in
 
 ```
 POST   /api/device/register {serial, model}  → {device_id, token}
-GET    /api/device/me                        → {name|null, instruments}
+GET    /api/device/me                        → {name|null, instruments, labels:{id: Anzeigename}}
 GET    /api/device/manifest/{instrument}     → {generated_at, books:[{id, name, marches:[{id, name, label, pages:[{id, hash}]}]}]}
 GET    /api/device/pages/{id}                → PNG (Bytes exakt wie gespeichert, SHA-256 = hash; ETag = hash)
 ```
 
 - `register`: Seriennummer 1–64 sichtbare ASCII-Zeichen, Modell höchstens 40 Zeichen. Bekannte Seriennummer bekommt ein neues Token, das alte wird ungültig, und die Instrument-Zuweisungen werden gelöscht (die Seriennummer ist kein Geheimnis) – der Admin weist im Web neu zu. Token = `secrets.token_urlsafe(32)` (43 Zeichen); gespeichert wird nur der SHA-256-Hash.
-- Manifest: Bücher alphabetisch, Märsche nach Position, Seiten nach Nummer; nur Märsche mit mindestens einer Seite des Instruments; jede Seiten-ID kommt genau einmal vor.
+- Manifest: Bücher alphabetisch, Märsche nach Position, Seiten nach Nummer; nur Märsche mit mindestens einer Seite des Instruments und nur Bücher, zu deren Besetzung das Instrument gehört; jede Seiten-ID kommt genau einmal vor. Seiten außerhalb der Besetzung: `403 not_in_lineup`.
+- `labels`: Anzeigenamen der zugewiesenen Stimmen; die App braucht sie für eigene Stimmen (`Eigen_<n>`), die nicht in ihrem eingebauten Katalog stehen.
 - Beispiel: `server/tests/fixtures/manifest_horn1.json` (wird von den Server-Tests aktuell gehalten, die App testet ihren Parser dagegen).

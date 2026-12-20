@@ -1,5 +1,6 @@
 #include "api.h"
 #include "config.h"
+#include "instruments.h"
 #include "util.h"
 
 #include <string.h>
@@ -46,16 +47,22 @@ int api_parse_register(const char *json, char *token, size_t n) {
 
 int api_parse_me(const char *json, DeviceInfo *info) {
     cJSON *o = cJSON_Parse(json);
-    const cJSON *name, *arr, *it;
+    const cJSON *name, *arr, *it, *labels;
     memset(info, 0, sizeof *info);
     arr = cJSON_GetObjectItemCaseSensitive(o, "instruments");
     if (!cJSON_IsObject(o) || !cJSON_IsArray(arr)) { cJSON_Delete(o); return -1; }
     name = cJSON_GetObjectItemCaseSensitive(o, "name");
     if (cJSON_IsString(name)) str_copy(info->name, sizeof info->name, name->valuestring);
+    labels = cJSON_GetObjectItemCaseSensitive(o, "labels");
     cJSON_ArrayForEach(it, arr) {
-        if (!cJSON_IsString(it) || catalog_find(it->valuestring) < 0) continue;
+        const cJSON *lab;
+        int k;
+        if (!cJSON_IsString(it) || !instrument_id_valid(it->valuestring)) continue;
         if (info->n_instruments >= DEVICE_MAX_INSTRUMENTS) break;
-        str_copy(info->instruments[info->n_instruments++], CATALOG_ID_MAX, it->valuestring);
+        k = info->n_instruments++;
+        str_copy(info->instruments[k], CATALOG_ID_MAX, it->valuestring);
+        lab = cJSON_IsObject(labels) ? cJSON_GetObjectItemCaseSensitive(labels, it->valuestring) : NULL;
+        if (cJSON_IsString(lab)) instrument_clean_label(lab->valuestring, info->labels[k], INSTR_LABEL_MAX);
     }
     cJSON_Delete(o);
     return 0;

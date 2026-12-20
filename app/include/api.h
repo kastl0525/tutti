@@ -17,10 +17,12 @@ typedef enum {
 } ApiResult;
 
 #define DEVICE_MAX_INSTRUMENTS 32
+#define INSTR_LABEL_MAX 48   /* bytes incl. NUL for a display name from the server */
 
 typedef struct {
     char name[64];
-    char instruments[DEVICE_MAX_INSTRUMENTS][CATALOG_ID_MAX]; /* catalog ids only */
+    char instruments[DEVICE_MAX_INSTRUMENTS][CATALOG_ID_MAX]; /* instrument_id_valid() ids */
+    char labels[DEVICE_MAX_INSTRUMENTS][INSTR_LABEL_MAX];     /* name from the server, may be "" */
     int  n_instruments;
 } DeviceInfo;
 
@@ -32,7 +34,7 @@ const char *api_result_text(ApiResult r);
 char *api_register_body(const char *serial, const char *model);
 /* {device_id, token} -> token (validated: visible ASCII, fits n). 0 / -1. */
 int api_parse_register(const char *json, char *token, size_t n);
-/* {name, instruments} -> info; ids not in the catalog are ignored. 0 / -1. */
+/* {name, instruments, labels} -> info; invalid ids are ignored. 0 / -1. */
 int api_parse_me(const char *json, DeviceInfo *info);
 int device_info_has(const DeviceInfo *info, const char *instrument);
 

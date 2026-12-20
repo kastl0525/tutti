@@ -26,6 +26,8 @@ Manueller Abnahmetest der App auf einer echten Era (Firmware U700.6.8.x). Alles,
 | 10 | Gerät im Web löschen, am Gerät synchronisieren | Gerät meldet sich neu an: „Warten auf Zuweisung … Das Gerät wurde neu angemeldet“, erscheint wieder im Web; lokale Noten bleiben | [ ] |
 | 11 | Sync mit vielen Seiten starten, WLAN mittendrin ausschalten | Meldung „Server nicht erreichbar“ bzw. „Kein WLAN“, „Die bisherigen Noten bleiben erhalten“; alte Bibliothek weiter nutzbar | [ ] |
 | 12 | WLAN an, erneut synchronisieren | Nur die fehlenden Seiten werden geladen, danach vollständig | [ ] |
+| 12b | Web: eigene Stimme „Akkordeon“ anlegen, Besetzung „Kirche“ mit Horn 1 + Akkordeon, Buch auf „Kirche“ stellen, Akkordeon-Noten hochladen, Akkordeon dem Gerät zuweisen; am Gerät synchronisieren | Instrumentauswahl zeigt „Eigene Stimmen › Akkordeon“; Kopfzeile zeigt „Akkordeon“, auch nach Neustart ohne WLAN; nur das Kirchenbuch ist da | [ ] |
+| 12c | Im Web Horn 2 hat Noten im Kirchenbuch, ist aber nicht in „Kirche“; Gerät mit Horn 2 synchronisieren | Kirchenbuch erscheint nicht; nimmt man Horn 2 in die Besetzung auf und synchronisiert erneut, ist es da | [ ] |
 | 12a | Zwei Instrumente zuweisen, beide einmal synchronisieren; dann WLAN aus, Einstellungen › Instrument „Ändern“ | Auswahl erscheint mit Hinweis „Offline: Stand vom letzten Sync …“, nur Instrumente mit Noten auf dem Gerät; Wahl wechselt sofort zu deren Noten, ohne Sync | [ ] |
 | 13 | Blättern per Taste (vor/zurück) über Marschgrenzen | Letzte Seite → erste Seite des nächsten Marsches; erste Seite → letzte des vorigen; an den Enden bleibt die Seite stehen | [ ] |
 | 14 | Blättern per Touch (rechte/linke Hälfte) | wie 13; Tipp auf die Fußzeile → Marschliste | [ ] |

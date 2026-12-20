@@ -67,6 +67,20 @@ static void test_roundtrip(void) {
     TEST_ASSERT_EQUAL_INT(70, b.brightness);
 }
 
+static void test_custom_instrument_and_its_name_persist(void) {
+    AppConfig a, b;
+    config_defaults(&a);
+    strcpy(a.instrument, "Eigen_3");
+    strcpy(a.instrument_label, "Akkordeon");
+    TEST_ASSERT_EQUAL_INT(0, config_save(g_path, &a));
+    TEST_ASSERT_EQUAL_INT(CONFIG_OK, config_load(g_path, &b));
+    TEST_ASSERT_EQUAL_STRING("Eigen_3", b.instrument);
+    TEST_ASSERT_EQUAL_STRING("Akkordeon", b.instrument_label);
+    write_raw("instrument=Eigen_../x\ninstrument_label=Horn\n");
+    TEST_ASSERT_EQUAL_INT(CONFIG_OK, config_load(g_path, &b));
+    TEST_ASSERT_EQUAL_STRING("", b.instrument);
+}
+
 static void test_crlf_and_unknown_keys(void) {
     AppConfig c;
     write_raw("# Kommentar\r\nserver=10.0.0.5\r\nfoo=bar\r\nport=6000\r\ninstrument=Bass_2\r\n");
@@ -130,6 +144,7 @@ int main(void) {
     RUN_TEST(test_defaults);
     RUN_TEST(test_missing_file_gives_defaults);
     RUN_TEST(test_roundtrip);
+    RUN_TEST(test_custom_instrument_and_its_name_persist);
     RUN_TEST(test_crlf_and_unknown_keys);
     RUN_TEST(test_invalid_values_fall_back);
     RUN_TEST(test_save_is_atomic_no_tmp_left);

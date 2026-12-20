@@ -1,5 +1,6 @@
 #include "manifest.h"
 #include "catalog.h"
+#include "instruments.h"
 #include "config.h"
 #include "util.h"
 
@@ -123,15 +124,15 @@ static int fmt_path(char *out, size_t n, int ok, const char *fmt, const char *a,
 }
 
 int instrument_dir(const char *base, const char *instr, char *out, size_t n) {
-    return fmt_path(out, n, catalog_find(instr) >= 0, "%s/%s", base, instr);
+    return fmt_path(out, n, instrument_id_valid(instr), "%s/%s", base, instr);
 }
 
 int pages_dir(const char *base, const char *instr, char *out, size_t n) {
-    return fmt_path(out, n, catalog_find(instr) >= 0, "%s/%s/pages", base, instr);
+    return fmt_path(out, n, instrument_id_valid(instr), "%s/%s/pages", base, instr);
 }
 
 int manifest_path(const char *base, const char *instr, char *out, size_t n) {
-    return fmt_path(out, n, catalog_find(instr) >= 0, "%s/%s/manifest.json", base, instr);
+    return fmt_path(out, n, instrument_id_valid(instr), "%s/%s/manifest.json", base, instr);
 }
 
 int page_path_in(const char *dir, int page_id, char *out, size_t n) {
