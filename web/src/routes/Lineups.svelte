@@ -196,7 +196,7 @@
   async function removePart(c: CustomInstrument) {
     const ok = await confirm(
       'Stimme löschen?',
-      `„${c.name}“ wird aus allen Besetzungen und Geräten entfernt. Hat die Stimme noch Noten, lässt sie sich nicht löschen.`,
+      `„${c.name}“ wird aus allen Besetzungen und bei allen Musikern entfernt. Hat die Stimme noch Noten, lässt sie sich nicht löschen.`,
     );
     if (!ok) return;
     partError = '';
