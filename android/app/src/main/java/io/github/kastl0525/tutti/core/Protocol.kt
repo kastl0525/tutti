@@ -22,7 +22,8 @@ object Protocol {
     private val CUSTOM_ID = Regex("^Eigen_[1-9][0-9]{0,8}$")
 
     /** Nur Katalog-IDs und "Eigen_<n>" gelangen in URLs und Dateipfade. */
-    fun instrumentIdValid(id: String): Boolean = CATALOG_ID.matches(id) || CUSTOM_ID.matches(id)
+    fun instrumentIdValid(id: String): Boolean =
+        if (id.startsWith("Eigen_")) CUSTOM_ID.matches(id) else CATALOG_ID.matches(id)
 }
 
 data class ServerAddress(val host: String, val port: Int) {
