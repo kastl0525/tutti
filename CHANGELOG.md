@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.1 (2026-12-20)
+
+- Kapellen-Logo: Erwartet jetzt ein Logo mit **transparentem Hintergrund** (PNG). Der Server wandelt es in Graustufen um und setzt den Hintergrund auf die Farbe #808040, die das PocketBook im Aus- und Schlafbild durchsichtig zeigt. Das Logo liegt dann über dem Bildschirminhalt statt eine Vollfläche zu zeigen. Ein fertiges PocketBook-Bild mit #808040-Hintergrund wird ebenfalls angenommen.
+
 ## 2.2.0 (2026-12-20)
 
 - Neu: **Logo der Kapelle als Ausschaltbild.** Im Web unter Geräte das Logo einmal hochladen (PNG, JPG oder BMP). Beim Installieren oder Aktualisieren per USB setzt der Server es auf Wunsch als Bild, das das PocketBook ausgeschaltet bzw. im Schlaf zeigt. Er passt das Bild auf die Bildschirmgröße ein, trägt es in `global.cfg` ein (mit der Prüfsumme, die die Firmware erwartet) und sichert die alte Datei als `global.cfg.vor-tutti`.
