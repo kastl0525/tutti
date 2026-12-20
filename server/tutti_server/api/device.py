@@ -10,8 +10,8 @@ from datetime import UTC, datetime
 
 from flask import Blueprint, g, request
 
-from ..catalog import INSTRUMENT_SET
-from ..db import transaction
+from ..catalog import CATALOG
+from ..db import IN_LINEUP, transaction
 from ..errors import ApiError
 from .deps import json_body, repos
 from .pages import image_response
@@ -66,11 +66,21 @@ def register():
 @bp.get("/me")
 def me():
     repos().devices.touch(g.device.id)
-    return {"name": g.device.name, "instruments": g.device.instruments}
+    ids = g.device.instruments
+    return {"name": g.device.name, "instruments": ids, "labels": _labels(ids)}
+
+
+_SHORT = {i["id"]: i["short"] for i in CATALOG["instruments"]}
+
+
+def _labels(ids: list[str]) -> dict[str, str]:
+    """Anzeigenamen für das Gerät (eigene Stimmen kennt die App nicht aus ihrem Katalog)."""
+    custom = {i.id: i.name for i in repos().instruments.list()}
+    return {i: _SHORT.get(i) or custom.get(i, i) for i in ids}
 
 
 def _assigned(instrument: str) -> str:
-    if instrument not in INSTRUMENT_SET:
+    if not repos().instruments.known(instrument):
         raise ApiError(404, "unknown_instrument", f"Unbekanntes Instrument: {instrument}")
     if instrument not in g.device.instruments:
         raise ApiError(403, "instrument_not_assigned", "Dieses Instrument ist dem Gerät nicht zugewiesen")
@@ -81,10 +91,10 @@ def _assigned(instrument: str) -> str:
 def manifest(instrument: str):
     _assigned(instrument)
     rows = repos().conn.execute(
-        """SELECT b.id AS book_id, b.name AS book_name, m.id AS march_id, m.name AS march_name,
+        f"""SELECT b.id AS book_id, b.name AS book_name, m.id AS march_id, m.name AS march_name,
                   m.label, p.id AS page_id, p.hash
            FROM pages p JOIN marches m ON m.id = p.march_id JOIN books b ON b.id = m.book_id
-           WHERE p.instrument = ?
+           WHERE p.instrument = ? AND {IN_LINEUP}
            ORDER BY b.name COLLATE NOCASE, b.id, m.position, m.id, p.number""",
         (instrument,),
     ).fetchall()
@@ -108,4 +118,7 @@ def page(page_id: int):
     p = repos().pages.get(page_id)
     if p.instrument not in g.device.instruments:
         raise ApiError(403, "instrument_not_assigned", "Seite gehört zu keinem zugewiesenen Instrument")
+    book_id = repos().marches.get(p.march_id).book_id
+    if p.instrument not in repos().books.instruments(book_id):
+        raise ApiError(403, "not_in_lineup", "Seite gehört nicht zur Besetzung des Marschbuchs")
     return image_response(page_id)

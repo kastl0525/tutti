@@ -8,7 +8,6 @@ import threading
 import uuid
 from pathlib import Path
 
-from .catalog import INSTRUMENT_SET
 from .db import Page, Repos, transaction
 
 
@@ -71,6 +70,10 @@ class PageStore:
         return out
 
 
+class NotInLineupError(Exception):
+    """Die Stimme gehört nicht zur Besetzung des Marschbuchs."""
+
+
 class PageService:
     """Hält Datenbank und Seitendateien gemeinsam konsistent."""
 
@@ -79,8 +82,11 @@ class PageService:
         self.store = store
 
     def add(self, march_id: int, instrument: str, png: bytes, number: int | None = None) -> Page:
-        if instrument not in INSTRUMENT_SET:
+        if not self.repos.instruments.known(instrument):
             raise ValueError(f"Unbekanntes Instrument: {instrument!r}")
+        book_id = self.repos.marches.get(march_id).book_id
+        if instrument not in self.repos.books.instruments(book_id):
+            raise NotInLineupError("Diese Stimme gehört nicht zur Besetzung des Marschbuchs.")
         hash_ = sha256_bytes(png)
         pages = self.repos.pages
         existing = pages.find(march_id, instrument, number) if number is not None else None

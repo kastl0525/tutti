@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from flask import Blueprint, send_file
 
-from ..catalog import INSTRUMENT_SET
 from ..errors import ApiError
 from .deps import pages, repos, store
 
@@ -12,7 +11,7 @@ bp = Blueprint("pages", __name__, url_prefix="/api")
 
 
 def _instrument(instrument: str) -> str:
-    if instrument not in INSTRUMENT_SET:
+    if not repos().instruments.known(instrument):
         raise ApiError(404, "unknown_instrument", f"Unbekanntes Instrument: {instrument}")
     return instrument
 
@@ -23,8 +22,8 @@ def page_json(p) -> dict:
 
 @bp.get("/marches/<int:march_id>/parts")
 def list_parts(march_id: int):
-    repos().marches.get(march_id)
-    return [{"instrument": i, "page_count": n} for i, n in repos().pages.parts(march_id)]
+    lineup = set(repos().books.instruments(repos().marches.get(march_id).book_id))
+    return [{"instrument": i, "page_count": n} for i, n in repos().pages.parts(march_id) if i in lineup]
 
 
 @bp.get("/marches/<int:march_id>/parts/<instrument>")

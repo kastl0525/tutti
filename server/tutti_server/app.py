@@ -12,7 +12,7 @@ from .config import Settings, ensure_dirs
 from .db import ConflictError, NotFoundError, connect, init_db
 from .editor import EditorSessions
 from .errors import ApiError, error_response
-from .store import PageStore
+from .store import NotInLineupError, PageStore
 
 
 def create_app(settings: Settings) -> Flask:
@@ -57,6 +57,10 @@ def create_app(settings: Settings) -> Flask:
     @app.errorhandler(ConflictError)
     def _conflict(e):
         return error_response(409, "conflict", str(e))
+
+    @app.errorhandler(NotInLineupError)
+    def _not_in_lineup(e):
+        return error_response(409, "not_in_lineup", str(e))
 
     @app.errorhandler(ValueError)
     def _invalid(e):

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from flask import Blueprint, current_app, request, send_file
 
-from ..catalog import INSTRUMENT_SET
 from ..errors import ApiError
 from ..images import EditOps
 from .deps import json_body, pages, repos, store
@@ -73,7 +72,7 @@ def save(sid: str, i: int):
     march_id, instrument, number = body.get("march_id"), body.get("instrument"), body.get("number")
     if type(march_id) is not int:
         raise ApiError(400, "invalid", "march_id fehlt")
-    if instrument not in INSTRUMENT_SET:
+    if not isinstance(instrument, str) or not repos().instruments.known(instrument):
         raise ApiError(400, "unknown_instrument", "Unbekanntes Instrument")
     if number is not None and (type(number) is not int or number < 1):
         raise ApiError(400, "invalid", "number muss eine positive ganze Zahl sein")
