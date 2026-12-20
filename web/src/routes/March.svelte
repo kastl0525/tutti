@@ -209,8 +209,11 @@
     gap: 16px;
     align-items: start;
   }
+  /* lange Stimmenlisten scrollen in sich, die Seite selbst passt ins Fenster */
   .list {
     padding: 8px;
+    max-height: max(280px, calc(100vh - 330px));
+    overflow-y: auto;
   }
   @media (max-width: 860px) {
     .layout {

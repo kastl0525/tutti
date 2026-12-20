@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.1 (2026-12-20)
+
+- Bildeditor: Stimmenauswahl in zwei Schritten, erst das Register (Horn), dann die Nummer (2); Register mit nur einer Stimme werden direkt gewählt. Der Button sagt, wohin gespeichert wird („Seite speichern als Horn 2“). Bearbeitungsregler kompakter, Seitenvorschaubilder neben dem Titel. Auf einem 1440 × 900-Bildschirm passt alles ohne Scrollen.
+- Seiten scrollen nicht mehr von Haus aus: Notenbilder im Editor und in der Seitenansicht eines Marsches sind höchstens so hoch wie das Fenster, die lange Stimmenliste eines Marsches scrollt in sich, weniger Leerraum am Seitenende.
+- Musiker in der Listenansicht: Die Stimmenauswahl wurde von der Tabelle abgeschnitten und ließ sich kaum bedienen. Behoben.
+
 ## 2.4.0 (2026-12-20)
 
 - Neu: **Musiker.** Der Reiter *Musiker* ersetzt *Geräte*. Stimmen werden einem Musiker zugewiesen und gelten für alle seine Geräte. Neue Geräte stehen oben unter „Neue Geräte“ und werden mit einer Auswahl einem Musiker zugeordnet (oder einem neu angelegten). Ansicht als Kacheln oder Liste, mit Suche nach Name, Stimme oder Gerät und Filtern (ohne Stimme, ohne Gerät, mit Tablet, lange nicht synchronisiert, Register). Bestehende Zuweisungen werden beim ersten Start übernommen: jedes Gerät mit Stimmen wird ein Musiker mit seinem Namen; vorher legt der Server eine Kopie der alten Datenbank an (`data/tutti.vor-v3.db`).

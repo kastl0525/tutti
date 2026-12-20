@@ -110,6 +110,16 @@ export function label(id: string): string {
   return i.custom ? i.register : `${words(i.register)} ${words(i.stimme)}`.trim();
 }
 
+/** Register zum Anzeigen (eigene Stimmen sind ihr eigenes Register). */
+export function registerLabel(i: Instrument): string {
+  return i.custom ? i.register : words(i.register);
+}
+
+/** Stimme innerhalb des Registers, z. B. „2“, „Es“, „Große Trommel“. */
+export function partLabel(i: Instrument): string {
+  return words(i.stimme);
+}
+
 export function shortLabel(id: string): string {
   return byId.get(id)?.short ?? words(id);
 }

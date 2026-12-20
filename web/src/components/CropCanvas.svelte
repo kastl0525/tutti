@@ -18,6 +18,8 @@
   let drag: { mode: Mode; x0: number; y0: number; start: Crop } | null = null;
 
   let shown = $derived(draft ?? crop);
+  // Seitenverhältnis des gezeichneten Bilds: begrenzt die Breite so, dass die Höhe ins Fenster passt
+  let ratio = $state(1680 / 1264);
 
   // Original laden und gedreht zeichnen – der Rahmen bezieht sich auf das gedrehte Bild.
   $effect(() => {
@@ -29,6 +31,7 @@
       const swap = r === 90 || r === 270;
       c.width = swap ? img.naturalHeight : img.naturalWidth;
       c.height = swap ? img.naturalWidth : img.naturalHeight;
+      ratio = c.width / c.height;
       const ctx = c.getContext('2d');
       if (!ctx) return;
       ctx.save();
@@ -129,6 +132,7 @@
     aria-describedby="crop-help"
     tabindex="0"
     bind:this={area}
+    style:--ratio={ratio}
     {onpointerdown}
     {onpointermove}
     {onpointerup}
@@ -153,11 +157,10 @@
       </div>
     {/if}
   </div>
-  <p id="crop-help" class="help muted">
-    Rahmen mit der Maus ziehen, Ecken greifen zum Anpassen. Tastatur: Pfeiltasten verschieben, Umschalt+Pfeile ändern
-    die Größe.
-  </p>
-  <button type="button" class="btn btn-sm" onclick={() => onchange(null)} disabled={!crop}>Zuschnitt zurücksetzen</button>
+  <div class="below">
+    <p id="crop-help" class="help muted">Rahmen ziehen; Pfeiltasten verschieben, Umschalt+Pfeile ändern die Größe.</p>
+    <button type="button" class="btn btn-sm" onclick={() => onchange(null)} disabled={!crop}>Zuschnitt zurücksetzen</button>
+  </div>
 </div>
 
 <style>
@@ -169,7 +172,8 @@
   }
   .area {
     position: relative;
-    width: 100%;
+    /* so breit, dass die Höhe (Breite / ratio) ins Fenster passt; der Rahmen rechnet in Prozent der Fläche */
+    width: min(100%, calc(max(280px, 100vh - 410px) * var(--ratio)));
     background: var(--sunken);
     border-radius: var(--radius);
     overflow: hidden;
@@ -217,7 +221,15 @@
     bottom: -8px;
     cursor: nwse-resize;
   }
+  .below {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    width: 100%;
+  }
   .help {
+    flex: 1 1 200px;
     font-size: 14px;
   }
 </style>

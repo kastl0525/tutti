@@ -117,11 +117,22 @@
 </div>
 
 <style>
+  /* kein overflow hier: sonst schneidet die Tabelle die Stimmenauswahl (Popover) ab */
   .wrap {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    overflow-x: auto;
+  }
+  thead th:first-child {
+    border-top-left-radius: var(--radius-lg);
+  }
+  thead th:last-child {
+    border-top-right-radius: var(--radius-lg);
+  }
+  @media (max-width: 900px) {
+    .wrap {
+      overflow-x: auto;
+    }
   }
   table {
     width: 100%;
