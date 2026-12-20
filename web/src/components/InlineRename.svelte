@@ -38,6 +38,8 @@
     try {
       await onsave(name);
       done = true;
+    } catch {
+      // onsave zeigt den Fehler selbst an; das Feld bleibt zum Korrigieren offen
     } finally {
       busy = false;
     }

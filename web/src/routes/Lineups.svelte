@@ -10,6 +10,7 @@
     deleteLineup,
     listCustomInstruments,
     listLineups,
+    updateCustomInstrument,
     updateLineup,
     type CustomInstrument,
     type Lineup,
@@ -21,6 +22,7 @@
   import { toast } from '../lib/stores/toasts';
   import { errorText } from '../lib/errors';
   import EmptyState from '../components/EmptyState.svelte';
+  import InlineRename from '../components/InlineRename.svelte';
 
   const REGISTERS = [
     { id: 'holz', label: 'Holzbläser' },
@@ -46,6 +48,7 @@
   let newPart = $state('');
   let newGroup = $state('sonstige');
   let partError = $state('');
+  let renamingId = $state<string | null>(null);
 
   let editGroups = $derived.by(() => {
     void catalogVersion;
@@ -176,6 +179,20 @@
     }
   }
 
+  async function renamePart(c: CustomInstrument, name: string) {
+    partError = '';
+    try {
+      const u = await updateCustomInstrument(c.id, { name });
+      custom = custom.map((x) => (x.id === u.id ? u : x));
+      renamingId = null;
+      toast(`Stimme heißt jetzt „${u.name}“`);
+      await refreshCatalog();
+    } catch (err) {
+      partError = errorText(err, 'Stimme konnte nicht umbenannt werden');
+      throw err;
+    }
+  }
+
   async function removePart(c: CustomInstrument) {
     const ok = await confirm(
       'Stimme löschen?',
@@ -283,16 +300,34 @@
       <h2 id="custom-h">Eigene Stimmen</h2>
       <p class="muted">
         Stimmen, die es im Standardkatalog nicht gibt, zum Beispiel „Akkordeon“ oder „Horn 1+2“. Sie lassen sich in
-        Besetzungen wählen und Geräten zuweisen.
+        Besetzungen wählen und Geräten zuweisen. Ein neuer Name erscheint auf den PocketBooks beim nächsten Sync.
       </p>
       {#if custom.length > 0}
         <ul class="parts-list">
           {#each custom as c (c.id)}
             <li>
-              <span><strong>{c.name}</strong> <span class="muted">{registerLabel(c.group)}</span></span>
-              <button type="button" class="btn btn-sm btn-ghost" aria-label={`${c.name} löschen`} onclick={() => removePart(c)}
-                >Löschen</button
-              >
+              {#if renamingId === c.id}
+                <InlineRename
+                  value={c.name}
+                  label={`Neuer Name für ${c.name}`}
+                  maxlength={40}
+                  onsave={(n) => renamePart(c, n)}
+                  oncancel={() => (renamingId = null)}
+                />
+              {:else}
+                <span><strong>{c.name}</strong> <span class="muted">{registerLabel(c.group)}</span></span>
+                <span class="part-acts">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-ghost"
+                    aria-label={`${c.name} umbenennen`}
+                    onclick={() => (renamingId = c.id)}>Umbenennen</button
+                  >
+                  <button type="button" class="btn btn-sm btn-ghost" aria-label={`${c.name} löschen`} onclick={() => removePart(c)}
+                    >Löschen</button
+                  >
+                </span>
+              {/if}
             </li>
           {/each}
         </ul>
@@ -431,6 +466,10 @@
   }
   .parts-list li + li {
     border-top: 1px solid var(--border);
+  }
+  .part-acts {
+    display: flex;
+    gap: 4px;
   }
   .add {
     display: flex;
