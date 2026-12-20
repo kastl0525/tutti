@@ -21,6 +21,8 @@
   import { deviceLabel, deviceSerial } from '../lib/devices';
   import PocketBookInstall from '../components/PocketBookInstall.svelte';
   import MusicianCard from '../components/MusicianCard.svelte';
+  import MusicianTable from '../components/MusicianTable.svelte';
+  import { FILTERS, filterMusicians, registers, type MusicianFilter, type MusicianView } from '../lib/musicians';
   import EmptyState from '../components/EmptyState.svelte';
 
   const NEW = 'neu';
@@ -36,6 +38,31 @@
   let newForName = $state('');
 
   let unassigned = $derived(devices.filter((d) => d.musician_id == null));
+
+  // Ansicht (Kacheln/Liste) bleibt im Browser gemerkt; Suche und Filter gelten für beide.
+  const VIEW_KEY = 'tutti.musiker.ansicht';
+  function savedView(): MusicianView {
+    try {
+      return localStorage.getItem(VIEW_KEY) === 'liste' ? 'liste' : 'kacheln';
+    } catch {
+      return 'kacheln';
+    }
+  }
+  let view = $state<MusicianView>(savedView());
+  function setView(v: MusicianView) {
+    view = v;
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      /* ohne Speicher: nur für diesen Besuch */
+    }
+  }
+  let query = $state('');
+  let filter = $state<MusicianFilter>('alle');
+  let register = $state('');
+  let shown = $derived(filterMusicians(musicians, { query, filter, register }));
+  let registerOptions = $derived(registers(musicians));
+  let filtering = $derived(query.trim() !== '' || filter !== 'alle' || register !== '');
   let deviceCount = $derived(devices.length);
 
   async function load() {
@@ -238,14 +265,52 @@
       <button type="submit" class="btn btn-primary" disabled={!newName.trim() || creating}>Anlegen</button>
     </form>
 
+    {#if musicians.length > 0}
+      <div class="toolbar">
+        <input
+          type="search"
+          class="search"
+          placeholder="Suchen nach Name, Stimme oder Gerät …"
+          aria-label="Musiker durchsuchen"
+          bind:value={query}
+        />
+        <select aria-label="Filter" bind:value={filter}>
+          {#each FILTERS as f (f.id)}<option value={f.id}>{f.label}</option>{/each}
+        </select>
+        <select aria-label="Register" bind:value={register}>
+          <option value="">Alle Register</option>
+          {#each registerOptions as r (r)}<option value={r}>{r}</option>{/each}
+        </select>
+        <div class="view" role="group" aria-label="Ansicht">
+          <button type="button" class="btn btn-sm" aria-pressed={view === 'kacheln'} onclick={() => setView('kacheln')}>Kacheln</button>
+          <button type="button" class="btn btn-sm" aria-pressed={view === 'liste'} onclick={() => setView('liste')}>Liste</button>
+        </div>
+      </div>
+      {#if filtering}
+        <p class="muted count" role="status">
+          {shown.length} von {musicians.length} Musikern
+          <button type="button" class="link-btn" onclick={() => ((query = ''), (filter = 'alle'), (register = ''))}>Filter zurücksetzen</button>
+        </p>
+      {/if}
+    {/if}
+
     {#if musicians.length === 0 && unassigned.length === 0}
       <EmptyState
         title="Noch keine Musiker"
         text="Oben Musiker anlegen und ihnen Stimmen zuweisen. Ein PocketBook oder Tablet erscheint hier unter „Neue Geräte“, sobald es zum ersten Mal synchronisiert (Gerät und PC im selben WLAN)."
       />
+    {:else if filtering && shown.length === 0}
+      <p class="muted">Kein Musiker passt zu Suche und Filter.</p>
+    {:else if view === 'liste'}
+      <MusicianTable
+        musicians={shown}
+        oninstruments={setParts}
+        onrename={rename}
+        ondelete={remove}
+      />
     {:else}
       <div class="grid">
-        {#each musicians as m (m.id)}
+        {#each shown as m (m.id)}
           <MusicianCard
             musician={m}
             oninstruments={(ids) => setParts(m, ids)}
@@ -316,6 +381,52 @@
     gap: 8px;
     max-width: 520px;
     margin-bottom: 24px;
+  }
+  .toolbar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .toolbar .search {
+    flex: 1;
+    min-width: 240px;
+  }
+  .toolbar select {
+    width: auto;
+  }
+  .view {
+    display: flex;
+    margin-left: auto;
+  }
+  .view .btn {
+    border-radius: 0;
+  }
+  .view .btn:first-child {
+    border-radius: var(--radius) 0 0 var(--radius);
+  }
+  .view .btn:last-child {
+    border-radius: 0 var(--radius) var(--radius) 0;
+    margin-left: -1px;
+  }
+  .view .btn[aria-pressed='true'] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+  .count {
+    margin-bottom: 12px;
+  }
+  .link-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    margin-left: 8px;
+    color: var(--link);
+    text-decoration: underline;
+    font: inherit;
+    cursor: pointer;
   }
   .grid {
     display: grid;

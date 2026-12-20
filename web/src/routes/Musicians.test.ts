@@ -124,6 +124,26 @@ describe('Musicians', () => {
     await waitFor(() => expect(api.calls.some((c) => c.method === 'DELETE')).toBe(true));
   });
 
+  it('switches to a list with search and filter, and remembers the view', async () => {
+    localStorage.removeItem('tutti.musiker.ansicht');
+    mockApi(base());
+    render(Musicians);
+    await screen.findByRole('article', { name: 'Florian' });
+    await userEvent.click(screen.getByRole('button', { name: 'Liste' }));
+    expect(screen.getByRole('button', { name: 'Liste' })).toHaveAttribute('aria-pressed', 'true');
+    const table = screen.getByRole('table');
+    expect(within(table).getByRole('rowheader', { name: 'Florian' })).toBeInTheDocument();
+    expect(localStorage.getItem('tutti.musiker.ansicht')).toBe('liste');
+    await userEvent.type(screen.getByLabelText('Musiker durchsuchen'), 'horn');
+    expect(within(table).queryByRole('rowheader', { name: 'Anna' })).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('1 von 2 Musikern');
+    await userEvent.clear(screen.getByLabelText('Musiker durchsuchen'));
+    await userEvent.selectOptions(screen.getByLabelText('Filter'), 'Ohne Stimme');
+    expect(within(table).getByRole('rowheader', { name: 'Anna' })).toBeInTheDocument();
+    expect(within(table).queryByRole('rowheader', { name: 'Florian' })).toBeNull();
+    await expectNoA11yViolations();
+  });
+
   it('empty page explains musicians and first sync', async () => {
     mockApi(base({ 'GET /api/musicians': [], 'GET /api/devices': [] }));
     render(Musicians);
