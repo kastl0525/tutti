@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.2 (2026-12-20)
+
+- Kapellen-Logo auch im **Standby**: Beim Installieren mit Logo schreibt der Server zusätzlich die beiden Standby-Bilder der Firmware (`system/resources/<Theme>/taskmgr_lock_background.bmp` hoch und `…_landscape.bmp` quer). Das Logo liegt dort klein unten rechts über dem Bildschirminhalt, der Rest ist durchsichtig (#808040). Vorhandene Bilder werden vorher als `*.vor-tutti` gesichert.
+
 ## 2.2.1 (2026-12-20)
 
 - Kapellen-Logo: Erwartet jetzt ein Logo mit **transparentem Hintergrund** (PNG). Der Server wandelt es in Graustufen um und setzt den Hintergrund auf die Farbe #808040, die das PocketBook im Aus- und Schlafbild durchsichtig zeigt. Das Logo liegt dann über dem Bildschirminhalt statt eine Vollfläche zu zeigen. Ein fertiges PocketBook-Bild mit #808040-Hintergrund wird ebenfalls angenommen.

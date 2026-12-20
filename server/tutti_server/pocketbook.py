@@ -33,6 +33,12 @@ OFFLOGO_NAME = "tutti_kapelle"  # fester Dateiname: Nutzertexte kommen nie in Pf
 SCREEN = (1680, 1264)
 TRANSPARENT = (128, 128, 64)  # #808040: diese Farbe zeigt die Firmware im Aus-/Schlafbild durchsichtig
 LOGO_BOX = (1260, 1040)  # Logo höchstens so groß, mittig (wie bei mitgelieferten Bildern)
+# Standby-Overlay im Theme-Ordner: Bildgröße, größtes Logo-Feld, Abstand rechts/unten (wie Era-Vorlagen)
+SLEEP_FILES = {
+    "taskmgr_lock_background.bmp": ((1264, 1680), (512, 512), (86, 88)),
+    "taskmgr_lock_background_landscape.bmp": ((1680, 1264), (620, 620), (113, 118)),
+}
+DEFAULT_THEME = "Line"
 
 
 class InstallError(Exception):
@@ -272,17 +278,38 @@ def _prepared(data: bytes) -> Image.Image:
     return Image.open(io.BytesIO(normalize_logo(data))).convert("LA")
 
 
-def offlogo_bmp(data: bytes) -> bytes:
-    """Bildschirmgroßes 24-Bit-BMP: Logo in Grau, alles andere in der Transparenzfarbe."""
-    logo = _prepared(data)
+def _compose(logo: Image.Image, size: tuple[int, int], pos: tuple[int, int]) -> bytes:
     grey, alpha = logo.split()
     mask = alpha.point(lambda v: 255 if v >= 128 else 0)  # harte Kante: keine Mischfarben mit #808040
-    canvas = Image.new("RGB", SCREEN, TRANSPARENT)
-    pos = ((SCREEN[0] - logo.width) // 2, (SCREEN[1] - logo.height) // 2)
+    canvas = Image.new("RGB", size, TRANSPARENT)
     canvas.paste(Image.merge("RGB", (grey, grey, grey)), pos, mask)
     buf = io.BytesIO()
     canvas.save(buf, "BMP")
     return buf.getvalue()
+
+
+def offlogo_bmp(data: bytes) -> bytes:
+    """Ausschaltbild: bildschirmgroß, Logo in Grau mittig, alles andere in der Transparenzfarbe."""
+    logo = _prepared(data)
+    return _compose(logo, SCREEN, ((SCREEN[0] - logo.width) // 2, (SCREEN[1] - logo.height) // 2))
+
+
+def sleep_bmps(data: bytes) -> dict[str, bytes]:
+    """Standby-Overlays (hoch und quer): Logo klein unten rechts, Rest durchsichtig."""
+    full = _prepared(data)
+    out = {}
+    for name, (size, box, (mr, mb)) in SLEEP_FILES.items():
+        logo = ImageOps.contain(full, box, Image.LANCZOS)
+        bbox = logo.getchannel("A").point(lambda v: 255 if v >= 128 else 0).getbbox() or (0, 0, *logo.size)
+        logo = logo.crop(bbox)  # damit der Abstand zur sichtbaren Kante gemessen wird
+        out[name] = _compose(logo, size, (size[0] - mr - logo.width, size[1] - mb - logo.height))
+    return out
+
+
+def _theme(lines: list[str]) -> str:
+    theme = _get_key(lines, "theme") or DEFAULT_THEME
+    ok = theme and all(c.isalnum() or c in "_-" for c in theme)
+    return theme if ok else DEFAULT_THEME
 
 
 def _state(root: Path, bundle: Bundle | None) -> PocketBook:
@@ -305,8 +332,12 @@ def _state(root: Path, bundle: Bundle | None) -> PocketBook:
     logo = False
     try:
         lines = parse_global((root / "system" / "config" / "global.cfg").read_bytes())
-        logo = _get_key(lines, "offlogo") == OFFLOGO_NAME and (
-            root / "system" / "logo" / "offlogo" / (OFFLOGO_NAME + ".bmp")).is_file()
+        sleep = root / "system" / "resources" / _theme(lines)
+        logo = (
+            _get_key(lines, "offlogo") == OFFLOGO_NAME
+            and (root / "system" / "logo" / "offlogo" / (OFFLOGO_NAME + ".bmp")).is_file()
+            and all((sleep / name).is_file() for name in SLEEP_FILES)
+        )
     except (OSError, InstallError):
         pass
     return PocketBook(root=str(root), label=str(root), app=app, icon=bool(icon), in_bar=in_bar, logo=logo)
@@ -327,12 +358,14 @@ def install(root: Path, bundle: Bundle, add_to_bar: bool = True, logo: bytes | N
     cfg_path = root / "system" / "config" / "global.cfg"
     global_lines = None
     offlogo = None
+    sleep: dict[str, bytes] = {}
     if logo is not None:
         if not cfg_path.is_file():
             raise InstallError("global.cfg fehlt auf dem PocketBook; Logo nicht gesetzt, nichts geändert.")
         global_lines = parse_global(cfg_path.read_bytes())
         try:
             offlogo = offlogo_bmp(logo)
+            sleep = sleep_bmps(logo)
         except ValueError as e:
             raise InstallError(str(e)) from e
 
@@ -353,4 +386,8 @@ def install(root: Path, bundle: Bundle, add_to_bar: bool = True, logo: bytes | N
         new_cfg = render_global(set_key(global_lines, "offlogo", OFFLOGO_NAME))
         _write_atomic(cfg_path, new_cfg)
         _write_atomic(cfg_path.with_name("global.cfg.back"), new_cfg)
+        sleep_dir = root / "system" / "resources" / _theme(global_lines)
+        for name, bmp in sleep.items():
+            _backup_once(sleep_dir / name)
+            _write_atomic(sleep_dir / name, bmp)
     return _state(root, bundle)

@@ -212,7 +212,7 @@ def test_api_requires_login(client, fake_device):
 import io  # noqa: E402
 import zlib  # noqa: E402
 
-from PIL import Image  # noqa: E402
+from PIL import Image, ImageChops  # noqa: E402
 
 
 def cfg_bytes(lines: list[str]) -> bytes:
@@ -332,3 +332,52 @@ def test_api_band_logo_rejects_garbage(admin, fake_device):
     r = admin.put("/api/pocketbook/logo", data={"file": (io.BytesIO(b"nope"), "x.png")},
                   content_type="multipart/form-data")
     assert r.status_code == 400
+
+
+# ---- Standby-Bild (Schlafmodus) ----
+
+def sleep_dir(dev: Path, theme="Line") -> Path:
+    return dev / "system" / "resources" / theme
+
+
+def test_install_writes_standby_overlays_bottom_right(tmp_path):
+    dev = with_global(make_device(tmp_path / "f"))
+    pb.install(dev, BUNDLE, logo=png())
+    portrait = Image.open(sleep_dir(dev) / "taskmgr_lock_background.bmp")
+    landscape = Image.open(sleep_dir(dev) / "taskmgr_lock_background_landscape.bmp")
+    assert portrait.size == (1264, 1680) and landscape.size == (1680, 1264)
+    for im, (mr, mb) in ((portrait, (86, 88)), (landscape, (113, 118))):
+        im = im.convert("RGB")
+        key = Image.new("RGB", im.size, TRANSPARENT)
+        bbox = ImageChops.difference(im, key).convert("L").point(lambda v: 255 if v else 0).getbbox()
+        assert bbox is not None
+        assert im.width - bbox[2] == mr and im.height - bbox[3] == mb  # unten rechts wie bei der Firmware
+        assert im.getpixel((im.width // 4, im.height // 4)) == TRANSPARENT  # Rest bleibt durchsichtig
+    assert pb.find([dev], BUNDLE)[0].logo is True
+
+
+def test_standby_overlays_are_backed_up_once(tmp_path):
+    dev = with_global(make_device(tmp_path / "f"))
+    d = sleep_dir(dev)
+    d.mkdir(parents=True)
+    (d / "taskmgr_lock_background.bmp").write_bytes(b"alt hoch")
+    (d / "taskmgr_lock_background_landscape.bmp").write_bytes(b"alt quer")
+    pb.install(dev, BUNDLE, logo=png())
+    pb.install(dev, BUNDLE, logo=png())
+    assert (d / "taskmgr_lock_background.bmp.vor-tutti").read_bytes() == b"alt hoch"
+    assert (d / "taskmgr_lock_background_landscape.bmp.vor-tutti").read_bytes() == b"alt quer"
+
+
+def test_standby_follows_the_theme_in_global_cfg(tmp_path):
+    lines = [x if not x.startswith("theme=") else "theme=Classic" for x in GLOBAL]
+    dev = with_global(make_device(tmp_path / "f"), lines)
+    pb.install(dev, BUNDLE, logo=png())
+    assert (sleep_dir(dev, "Classic") / "taskmgr_lock_background.bmp").is_file()
+
+
+def test_unsafe_theme_name_falls_back_to_line(tmp_path):
+    lines = [x if not x.startswith("theme=") else "theme=../../x" for x in GLOBAL]
+    dev = with_global(make_device(tmp_path / "f"), lines)
+    pb.install(dev, BUNDLE, logo=png())
+    assert (sleep_dir(dev) / "taskmgr_lock_background.bmp").is_file()
+    assert not (tmp_path / "x").exists()
