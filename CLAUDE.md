@@ -98,6 +98,7 @@ Datenablage des Servers: `TUTTI_HOME` bzw. Ordner der exe bzw. aktuelles Verzeic
 ## Arbeitsweise
 
 - Conventional Commits; nach jeder abgeschlossenen Änderung committen **und** pushen.
+- Design System „Tutti“ (claude.ai-Artefakt https://claude.ai/artifact/1ceWpoBamutMgjZPTAqVRD) bei jeder Änderung an Tokens, Formen, Abständen, Schrift, Wortlaut-Regeln oder Komponenten-Mustern in derselben Arbeit mit aktualisieren (tokens.json, components/bundle.css, README, betroffene Komponenten).
 - Neue Funktionen testgetrieben; CI (`ci.yml`) muss grün sein: catalog, server, server-exe, web, app-host, app-cross, android.
 - Release: `VERSION` auf `main` ändern und pushen → `release.yml` baut das Release `v$VERSION` (oder Actions → Release → Run workflow; `docs/release.md`).
 - Repo: https://github.com/kastl0525/tutti (MIT). Geplante Einreichung beim Juventus Music Award 2027.
