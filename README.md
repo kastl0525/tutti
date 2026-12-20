@@ -29,7 +29,7 @@ Download from the [latest release](https://github.com/kastl0525/tutti/releases):
 
 Details: [docs/release.md](docs/release.md).
 
-**Code signing policy:** [CODE_SIGNING.md](CODE_SIGNING.md) (team roles, what is signed, privacy). Free code signing for the Windows server via the SignPath Foundation is applied for; until then Windows SmartScreen shows an "unknown publisher" warning — choose *More info → Run anyway*.
+**Code signing policy:** [CODE_SIGNING.md](CODE_SIGNING.md) (team roles, what is signed, privacy). The Windows server is currently not signed, so Windows SmartScreen shows an "unknown publisher" warning — choose *More info → Run anyway*.
 
 ## Repository
 

@@ -2,11 +2,9 @@
 
 > 🇩🇪 Deutsche Fassung weiter unten.
 
-Status: **applied for** at the SignPath Foundation (not yet active). Until approval, the Windows server is published unsigned and Windows SmartScreen warns about an "unknown publisher".
+Status: the Windows server is currently **not signed**. Windows SmartScreen therefore warns about an "unknown publisher" when it is started for the first time; choose *More info → Run anyway*, or tick *Unblock* in the file's properties before starting it. Compare the download with `SHA256SUMS.txt` from the release to make sure it is unchanged.
 
-Once approved:
-
-> Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+An application to the SignPath Foundation (free code signing for open source projects) was declined in December 2026 because the project is not yet widely used; it may be resubmitted later. This policy describes how signing will work then; with SignPath the attribution will read: "Free code signing provided by SignPath.io, certificate by SignPath Foundation".
 
 ## What is signed
 
@@ -40,7 +38,7 @@ The server changes nothing on the Windows system beyond its own folder. On a Poc
 
 ## Deutsch
 
-Status: bei der SignPath Foundation **beantragt** (noch nicht aktiv). Bis zur Freigabe erscheint der Windows-Server unsigniert, und Windows SmartScreen warnt vor einem „unbekannten Herausgeber“. Nach der Freigabe gilt: *Free code signing provided by SignPath.io, certificate by SignPath Foundation.*
+Status: Der Windows-Server ist derzeit **nicht signiert**. Windows SmartScreen warnt deshalb beim ersten Start vor einem „unbekannten Herausgeber“: „Weitere Informationen → Trotzdem ausführen“ wählen oder vorher in den Eigenschaften der Datei „Zulassen“ anhaken. Mit `SHA256SUMS.txt` aus dem Release lässt sich prüfen, dass die Datei unverändert ist. Eine Bewerbung bei der SignPath Foundation wurde im Dezember 2026 abgelehnt, weil das Projekt noch nicht weit verbreitet ist; sie kann später erneut eingereicht werden.
 
 - **Signiert wird** nur `tutti-server-<version>-windows.exe` aus den GitHub-Releases, ausschließlich von GitHub Actions aus dem öffentlichen Quellcode gebaut.
 - **Rollen:** Autor, Prüfer und Freigeber ist [kastl0525](https://github.com/kastl0525); jede Signatur wird von Hand freigegeben. Alle nutzen Zwei-Faktor-Anmeldung bei GitHub und SignPath.
