@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { listBooks, listMarches, type Book, type March } from '../lib/api';
   import { errorText } from '../lib/errors';
+  import { TERMS } from '../lib/terms';
 
   let {
     bookId = $bindable(null),
@@ -10,6 +11,9 @@
   }: { bookId?: number | null; marchId?: number | null; onloaded?: (books: Book[]) => void } = $props();
 
   let books = $state<Book[]>([]);
+  let marschBooks = $derived(books.filter((b) => (b.kind ?? 'marsch') === 'marsch'));
+  let konzertBooks = $derived(books.filter((b) => b.kind === 'konzert'));
+  let selectedKind = $derived(books.find((b) => b.id === bookId)?.kind ?? 'marsch');
   let marches = $state<March[]>([]);
   let error = $state('');
 
@@ -45,14 +49,23 @@
 
 <div class="target">
   <div class="field">
-    <label for="target-book">Marschbuch</label>
+    <label for="target-book">{konzertBooks.length ? 'Marschbuch oder Konzertmappe' : 'Marschbuch'}</label>
     <select id="target-book" value={bookId ?? ''} onchange={pickBook} aria-required="true">
       <option value="">Auswählen</option>
-      {#each books as b (b.id)}<option value={b.id}>{b.name}</option>{/each}
+      {#if konzertBooks.length}
+        <optgroup label="Marschbücher">
+          {#each marschBooks as b (b.id)}<option value={b.id}>{b.name}</option>{/each}
+        </optgroup>
+        <optgroup label="Konzertmappen">
+          {#each konzertBooks as b (b.id)}<option value={b.id}>{b.name}</option>{/each}
+        </optgroup>
+      {:else}
+        {#each books as b (b.id)}<option value={b.id}>{b.name}</option>{/each}
+      {/if}
     </select>
   </div>
   <div class="field">
-    <label for="target-march">Marsch</label>
+    <label for="target-march">{TERMS[selectedKind].piece}</label>
     <select
       id="target-march"
       value={marchId ?? ''}

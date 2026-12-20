@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 
 import pytest
-from conftest import bearer, register
+from conftest import assign, bearer, register
 
 FIXTURE = Path(__file__).parent / "fixtures" / "manifest_horn1.json"
 
@@ -29,7 +29,7 @@ def device_client(client):
 @pytest.fixture
 def device_client_with_horn1(services, device_client):
     repos, _ = services
-    repos.devices.set_instruments(device_client.id, ["Horn_1"])
+    assign(repos, device_client.id, ["Horn_1"])
     return device_client
 
 
@@ -83,7 +83,9 @@ def test_bad_token_401(client):
 
 def test_new_device_has_no_instruments(device_client):
     r = device_client.get("/api/device/me")
-    assert r.get_json() == {"name": None, "instruments": [], "labels": {}}
+    assert r.get_json() == {
+        "name": None, "musician": None, "platform": "pocketbook", "instruments": [], "labels": {}
+    }
 
 
 def test_me_updates_last_seen(device_client, services):
@@ -132,7 +134,7 @@ def test_page_of_other_instrument_forbidden(device_client_with_horn1, library, s
 
 
 def test_revoked_instrument_forbidden(device_client_with_horn1, services):
-    services[0].devices.set_instruments(device_client_with_horn1.id, [])
+    assign(services[0], device_client_with_horn1.id, [])
     assert manifest(device_client_with_horn1, "Horn_1").status_code == 403
 
 
@@ -155,7 +157,7 @@ def test_device_token_does_not_open_admin_routes(device_client, settings):
 
 def test_reregistration_clears_assignments(client, services):
     a = register(client)
-    services[0].devices.set_instruments(a["device_id"], ["Horn_1"])
+    assign(services[0], a["device_id"], ["Horn_1"])
     b = register(client)  # z. B. jemand, der nur die Seriennummer kennt
     r = me(client, b["token"])
     assert r.get_json()["instruments"] == []

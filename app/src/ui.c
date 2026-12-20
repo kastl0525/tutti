@@ -94,14 +94,19 @@ void ui_text(int font, int color, int x, int y, int w, int h, const char *s, int
     DrawTextRect(x, y, w, h, s, align | VALIGN_MIDDLE | DOTS);
 }
 
+void ui_frame(int x, int y, int w, int h, int r, int color) {
+    int t = g_app.L.stroke;
+    ui_fill_round(x, y, w, h, r, color);
+    ui_fill_round(x + t, y + t, w - 2 * t, h - 2 * t, r > t ? r - t : 0, WHITE);
+}
+
+void ui_box(int x, int y, int w, int h, int r, int filled, int frame_color) {
+    if (filled) ui_fill_round(x, y, w, h, r, BLACK);
+    else ui_frame(x, y, w, h, r, frame_color);
+}
+
 void ui_button(int x, int y, int w, int h, const char *label, int filled) {
-    ui_fill_round(x, y, w, h, h / 2, filled ? BLACK : WHITE);
-    if (!filled) {
-        DrawLine(x + h / 2, y, x + w - h / 2, y, DGRAY);
-        DrawLine(x + h / 2, y + h - 1, x + w - h / 2, y + h - 1, DGRAY);
-        DrawLine(x, y + h / 2 - h / 4, x, y + h / 2 + h / 4, DGRAY);
-        DrawLine(x + w - 1, y + h / 2 - h / 4, x + w - 1, y + h / 2 + h / 4, DGRAY);
-    }
+    ui_box(x, y, w, h, g_app.L.radius, filled, DGRAY);
     ui_text(F_SM, filled ? WHITE : BLACK, x, y, w, h, label, ALIGN_CENTER);
 }
 
@@ -151,8 +156,7 @@ void ui_header(const char *title, int buttons) {
         int slot = btn_slot(buttons, order[i]);
         int filled = order[i] == BTN_CLOSE || order[i] == BTN_SETTINGS;
         if (slot < 0) continue;
-        ui_fill_round(btn_x(slot), by, L->btn_r, L->btn_r, L->btn_r / 2, filled ? BLACK : WHITE);
-        if (!filled) DrawRect(btn_x(slot) + 1, by + 1, L->btn_r - 2, L->btn_r - 2, DGRAY);
+        ui_box(btn_x(slot), by, L->btn_r, L->btn_r, L->radius, filled, DGRAY);
         ui_text(F_SM, filled ? WHITE : BLACK, btn_x(slot), by, L->btn_r, L->btn_r, label[i], ALIGN_CENTER);
     }
 }
@@ -183,8 +187,7 @@ void ui_row(int i, const char *num, const char *label, int selected) {
     int y = L->list_top + i * L->row_h + L->row_h / 20, h = L->row_h - L->row_h / 10;
     int num_w = L->row_h * 13 / 10;
     int fg = selected ? WHITE : BLACK;
-    if (selected) ui_fill_round(x, y, w, h, h / 5, BLACK);
-    else DrawRect(x, y, w, h, LGRAY);
+    ui_box(x, y, w, h, L->radius, selected, LGRAY);
     ui_text(F_SM, fg, x + L->margin, y, num_w - L->margin, h, num, ALIGN_LEFT);
     DrawLine(x + num_w + L->margin / 2, y + h / 5, x + num_w + L->margin / 2, y + h - h / 5, LGRAY);
     ui_text(F_SM, fg, x + num_w + L->margin, y, w - num_w - 2 * L->margin, h, label, ALIGN_LEFT);

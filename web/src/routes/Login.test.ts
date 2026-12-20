@@ -39,7 +39,7 @@ describe('Login', () => {
     render(Login, { props: { next: null } });
     await submit();
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Zu viele Versuche, bitte warten');
+    expect(alert).toHaveTextContent('Zu viele Versuche. Kurz warten');
     expect(alert).toHaveTextContent('4 Minuten');
   });
 

@@ -209,6 +209,6 @@ describe('Book', () => {
   it('unknown book shows not found', async () => {
     mockApi({ 'GET /api/books': books, 'GET /api/books/99/marches': apiError(404, 'not_found', 'Buch nicht gefunden') });
     render(Book, { props: { bookId: 99 } });
-    expect(await screen.findByRole('heading', { name: 'Marschbuch nicht gefunden' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Nicht gefunden' })).toBeInTheDocument();
   });
 });

@@ -120,7 +120,7 @@
       <div>
         <h3>Logo der Kapelle</h3>
         <p class="muted">
-          Erscheint auf dem PocketBook, wenn es ausgeschaltet ist oder schläft. Bitte das Logo als PNG mit
+          Erscheint auf dem PocketBook, wenn es ausgeschaltet ist oder schläft. Das Logo als PNG mit
           transparentem Hintergrund hochladen. Es wird in Graustufen umgewandelt, der Hintergrund bleibt am Gerät
           durchsichtig.
         </p>

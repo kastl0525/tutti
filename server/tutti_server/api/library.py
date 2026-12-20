@@ -30,7 +30,11 @@ def _lineup_id(value: object) -> int | None:
 @bp.post("/books")
 def create_book():
     body = json_body()
-    return asdict(repos().books.create(body.get("name"), lineup_id=_lineup_id(body.get("lineup_id")))), 201
+    kind = body.get("kind", "marsch")
+    if not isinstance(kind, str):
+        raise ApiError(400, "invalid", "kind muss marsch oder konzert sein")
+    book = repos().books.create(body.get("name"), lineup_id=_lineup_id(body.get("lineup_id")), kind=kind)
+    return asdict(book), 201
 
 
 @bp.get("/books/<int:book_id>")

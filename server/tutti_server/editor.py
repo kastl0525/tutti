@@ -11,7 +11,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from .images import EditOps, apply_ops, fit_canonical, load_upload, to_png
+from .images import PAGE_SIZES, EditOps, apply_ops, fit_canonical, load_upload, to_png
 
 
 def _valid_sid(sid: str) -> str:
@@ -79,13 +79,13 @@ class EditorSessions:
             raise KeyError("Noch keine Vorschau")
         return p
 
-    def render(self, sid: str, i: int, ops: EditOps) -> bytes:
+    def render(self, sid: str, i: int, ops: EditOps, kind: str = "marsch") -> bytes:
         with Image.open(self.original_path(sid, i)) as img:
             img.load()
-            return to_png(fit_canonical(apply_ops(img, ops)))
+            return to_png(fit_canonical(apply_ops(img, ops), PAGE_SIZES[kind]))
 
-    def preview(self, sid: str, i: int, ops: EditOps) -> Path:
-        data = self.render(sid, i, ops)
+    def preview(self, sid: str, i: int, ops: EditOps, kind: str = "marsch") -> Path:
+        data = self.render(sid, i, ops, kind)
         p = self._dir(sid) / f"preview_{i}.png"
         tmp = p.with_suffix(".tmp")
         tmp.write_bytes(data)

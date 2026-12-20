@@ -117,7 +117,7 @@ static void report_done(const SyncReport *r) {
 static void wait_for_assignment(int reregistered) {
     char detail[200];
     snprintf(detail, sizeof detail,
-             "%sIm Web unter \xe2\x80\x9eGer\xc3\xa4te\xe2\x80\x9c eine Stimme zuweisen, dann erneut synchronisieren.   "
+             "%sIm Web unter \xe2\x80\x9eMusiker\xe2\x80\x9c dieses Ger\xc3\xa4t einem Musiker zuordnen, dann erneut synchronisieren.   "
              "Seriennummer: %s",
              reregistered ? "Das Ger\xc3\xa4t wurde neu angemeldet. " : "", device_serial());
     sync_finish("Wartet auf Stimmen", detail, V_SETTINGS);

@@ -14,7 +14,7 @@
   import March from './routes/March.svelte';
   import Upload from './routes/Upload.svelte';
   import Editor from './routes/Editor.svelte';
-  import Devices from './routes/Devices.svelte';
+  import Musicians from './routes/Musicians.svelte';
   import Lineups from './routes/Lineups.svelte';
   import NotFound from './routes/NotFound.svelte';
 
@@ -87,7 +87,9 @@
           {#if $route.name === 'home'}
             <Overview />
           {:else if $route.name === 'books'}
-            <Books />
+            <Books kind="marsch" />
+          {:else if $route.name === 'concerts'}
+            <Books kind="konzert" />
           {:else if $route.name === 'book'}
             <Book bookId={$route.params.bookId!} marchId={qid($route.query.marsch)} />
           {:else if $route.name === 'march'}
@@ -99,8 +101,8 @@
             <Upload bookHint={qid($route.query.buch)} marchHint={qid($route.query.marsch)} />
           {:else if $route.name === 'editor'}
             <Editor sid={$route.params.sid!} />
-          {:else if $route.name === 'devices'}
-            <Devices />
+          {:else if $route.name === 'musicians'}
+            <Musicians />
           {:else if $route.name === 'lineups'}
             <Lineups />
           {:else}

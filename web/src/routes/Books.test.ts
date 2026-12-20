@@ -26,6 +26,21 @@ describe('Books', () => {
     await expectNoA11yViolations();
   });
 
+  it('Konzertmappen list only concert books and create with kind konzert', async () => {
+    const api = mockApi({
+      'GET /api/books': [...books, { id: 9, name: 'Frühjahrskonzert', march_count: 3, kind: 'konzert' }],
+      'POST /api/books': json({ id: 10, name: 'Herbst', march_count: 0, kind: 'konzert' }, 201),
+    });
+    render(Books, { props: { kind: 'konzert' } });
+    const link = await screen.findByRole('link', { name: /Frühjahrskonzert/ });
+    expect(link).toHaveTextContent('3 Stücke');
+    expect(screen.queryByRole('link', { name: /Gruß aus Seeham/ })).toBeNull();
+    expect(document.title).toBe('Konzertmappen — Tutti');
+    await userEvent.type(screen.getByLabelText('Name der neuen Konzertmappe'), 'Herbst{Enter}');
+    await waitFor(() => expect(api.calls.some((c) => c.method === 'POST')).toBe(true));
+    expect(api.calls.find((c) => c.method === 'POST')?.body).toEqual({ name: 'Herbst', lineup_id: null, kind: 'konzert' });
+  });
+
   it('empty state asks to create a book', async () => {
     mockApi({ 'GET /api/books': [] });
     render(Books);
@@ -41,7 +56,7 @@ describe('Books', () => {
     render(Books);
     await userEvent.type(await screen.findByLabelText('Name des neuen Marschbuchs'), 'Neu{Enter}');
     expect(await screen.findByRole('link', { name: /Neu/ })).toBeInTheDocument();
-    expect(api.calls.find((c) => c.method === 'POST')?.body).toEqual({ name: 'Neu', lineup_id: null });
+    expect(api.calls.find((c) => c.method === 'POST')?.body).toEqual({ name: 'Neu', lineup_id: null, kind: 'marsch' });
   });
 
   it('creates a book with a lineup and shows it on the tile', async () => {
@@ -58,7 +73,7 @@ describe('Books', () => {
     await userEvent.type(screen.getByLabelText('Name des neuen Marschbuchs'), 'Kirchenbuch{Enter}');
     const link = await screen.findByRole('link', { name: /Kirchenbuch/ });
     expect(link).toHaveTextContent('Besetzung Kirche');
-    expect(api.calls.find((c) => c.method === 'POST')?.body).toEqual({ name: 'Kirchenbuch', lineup_id: 7 });
+    expect(api.calls.find((c) => c.method === 'POST')?.body).toEqual({ name: 'Kirchenbuch', lineup_id: 7, kind: 'marsch' });
   });
 
   it('duplicate name shows the server message', async () => {

@@ -22,6 +22,10 @@ static void test_era_layout_matches_v1_constants(void) {
     TEST_ASSERT_EQUAL_INT(10, l.visible_rows);   /* (1264-60-162)/95 */
     TEST_ASSERT_EQUAL_INT(1680, l.width);
     TEST_ASSERT_EQUAL_INT(1264, l.height);
+    /* eine Formensprache (Design System): kleine Ecken für Buttons/Zeilen, große für Karten/Kacheln */
+    TEST_ASSERT_EQUAL_INT(12, l.radius);
+    TEST_ASSERT_EQUAL_INT(20, l.radius_lg);
+    TEST_ASSERT_EQUAL_INT(2, l.stroke);
 }
 
 static void test_smaller_screen_has_smaller_rows(void) {

@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Book } from '../lib/api';
-  import { marchCount } from '../lib/format';
+  import { pieceCount, termsFor } from '../lib/terms';
   import InlineRename from './InlineRename.svelte';
 
   let {
@@ -30,7 +30,7 @@
   {:else}
     <a class="link" href={`#/buecher/${book.id}`}>
       <span class="name">{book.name}</span>
-      <span class="sub">{marchCount(book.march_count)}</span>
+      <span class="sub">{pieceCount(book.march_count, termsFor(book.kind))}</span>
       {#if book.lineup_name}<span class="sub">Besetzung {book.lineup_name}</span>{/if}
     </a>
     <div class="acts">

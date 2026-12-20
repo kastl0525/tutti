@@ -61,3 +61,8 @@ server/build/
 data/
 .sdk/
 .claude/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+!android/app/src/main/java/io/github/kastl0525/tutti/data/

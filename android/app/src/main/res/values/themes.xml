@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Tutti" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#F2F4EE</item>
+        <item name="android:navigationBarColor">#F2F4EE</item>
+        <item name="android:windowBackground">@color/wiese</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

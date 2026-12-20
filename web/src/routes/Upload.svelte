@@ -60,8 +60,12 @@
   </div>
 
   {#if noBooks}
-    <EmptyState title="Noch keine Marschbücher" text="Zum Hochladen braucht es ein Marschbuch mit mindestens einem Marsch.">
+    <EmptyState
+      title="Noch keine Marschbücher"
+      text="Zum Hochladen braucht es ein Marschbuch mit mindestens einem Marsch oder eine Konzertmappe mit mindestens einem Stück."
+    >
       <a class="btn btn-primary" href="#/buecher">Marschbuch anlegen</a>
+      <a class="btn" href="#/konzertmappen">Konzertmappe anlegen</a>
     </EmptyState>
   {:else}
     <div class="card step">
@@ -74,7 +78,7 @@
       {#if busy}<p class="muted" role="status">Wird hochgeladen und aufbereitet …</p>{/if}
       <DropZone disabled={busy || bookId === null || marchId === null} onfile={upload} />
       {#if bookId === null || marchId === null}
-        <p class="muted hint">Erst Marschbuch und Marsch wählen.</p>
+        <p class="muted hint">Erst das Ziel wählen.</p>
       {/if}
     </div>
   {/if}

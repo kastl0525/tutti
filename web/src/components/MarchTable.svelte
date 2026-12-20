@@ -3,6 +3,7 @@
   import Sortable from 'sortablejs';
   import type { March } from '../lib/api';
   import { plural, pageCount } from '../lib/format';
+  import { TERMS, type Terms } from '../lib/terms';
   import InlineRename from './InlineRename.svelte';
 
   let {
@@ -15,7 +16,9 @@
     onrename,
     ondelete,
     selectedId = null,
+    terms = TERMS.marsch,
   }: {
+    terms?: Terms;
     selectedId?: number | null;
     marches: March[];
     bookId: number;
@@ -62,7 +65,7 @@
     <tr>
       {#if sortable}<th class="col-handle"><span class="sr-only">Ziehen</span></th>{/if}
       <th class="col-nr">Nr.</th>
-      <th>Marsch</th>
+      <th>{terms.piece}</th>
       <th class="col-num">Stimmen</th>
       <th class="col-acts"><span class="sr-only">Aktionen</span></th>
     </tr>
@@ -130,7 +133,7 @@
     {/each}
   </tbody>
 </table>
-<p class="sr-only">{plural(marches.length, 'Marsch', 'Märsche')} angezeigt</p>
+<p class="sr-only">{plural(marches.length, terms.piece, terms.pieces)} angezeigt</p>
 
 <style>
   .marches {

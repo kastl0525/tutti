@@ -12,10 +12,10 @@ Manueller Abnahmetest der App auf einer echten Era (Firmware U700.6.8.x). Alles,
 | # | Schritt | Erwartung | ok |
 |---|---|---|---|
 | 1 | App starten | Leeres Bücherraster „Noch keine Stimme gewählt.“, Querformat, kein Systempanel | [ ] |
-| 1a | Era per USB an den Server-PC, Web › Geräte › „Tutti installieren“ (Bodenleiste angehakt), auswerfen, neu starten | Tutti in den Programmen und in der Bodenleiste, jeweils mit eigenem Symbol (i mit Achtelnote), nur einmal vorhanden | [ ] |
-| 1b | Web › Geräte: Kapellen-Logo hochladen, Era anstecken, „Tutti aktualisieren“ mit „Kapellen-Logo als Ausschaltbild“, auswerfen, neu starten, dann einmal in den Standby und einmal ausschalten | Standby: Logo klein unten rechts über dem Bildschirminhalt (hoch und quer). Ausschalten: Logo groß in der Mitte; Einstellungen am Gerät unverändert (Sprache, Tasten, Licht) | [ ] |
+| 1a | Era per USB an den Server-PC, Web › Musiker › „Tutti installieren“ (Bodenleiste angehakt), auswerfen, neu starten | Tutti in den Programmen und in der Bodenleiste, jeweils mit eigenem Symbol (i mit Achtelnote), nur einmal vorhanden | [ ] |
+| 1b | Web › Musiker: Kapellen-Logo hochladen, Era anstecken, „Tutti aktualisieren“ mit „Kapellen-Logo als Ausschaltbild“, auswerfen, neu starten, dann einmal in den Standby und einmal ausschalten | Standby: Logo klein unten rechts über dem Bildschirminhalt (hoch und quer). Ausschalten: Logo groß in der Mitte; Einstellungen am Gerät unverändert (Sprache, Tasten, Licht) | [ ] |
 | 2 | Einstellungen (`=`) → „Jetzt synchronisieren“ | Tutti-Logo oben; „WLAN wird verbunden …“ → „Server wird gesucht …“ → „Gerät wird angemeldet …“ → „Wartet auf Stimmen“ mit Seriennummer | [ ] |
-| 3 | Web → Geräte | Gerät erscheint als „wartet auf Zuweisung“, Seriennummer stimmt mit Schritt 2 überein | [ ] |
+| 3 | Web → Musiker | Gerät erscheint unter „Neue Geräte“, Seriennummer stimmt mit Schritt 2 überein; Musiker anlegen und das Gerät zuordnen | [ ] |
 | 4 | Im Web Horn 1 und Posaune 2 zuweisen, am Gerät erneut synchronisieren | Auswahl zeigt nur „Horn“ und „Posaune“, darunter nur die zugewiesene Stimme | [ ] |
 | 5 | Horn 1 wählen | Sync startet sofort, Fortschrittsbalken, Ergebnis „Synchronisiert“ mit Anzahl neu/unverändert/entfernt | [ ] |
 | 6 | Schließen | Bücher als Kacheln, Namen mit Umlauten korrekt, Märsche als Liste mit Anzeigenummer links (sonst Position) | [ ] |
@@ -38,3 +38,18 @@ Manueller Abnahmetest der App auf einer echten Era (Firmware U700.6.8.x). Alles,
 | 19 | App mit `X` schließen, erneut öffnen | Stimme, Server und Bibliothek sind noch da, Systempanel nach dem Schließen wieder sichtbar | [ ] |
 
 Geprüft am: ____________ · Firmware: ____________ · App-Version (Einstellungen → Gerät): ____________
+
+## Tablet (Android)
+
+APK aus dem Release (`tutti-<version>-android.apk`) oder dem CI-Artefakt `android-apk` auf das Tablet laden und installieren („Installation aus unbekannten Quellen“ für Browser/Dateien erlauben).
+
+| # | Schritt | Erwartung | ok |
+|---|---|---|---|
+| T1 | App starten (Tablet im selben WLAN wie der PC) | Sync startet von selbst: „Server wird gesucht …“ → „Gerät wird angemeldet …“ → „Wartet auf Stimmen“ mit Seriennummer | [ ] |
+| T2 | Web › Musiker: Tablet unter „Neue Geräte“ dem Musiker zuordnen, der schon das PocketBook hat; am Tablet „Erneut synchronisieren“ | Dieselbe Stimme wie am PocketBook, Noten werden geladen, „Synchronisiert“ | [ ] |
+| T3 | Web: Konzertmappe mit zwei Stücken anlegen, A4-PDF für die Stimme hochladen; Tablet und PocketBook synchronisieren | Tablet: Reiter „Marschbücher“ und „Konzertmappen“, Stücke mit Nummer; PocketBook: Konzertmappe erscheint nicht | [ ] |
+| T4 | Stück öffnen, wischen, am rechten/linken Rand tippen, Bluetooth-Pedal oder Tastatur (Bild ↓, Pfeiltasten) | Blättert seitenweise, am Ende eines Stücks weiter zum nächsten; Kopfzeile zeigt Nummer, Name, Seite | [ ] |
+| T5 | Tablet quer halten (Konzertmappe) | Zwei A4-Seiten nebeneinander | [ ] |
+| T6 | Stift Rot wählen, etwas markieren, Textmarker, Rückgängig, Fertig; App schließen und neu öffnen | Markierungen bleiben auf der Seite, auch nach Sync; Wischen ist beim Zeichnen gesperrt | [ ] |
+| T7 | WLAN aus, App öffnen | Noten bleiben lesbar; Sync meldet „Kein Tutti-Server im WLAN gefunden“ | [ ] |
+| T8 | Einstellungen › Server-Adresse von Hand eingeben, synchronisieren | Verbindung über die eingegebene Adresse | [ ] |

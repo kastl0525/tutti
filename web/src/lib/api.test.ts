@@ -66,7 +66,7 @@ describe('URLs are built from IDs only', () => {
       'DELETE /api/pages/9',
     ]);
     for (const c of calls) expect(c.url).not.toContain('Seeham');
-    expect(JSON.parse(calls[1].init.body as string)).toEqual({ name: NASTY, lineup_id: null });
+    expect(JSON.parse(calls[1].init.body as string)).toEqual({ name: NASTY, lineup_id: null, kind: 'marsch' });
     expect(JSON.parse(calls[6].init.body as string)).toEqual({ march_ids: [5, 4, 6] });
     expect(JSON.parse(calls[7].init.body as string)).toEqual({ name: NASTY, label: '12a' });
   });
@@ -77,7 +77,11 @@ describe('URLs are built from IDs only', () => {
     await api.listDevices();
     await api.renameDevice(2, '<b>"x"</b>');
     await api.deleteDevice(2);
-    await api.setDeviceInstruments(2, ['Horn_1', 'Trompete_2']);
+    await api.assignDevice(2, 4);
+    await api.listMusicians();
+    await api.createMusician('Florian');
+    await api.setMusicianInstruments(4, ['Horn_1', 'Trompete_2']);
+    await api.deleteMusician(4);
     await api.createEditorSession(new File(['x'], 'a b.pdf', { type: 'application/pdf' }));
     await api.editorSessionFromPage(9);
     await api.previewEditorPage(sid, 0, { rotate: 90 });
@@ -87,16 +91,21 @@ describe('URLs are built from IDs only', () => {
       'GET /api/devices',
       'PATCH /api/devices/2',
       'DELETE /api/devices/2',
-      'PUT /api/devices/2/instruments',
+      'PATCH /api/devices/2',
+      'GET /api/musicians',
+      'POST /api/musicians',
+      'PUT /api/musicians/4/instruments',
+      'DELETE /api/musicians/4',
       'POST /api/editor/sessions',
       'POST /api/editor/sessions/from-page/9',
       `POST /api/editor/sessions/${sid}/pages/0/preview`,
       `POST /api/editor/sessions/${sid}/pages/0/save`,
       `DELETE /api/editor/sessions/${sid}`,
     ]);
-    expect(calls[4].init.body).toBeInstanceOf(FormData);
-    expect(JSON.parse(calls[3].init.body as string)).toEqual({ instruments: ['Horn_1', 'Trompete_2'] });
-    expect(JSON.parse(calls[6].init.body as string)).toEqual({ ops: { rotate: 90 } });
+    expect(calls[8].init.body).toBeInstanceOf(FormData);
+    expect(JSON.parse(calls[3].init.body as string)).toEqual({ musician_id: 4 });
+    expect(JSON.parse(calls[6].init.body as string)).toEqual({ instruments: ['Horn_1', 'Trompete_2'] });
+    expect(JSON.parse(calls[10].init.body as string)).toEqual({ ops: { rotate: 90 }, format: 'marsch' });
   });
 
   it('image URLs', () => {

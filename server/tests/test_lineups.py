@@ -3,6 +3,7 @@
 import sqlite3
 
 import pytest
+from conftest import assign
 
 from tutti_server.catalog import instrument_ids
 from tutti_server.db import SCHEMA_VERSION, ConflictError, NotFoundError, Repos, connect, init_db
@@ -93,7 +94,7 @@ def test_delete_custom_instrument_cleans_lineups_and_devices(repos):
     a = repos.instruments.create("Akkordeon", "sonstige")
     lineup = repos.lineups.create("Klein", ["Horn_1", a.id])
     dev = repos.devices.create("SER", "Era", "hash")
-    repos.devices.set_instruments(dev.id, [a.id, "Horn_1"])
+    assign(repos, dev.id, [a.id, "Horn_1"])
     repos.instruments.delete(a.id)
     assert repos.lineups.get(lineup.id).instruments == ["Horn_1"]
     assert repos.devices.get(dev.id).instruments == ["Horn_1"]

@@ -20,6 +20,10 @@ void ui_fill_round(int x, int y, int w, int h, int r, int color);
 /* Text in a box, vertically centred, cut with "..." if too long. */
 void ui_text(int font, int color, int x, int y, int w, int h, const char *s, int align);
 void ui_button(int x, int y, int w, int h, const char *label, int filled);
+/* Formensprache: ein Kasten ist entweder gefüllt (schwarz, aktiv/gewählt) oder umrandet (Linie stroke).
+ * r = L.radius für Buttons und Zeilen, L.radius_lg für Karten, Kacheln, Panels; Pillen nur für Abzeichen und Balken. */
+void ui_frame(int x, int y, int w, int h, int r, int color);
+void ui_box(int x, int y, int w, int h, int r, int filled, int frame_color);
 
 /* Header with instrument badge, title and round buttons (mask of BTN_*),
  * right to left: close, settings, numpad, back. */

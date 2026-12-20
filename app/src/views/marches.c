@@ -22,7 +22,7 @@ void marches_draw(void) {
             const March *m = &b->marches[idx];
             if (m->label[0]) snprintf(num, sizeof num, "%s", m->label);
             else snprintf(num, sizeof num, "%d", idx + 1);
-            ui_row(i, num, m->name, idx == g_app.pos.march);
+            ui_row(i, num, m->name, 0); /* Tasten blättern nur, deshalb keine Auswahl-Markierung */
         }
     }
     if (b && b->n_marches > L->visible_rows) {

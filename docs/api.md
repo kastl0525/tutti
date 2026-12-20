@@ -27,8 +27,8 @@ GET    /api/auth/me                         → {username}
 ## Bibliothek
 
 ```
-GET    /api/books                           → [Book]                Book  = {id, name, march_count, lineup_id|null, lineup_name|null}
-POST   /api/books {name, lineup_id?}        → 201 Book   (404 unbekannte Besetzung)
+GET    /api/books                           → [Book]                Book  = {id, name, march_count, lineup_id|null, lineup_name|null, kind}
+POST   /api/books {name, lineup_id?, kind?} → 201 Book   (kind "marsch" Standard | "konzert" = Konzertmappe; 404 unbekannte Besetzung)
 GET    /api/books/{id}                      → Book + {instruments}  (wirksame Besetzung; ohne Variante alle Stimmen)
 PATCH  /api/books/{id} {name?, lineup_id?}  → Book   (lineup_id null = alle Stimmen)
 DELETE /api/books/{id}                      → 204  (löscht Märsche und Seitenbilder)
@@ -71,38 +71,46 @@ POST   /api/editor/sessions/from-page/{page_id}   → 201 {session_id, pages:[{i
 GET    /api/editor/sessions/{sid}                 → {session_id, pages:[{index}], source | null}
 GET    /api/editor/sessions/{sid}/pages/{i}/original   → PNG
 GET    /api/editor/sessions/{sid}/pages/{i}/preview    → PNG der letzten Vorschau | 404
-POST   /api/editor/sessions/{sid}/pages/{i}/preview {ops}  → PNG (1680×1264, direkt im Body)
+POST   /api/editor/sessions/{sid}/pages/{i}/preview {ops, format?}  → PNG direkt im Body (format "marsch": 1680×1264, "konzert": 1654×2339)
 POST   /api/editor/sessions/{sid}/pages/{i}/save {ops, march_id, instrument, number?}  → 201 {page_id, number, hash}
 DELETE /api/editor/sessions/{sid}                 → 204
 ```
 
 - `ops`: `rotate` 0/90/180/270 (im Uhrzeigersinn), `crop` `[links, oben, rechts, unten]` als Anteile 0..1 **des gedrehten** Bildes, `brightness`/`contrast` 0.2..3.0, `sharpen` bool, `bw` bool, `bw_threshold` 0..255. Unbekannte Schlüssel → 400. Gerendert wird immer vom Original.
+- `save` rendert im Format der Mappe des Ziel-Marsches (Marschbuch quer 1680×1264, Konzertmappe A4 hoch 1654×2339, beides Graustufen).
 - `save` ohne `number` hängt die Seite an; mit `number` wird die vorhandene Seite ersetzt (gibt es sie nicht, wird angehängt).
 - Sitzungen älter als 24 h werden beim nächsten Upload entfernt. PDFs: 200 dpi, höchstens 200 Seiten.
 
-## Geräteverwaltung (Web)
+## Musiker und Geräte (Web)
+
+Stimmen hängen am Musiker und gelten für alle seine Geräte (PocketBook und Tablet). Ein Gerät ohne Musiker hat keine Stimmen („Neue Geräte“).
 
 ```
-GET    /api/devices                         → [Device]   Device = {id, serial, model, name|null, instruments:[…], last_seen|null, created_at}
-PATCH  /api/devices/{id} {name}             → Device   ("" oder null löscht den Namen)
-PUT    /api/devices/{id}/instruments {instruments}  → Device   (unbekannte IDs → 400)
-DELETE /api/devices/{id}                    → 204   (Gerät muss sich danach neu registrieren)
+GET    /api/musicians                       → [Musician]  Musician = {id, name, instruments:[…], devices:[Device]}
+POST   /api/musicians {name}                → 201 Musician  (Name eindeutig, sonst 409)
+PATCH  /api/musicians/{id} {name}           → Musician
+PUT    /api/musicians/{id}/instruments {instruments}  → Musician   (unbekannte IDs → 400)
+DELETE /api/musicians/{id}                  → 204   (seine Geräte werden wieder „neu“)
+GET    /api/devices                         → [Device]   Device = {id, serial, model, name|null, instruments:[…], last_seen|null, created_at,
+                                                                   musician_id|null, musician_name|null, platform: "pocketbook"|"android"}
+PATCH  /api/devices/{id} {name?, musician_id?}  → Device   (name "" oder null löscht den Namen; musician_id null löst die Zuordnung)
+DELETE /api/devices/{id}                    → 204   (Gerät muss sich danach neu anmelden)
 ```
 
 Zeitstempel sind UTC im Format `YYYY-MM-DD HH:MM:SS`.
 
 PocketBook per USB installieren: `GET /api/pocketbook`, `POST /api/pocketbook/install` – siehe [pocketbook-install.md](pocketbook-install.md).
 
-## Gerät (PocketBook)
+## Gerät (PocketBook und Tablet)
 
 ```
-POST   /api/device/register {serial, model}  → {device_id, token}
-GET    /api/device/me                        → {name|null, instruments, labels:{id: Anzeigename}}
-GET    /api/device/manifest/{instrument}     → {generated_at, books:[{id, name, marches:[{id, name, label, pages:[{id, hash}]}]}]}
+POST   /api/device/register {serial, model, platform?}  → {device_id, token}   (platform "pocketbook" Standard | "android")
+GET    /api/device/me                        → {name|null, musician|null, platform, instruments, labels:{id: Anzeigename}}
+GET    /api/device/manifest/{instrument}     → {generated_at, books:[{id, name, kind, marches:[{id, name, label, pages:[{id, hash}]}]}]}
 GET    /api/device/pages/{id}                → PNG (Bytes exakt wie gespeichert, SHA-256 = hash; ETag = hash)
 ```
 
-- `register`: Seriennummer 1–64 sichtbare ASCII-Zeichen, Modell höchstens 40 Zeichen. Bekannte Seriennummer bekommt ein neues Token, das alte wird ungültig, und die Instrument-Zuweisungen werden gelöscht (die Seriennummer ist kein Geheimnis) – der Admin weist im Web neu zu. Token = `secrets.token_urlsafe(32)` (43 Zeichen); gespeichert wird nur der SHA-256-Hash.
-- Manifest: Bücher alphabetisch, Märsche nach Position, Seiten nach Nummer; nur Märsche mit mindestens einer Seite des Instruments und nur Bücher, zu deren Besetzung das Instrument gehört; jede Seiten-ID kommt genau einmal vor. Seiten außerhalb der Besetzung: `403 not_in_lineup`.
+- `register`: Seriennummer 1–64 sichtbare ASCII-Zeichen, Modell höchstens 40 Zeichen. Bekannte Seriennummer bekommt ein neues Token, das alte wird ungültig, und das Gerät verliert seinen Musiker (die Seriennummer ist kein Geheimnis) – der Admin ordnet es im Web neu zu. Token = `secrets.token_urlsafe(32)` (43 Zeichen); gespeichert wird nur der SHA-256-Hash.
+- Manifest: Bücher alphabetisch, Märsche nach Position, Seiten nach Nummer; nur Märsche mit mindestens einer Seite des Instruments und nur Bücher, zu deren Besetzung das Instrument gehört; jede Seiten-ID kommt genau einmal vor. Seiten außerhalb der Besetzung: `403 not_in_lineup`. Ein PocketBook bekommt nur Marschbücher (`kind` "marsch"), ein Tablet auch Konzertmappen; Seiten einer Konzertmappe an ein PocketBook: `403 wrong_platform`.
 - `labels`: Anzeigenamen der zugewiesenen Stimmen; die App braucht sie für eigene Stimmen (`Eigen_<n>`), die nicht in ihrem eingebauten Katalog stehen.
 - Beispiel: `server/tests/fixtures/manifest_horn1.json` (wird von den Server-Tests aktuell gehalten, die App testet ihren Parser dagegen).

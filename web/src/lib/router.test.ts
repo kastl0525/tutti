@@ -17,7 +17,9 @@ describe('parse', () => {
     expect(parse('#/hochladen')).toMatchObject({ name: 'upload' });
     const sid = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
     expect(parse('#/editor/' + sid)).toMatchObject({ name: 'editor', params: { sid } });
-    expect(parse('#/geraete')).toMatchObject({ name: 'devices' });
+    expect(parse('#/geraete')).toMatchObject({ name: 'musicians' });
+    expect(parse('#/musiker')).toMatchObject({ name: 'musicians' });
+    expect(parse('#/konzertmappen')).toMatchObject({ name: 'concerts' });
     expect(parse('#/besetzungen')).toMatchObject({ name: 'lineups' });
   });
   it('empty hash goes to books', () => {
@@ -54,7 +56,7 @@ describe('navigation', () => {
   it('route store follows the hash', async () => {
     navigate('/geraete');
     await tick();
-    expect(get(route).name).toBe('devices');
+    expect(get(route).name).toBe('musicians');
   });
 
   it('leave guard can veto navigation', async () => {
@@ -77,6 +79,6 @@ describe('navigation', () => {
     navigate('/geraete');
     await tick();
     await tick();
-    expect(get(route).name).toBe('devices');
+    expect(get(route).name).toBe('musicians');
   });
 });
