@@ -47,13 +47,13 @@ describe('Login', () => {
     mockApi({ 'POST /api/auth/login': apiError(503, 'not_configured', 'Kein Passwort gesetzt.') });
     render(Login, { props: { next: null, notConfigured: false } });
     await submit();
-    expect(await screen.findByRole('alert')).toHaveTextContent('tutti-server set-password');
+    expect(await screen.findByRole('alert')).toHaveTextContent('tutti-server.exe set-password');
   });
 
   it('shows the not_configured hint up front', () => {
     mockApi({});
     render(Login, { props: { next: null, notConfigured: true } });
-    expect(screen.getByRole('alert')).toHaveTextContent('tutti-server set-password');
+    expect(screen.getByRole('alert')).toHaveTextContent('tutti-server.exe set-password');
   });
 
   it('network error is explained', async () => {

@@ -218,8 +218,8 @@
     <div>
       <h1>Besetzungen</h1>
       <p>
-        Lege fest, welche Stimmen ein Marschbuch braucht. Ein Buch zeigt und verteilt nur die Stimmen seiner
-        Besetzung.
+        Welche Stimmen ein Marschbuch oder eine Konzertmappe braucht. Angezeigt und verteilt werden nur die Stimmen
+        der Besetzung.
       </p>
     </div>
     <button type="button" class="btn btn-primary" onclick={() => open(null)}>Neue Besetzung</button>
@@ -300,7 +300,7 @@
       <h2 id="custom-h">Eigene Stimmen</h2>
       <p class="muted">
         Stimmen, die es im Standardkatalog nicht gibt, zum Beispiel „Akkordeon“ oder „Horn 1+2“. Sie lassen sich in
-        Besetzungen wählen und Geräten zuweisen. Ein neuer Name erscheint auf den PocketBooks beim nächsten Sync.
+        Besetzungen wählen und Musikern zuweisen. Ein neuer Name erscheint auf den Geräten beim nächsten Synchronisieren.
       </p>
       {#if custom.length > 0}
         <ul class="parts-list">
@@ -343,7 +343,7 @@
             {#each REGISTERS as r (r.id)}<option value={r.id}>{r.label}</option>{/each}
           </select>
         </label>
-        <button type="submit" class="btn" disabled={!newPart.trim()}>Anlegen</button>
+        <button type="submit" class="btn btn-primary" disabled={!newPart.trim()}>Anlegen</button>
       </form>
       {#if partError}<p class="notice" role="alert">{partError}</p>{/if}
     </section>
@@ -363,14 +363,14 @@
     gap: 14px;
   }
   h2 {
-    font-size: 19px;
+    font-size: var(--fs-h2);
   }
   .field {
     display: flex;
     flex-direction: column;
     gap: 4px;
     font-weight: 600;
-    font-size: 14px;
+    font-size: var(--fs-sm);
   }
   .field input {
     max-width: 320px;
@@ -383,7 +383,7 @@
   }
   legend {
     font-weight: 600;
-    font-size: 15px;
+    font-size: var(--fs-ui);
     float: left;
     margin-right: 12px;
   }

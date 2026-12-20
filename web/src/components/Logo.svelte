@@ -6,7 +6,7 @@
 
 <span class="logo" style:height={`${height}px`}>
   <img class="light" src="/logo.svg" {alt} height={height} width={Math.round(height * ratio)} />
-  <img class="dark" src="/logo-dark.svg" alt="" aria-hidden="true" height={height} width={Math.round(height * ratio)} />
+  <img class="dark" src="/logo-dark.svg" {alt} height={height} width={Math.round(height * ratio)} />
 </span>
 
 <style>

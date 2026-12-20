@@ -62,6 +62,18 @@
   --radius: 8px;
   --radius-sm: 6px;
   --radius-lg: 12px;
+  --radius-pill: 999px; /* Chips, Toasts */
+  /* Schatten nur für Ebenen über der Seite (Toast, Popover, Dialog); Karten haben Rahmen */
+  --shadow-pop: 0 12px 32px -12px rgba(0, 0, 0, 0.45);
+  /* Notenpapier bleibt auch im Dunkelmodus weiß */
+  --paper: #ffffff;
+  /* Schriftgrößen (Design System: h1 32, h2 21, h3 17, Text 16, Bedienung 15, klein 14) */
+  --fs-h1: 32px;
+  --fs-h2: 21px;
+  --fs-h3: 17px;
+  --fs-body: 16px;
+  --fs-ui: 15px;
+  --fs-sm: 14px;
   --font: 'Instrument Sans Variable', system-ui, sans-serif;
   --content-w: 1400px;
   color-scheme: light;

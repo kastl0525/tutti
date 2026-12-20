@@ -349,7 +349,7 @@
     width: 64px;
     padding: 3px;
     border: 2px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: var(--surface);
     cursor: pointer;
   }
@@ -361,15 +361,15 @@
     width: 100%;
     aspect-ratio: 1680 / 1264;
     object-fit: contain;
-    background: #fff;
+    background: var(--paper);
   }
   .no {
     position: absolute;
     left: 6px;
     bottom: 5px;
-    font-size: 14px;
+    font-size: var(--fs-sm);
     padding: 0 4px;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background: var(--surface);
     color: var(--text);
   }
@@ -384,7 +384,7 @@
     border-radius: 50%;
     background: var(--success);
     color: var(--success-bg);
-    font-size: 14px;
+    font-size: var(--fs-sm);
     font-weight: 700;
   }
   .workspace {
@@ -409,7 +409,7 @@
     gap: 14px;
   }
   .pane-title {
-    font: 650 14px var(--font);
+    font: 650 var(--fs-sm) var(--font);
     color: var(--text-muted);
     margin-bottom: 8px;
   }
@@ -429,7 +429,7 @@
     height: auto;
     max-height: max(280px, calc(100vh - 400px));
     object-fit: contain;
-    background: #fff;
+    background: var(--paper);
   }
   .side {
     display: flex;
@@ -446,7 +446,7 @@
   }
   .keys {
     margin-left: 12px;
-    font-size: 14px;
+    font-size: var(--fs-sm);
   }
   @media (max-width: 1100px) {
     .workspace,

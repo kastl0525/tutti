@@ -83,14 +83,14 @@
     color: var(--text);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.5);
+    box-shadow: var(--shadow-pop);
     padding: 22px 24px;
   }
   .dialog:focus {
     outline: none;
   }
   h2 {
-    font-size: 19px;
+    font-size: var(--fs-h2);
     margin-bottom: 8px;
   }
   p {

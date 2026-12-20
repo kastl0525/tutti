@@ -145,7 +145,7 @@
     vertical-align: middle;
   }
   thead th {
-    font-size: 14px;
+    font-size: var(--fs-sm);
     font-weight: 650;
     color: var(--text-muted);
     background: var(--surface-2);
@@ -159,7 +159,7 @@
   }
   .name {
     font-weight: 650;
-    font-size: 17px;
+    font-size: var(--fs-h3);
     min-width: 160px;
   }
   .chips {
@@ -174,18 +174,18 @@
   .add {
     width: 30px;
     height: 30px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     border: 1px dashed var(--accent);
     background: transparent;
     color: var(--accent-ink);
-    font: 600 16px var(--font);
+    font: 600 var(--fs-body) var(--font);
     cursor: pointer;
   }
   .add:hover {
     background: var(--accent-soft);
   }
   .devices {
-    font-size: 15px;
+    font-size: var(--fs-ui);
   }
   .acts {
     white-space: nowrap;

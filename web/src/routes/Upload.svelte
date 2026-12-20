@@ -104,9 +104,9 @@
     border-radius: 50%;
     background: var(--accent);
     color: var(--accent-text);
-    font: 600 14px var(--font);
+    font: 600 var(--fs-sm) var(--font);
   }
   .hint {
-    font-size: 14px;
+    font-size: var(--fs-sm);
   }
 </style>

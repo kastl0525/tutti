@@ -199,7 +199,7 @@
     gap: 16px;
   }
   h2 {
-    font-size: 19px;
+    font-size: var(--fs-h2);
   }
   .head p {
     margin-top: 4px;
@@ -255,7 +255,7 @@
     background: var(--surface-2);
   }
   h3 {
-    font-size: 16px;
+    font-size: var(--fs-body);
   }
   .logo p {
     margin-top: 4px;

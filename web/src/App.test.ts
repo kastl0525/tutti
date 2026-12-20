@@ -69,7 +69,7 @@ describe('App shell', () => {
     window.location.hash = '#/buecher';
     mockApi({ ...base, 'GET /api/auth/me': apiError(503, 'not_configured', 'Kein Passwort gesetzt.') });
     render(App);
-    expect(await screen.findByRole('alert')).toHaveTextContent('tutti-server set-password');
+    expect(await screen.findByRole('alert')).toHaveTextContent('tutti-server.exe set-password');
   });
 
   it('theme toggle switches data-theme', async () => {

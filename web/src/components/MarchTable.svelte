@@ -146,7 +146,7 @@
   }
   th {
     text-align: left;
-    font-size: 14px;
+    font-size: var(--fs-sm);
     font-weight: 650;
     color: var(--text-muted);
     padding: 10px 12px;
@@ -168,7 +168,7 @@
   .handle {
     cursor: grab;
     color: var(--text-muted);
-    font-size: 16px;
+    font-size: var(--fs-body);
     user-select: none;
   }
   .col-nr {
@@ -191,7 +191,7 @@
     color: var(--brass-ink);
     border: 1px solid var(--brass);
     font-weight: 700;
-    font-size: 17px;
+    font-size: var(--fs-h3);
   }
   .label.filled:focus {
     background: var(--surface);
@@ -199,7 +199,7 @@
   }
   .col-name a {
     color: var(--text);
-    font-size: 17px;
+    font-size: var(--fs-h3);
     font-weight: 600;
     text-decoration: none;
     overflow-wrap: break-word;
@@ -208,7 +208,7 @@
   .nonotes {
     display: block;
     color: var(--text-muted);
-    font-size: 14px;
+    font-size: var(--fs-sm);
   }
   .col-name a:hover {
     color: var(--accent-ink);
@@ -242,7 +242,7 @@
       justify-content: flex-end;
     }
     .col-name a {
-      font-size: 16px;
+      font-size: var(--fs-body);
     }
     .col-nr {
       width: 56px;

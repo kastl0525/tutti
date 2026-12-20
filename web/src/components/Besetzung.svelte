@@ -54,7 +54,7 @@
     margin-top: 18px;
   }
   h3 {
-    font-size: 16px;
+    font-size: var(--fs-body);
     margin-bottom: 8px;
   }
   .sum {
@@ -86,7 +86,7 @@
     font-weight: 600;
   }
   .meta {
-    font-size: 14px;
+    font-size: var(--fs-sm);
     color: var(--text-muted);
   }
   .missing {

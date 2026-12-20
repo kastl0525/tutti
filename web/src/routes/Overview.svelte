@@ -172,7 +172,7 @@
     gap: 4px;
   }
   .drop-title {
-    font-size: 24px;
+    font-size: var(--fs-h2);
     font-weight: 650;
     letter-spacing: -0.01em;
   }
@@ -190,7 +190,7 @@
     min-width: 0;
   }
   .todo h1 {
-    font-size: 24px;
+    font-size: var(--fs-h2);
     margin-bottom: 10px;
   }
   .todo ul {
@@ -215,7 +215,7 @@
   }
   .d {
     color: var(--text-muted);
-    font-size: 15px;
+    font-size: var(--fs-ui);
   }
   .done {
     padding: 18px 20px;
@@ -228,7 +228,7 @@
     min-width: 0;
   }
   .books h2 {
-    font-size: 21px;
+    font-size: var(--fs-h2);
     margin-bottom: 10px;
   }
   .books ul {

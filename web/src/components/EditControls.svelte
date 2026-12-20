@@ -96,7 +96,7 @@
     grid-column: 2 / -1;
   }
   .name {
-    font-size: 14px;
+    font-size: var(--fs-sm);
     font-weight: 650;
     color: var(--text-muted);
   }
@@ -113,7 +113,7 @@
     accent-color: var(--accent);
   }
   output {
-    font-size: 14px;
+    font-size: var(--fs-sm);
     color: var(--text-muted);
     min-width: 44px;
     text-align: right;
@@ -122,7 +122,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 15px;
+    font-size: var(--fs-ui);
     font-weight: 500;
     color: var(--text);
   }

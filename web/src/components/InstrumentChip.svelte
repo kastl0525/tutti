@@ -16,10 +16,10 @@
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    font-size: 14px;
+    font-size: var(--fs-sm);
     font-weight: 600;
     padding: 4px 5px 4px 11px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     border: 1px solid var(--border-strong);
     background: var(--surface-2);
     color: var(--text);
@@ -39,7 +39,7 @@
     background: transparent;
     color: var(--text-muted);
     cursor: pointer;
-    font-size: 15px;
+    font-size: var(--fs-ui);
     line-height: 1;
   }
   .x:hover {

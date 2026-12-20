@@ -185,7 +185,7 @@
     display: block;
     width: 100%;
     height: auto;
-    background: #fff;
+    background: var(--paper);
   }
   .frame {
     position: absolute;
@@ -199,7 +199,7 @@
     height: 14px;
     background: var(--accent);
     border: 2px solid var(--accent-text);
-    border-radius: 3px;
+    border-radius: var(--radius-sm);
   }
   .nw {
     left: -8px;
@@ -230,6 +230,6 @@
   }
   .help {
     flex: 1 1 200px;
-    font-size: 14px;
+    font-size: var(--fs-sm);
   }
 </style>

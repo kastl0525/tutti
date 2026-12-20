@@ -33,12 +33,12 @@
     align-items: center;
     gap: 9px;
     padding: 8px 8px 8px 16px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--toast-bg);
     color: var(--toast-text);
     font-weight: 600;
-    font-size: 15px;
-    box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.45);
+    font-size: var(--fs-ui);
+    box-shadow: var(--shadow-pop);
     animation: toast-in 0.2s ease-out both;
   }
   .toast.error {
@@ -63,7 +63,7 @@
     height: 26px;
     border-radius: 50%;
     cursor: pointer;
-    font-size: 16px;
+    font-size: var(--fs-body);
     line-height: 1;
   }
   @keyframes toast-in {
