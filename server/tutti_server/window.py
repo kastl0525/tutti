@@ -396,9 +396,27 @@ def run_window(settings, start_hidden: bool = False) -> int:
     runner = ServerRunner(settings)
     runner.start()
     log.info("Tutti %s gestartet, Daten in %s", get_version(), settings.data_dir)
-    ServerWindow(settings, runner, default_autostart(), log_file, start_hidden=start_hidden).run()
+    try:
+        window = ServerWindow(settings, runner, default_autostart(), log_file, start_hidden=start_hidden)
+    except Exception:  # noqa: BLE001 - Server soll auch ohne Fenster weiterlaufen
+        log.exception("Fenster startet nicht")
+        _message_box(f"Das Tutti-Fenster startet nicht. Der Server läuft trotzdem.\n\nProtokoll: {log_file}")
+        runner.wait()
+        runner.stop()
+        return 1
+    window.run()
     runner.stop()
     return 0
+
+
+def _message_box(text: str) -> None:
+    if sys.platform == "win32":
+        try:
+            import ctypes
+
+            ctypes.windll.user32.MessageBoxW(None, text, "Tutti", 0x40)
+        except Exception:  # noqa: BLE001
+            pass
 
 
 def run_password_window(settings) -> int:
