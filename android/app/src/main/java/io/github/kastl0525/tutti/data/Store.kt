@@ -142,6 +142,15 @@ class Store(context: Context) {
 
     // ---- Synchronisieren ----
 
+    /** Vom Server angebotene App-Version und ob er die APK mitbringt (aus /api/device/me). */
+    var updateVersion: String
+        get() = prefs.getString("update_version", "") ?: ""
+        set(v) = prefs.edit().putString("update_version", v).apply()
+
+    var updateDownloadable: Boolean
+        get() = prefs.getBoolean("update_downloadable", false)
+        set(v) = prefs.edit().putBoolean("update_downloadable", v).apply()
+
     /** Zeitpunkt des letzten erfolgreichen Synchronisierens (ms), 0 = nie. */
     var lastSync: Long
         get() = prefs.getLong("last_sync", 0L)

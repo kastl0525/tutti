@@ -1,6 +1,11 @@
 package io.github.kastl0525.tutti.ui
 
 import android.app.Application
+import android.content.Intent
+import androidx.core.content.FileProvider
+import io.github.kastl0525.tutti.BuildConfig
+import io.github.kastl0525.tutti.core.Versions
+import java.io.File
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.runtime.getValue
@@ -49,6 +54,13 @@ data class SyncUi(
 )
 
 /** Synchronisieren im Hintergrund (beim Öffnen der App), angezeigt in der Kopfzeile. */
+/** Update der App vom Server. */
+sealed interface UpdateUi {
+    data object Idle : UpdateUi
+    data class Loading(val percent: Int) : UpdateUi
+    data class Failed(val message: String) : UpdateUi
+}
+
 sealed interface QuietSync {
     data object Idle : QuietSync
     data object Running : QuietSync
@@ -83,6 +95,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var markedPages by mutableStateOf<Set<Int>>(emptySet())
         private set
 
+    /** Neuere App-Version, die der Server mitbringt (null: keine). */
+    var updateOffer by mutableStateOf<String?>(null)
+        private set
+    var updateUi by mutableStateOf<UpdateUi>(UpdateUi.Idle)
+        private set
+
     /** Seiten, deren Noten ersetzt wurden, während Markierungen darauf lagen. */
     var marksToCheck by mutableStateOf<Set<Int>>(emptySet())
         private set
@@ -103,6 +121,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         newPieces = instrument?.let(store::newPieces) ?: emptySet()
         markedPages = store.markedPages()
         marksToCheck = store.marksToCheck
+        updateOffer = store.updateVersion.takeIf { store.updateDownloadable && Versions.updateAvailable(BuildConfig.VERSION_NAME, it) }
         val m = manifest
         if (m != null && m.books.none { it.kind == tab }) {
             m.books.firstOrNull()?.let { tab = it.kind }
@@ -293,5 +312,35 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (pageId !in marksToCheck) return
         marksToCheck = marksToCheck - pageId
         store.marksToCheck = marksToCheck
+    }
+
+    /** Update-APK vom Server laden und den Paket-Installer öffnen (Android fragt nach). */
+    fun installUpdate() {
+        val server = store.server ?: return
+        if (updateUi is UpdateUi.Loading) return
+        val app = getApplication<Application>()
+        val file = File(app.cacheDir, "update/tutti.apk")
+        updateUi = UpdateUi.Loading(0)
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    Api(server, store.token).downloadUpdate(file) { done, total ->
+                        if (total > 0) updateUi = UpdateUi.Loading((done * 100 / total).toInt())
+                    }
+                }
+            }
+            if (ok.isFailure) {
+                updateUi = UpdateUi.Failed("Update nicht geladen: Server nicht erreichbar.")
+                return@launch
+            }
+            updateUi = UpdateUi.Idle
+            val uri = FileProvider.getUriForFile(app, "${app.packageName}.updates", file)
+            val intent = Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            runCatching { app.startActivity(intent) }.onFailure {
+                updateUi = UpdateUi.Failed("Installation nicht möglich: ${it.message ?: "unbekannter Fehler"}")
+            }
+        }
     }
 }

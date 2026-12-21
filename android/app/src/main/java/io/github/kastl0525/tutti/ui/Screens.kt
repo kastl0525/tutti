@@ -91,6 +91,13 @@ private fun LibraryScreen(vm: AppViewModel) {
                 Icon(Icons.Filled.Settings, contentDescription = "Einstellungen", tint = T.colors.text)
             }
         }
+        vm.updateOffer?.let { v ->
+            when (val u = vm.updateUi) {
+                is UpdateUi.Loading -> Notice("Update $v wird geladen … ${u.percent} %")
+                is UpdateUi.Failed -> Notice(u.message, danger = true, action = "Erneut versuchen", onAction = vm::installUpdate)
+                UpdateUi.Idle -> Notice("Neue App-Version $v auf dem Server.", action = "Installieren", onAction = vm::installUpdate)
+            }
+        }
         if (vm.quiet == QuietSync.Offline) {
             Notice("Server nicht erreichbar. Die Noten auf dem Tablet bleiben lesbar.", action = "Erneut versuchen", onAction = vm::startSync)
         }
@@ -411,6 +418,12 @@ private fun SettingsScreen(vm: AppViewModel) {
                 Section("Gerät") {
                     Text("Seriennummer ${vm.store.serial}", style = Type.ui, color = T.colors.muted)
                     Text("${vm.store.model} · Tutti ${BuildConfig.VERSION_NAME}", style = Type.ui, color = T.colors.muted)
+                    vm.updateOffer?.let { v ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s3)) {
+                            Text("Version $v ist auf dem Server.", Modifier.weight(1f), style = Type.ui, color = T.colors.text)
+                            PrimaryButton(if (vm.updateUi is UpdateUi.Loading) "Wird geladen …" else "Update installieren", vm::installUpdate, enabled = vm.updateUi !is UpdateUi.Loading)
+                        }
+                    }
                 }
                 PrimaryButton("Jetzt synchronisieren", vm::startSync, Modifier.fillMaxWidth())
                 Spacer(Modifier.height(Space.s6))
