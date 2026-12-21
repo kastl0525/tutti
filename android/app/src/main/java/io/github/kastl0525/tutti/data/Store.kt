@@ -3,10 +3,10 @@ package io.github.kastl0525.tutti.data
 import android.content.Context
 import android.os.Build
 import io.github.kastl0525.tutti.core.Annotations
+import io.github.kastl0525.tutti.core.Mark
 import io.github.kastl0525.tutti.core.Manifest
 import io.github.kastl0525.tutti.core.Protocol
 import io.github.kastl0525.tutti.core.ServerAddress
-import io.github.kastl0525.tutti.core.Stroke
 import org.json.JSONObject
 import java.io.File
 import java.util.UUID
@@ -98,27 +98,116 @@ class Store(context: Context) {
         }
     }
 
+    // ---- Markierungen ----
+
     private fun annotationFile(pageId: Int): File {
         require(pageId > 0)
         return File(root, "annotations/$pageId.json")
     }
 
-    fun loadAnnotations(pageId: Int): List<Stroke> {
+    fun loadMarks(pageId: Int): List<Mark> {
         val f = annotationFile(pageId)
         return if (f.isFile) Annotations.fromJson(f.readText()) else emptyList()
     }
 
-    fun saveAnnotations(pageId: Int, strokes: List<Stroke>) {
+    /** Inhalt der Datei (für den Server), null = keine Markierungen. */
+    @Synchronized
+    fun marksJson(pageId: Int): String? = annotationFile(pageId).takeIf { it.isFile }?.readText()
+
+    /** Vom Tablet geändert: speichern und zum Sichern auf dem Server vormerken. */
+    @Synchronized
+    fun saveMarks(pageId: Int, marks: List<Mark>) {
+        writeMarks(pageId, if (marks.isEmpty()) null else Annotations.toJson(marks))
+        dirtyMarks = dirtyMarks + pageId
+    }
+
+    /** Vom Server übernommen (nicht vormerken). */
+    @Synchronized
+    fun applyRemoteMarks(pageId: Int, json: String?) {
+        writeMarks(pageId, json?.let { Annotations.toJson(Annotations.fromJson(it)) }?.takeIf { Annotations.fromJson(it).isNotEmpty() })
+    }
+
+    /** Nach erfolgreichem Sichern: nur austragen, wenn seither nichts mehr geändert wurde. */
+    @Synchronized
+    fun marksSaved(pageId: Int, sent: String?) {
+        if (marksJson(pageId) == sent) dirtyMarks = dirtyMarks - pageId
+    }
+
+    @Synchronized
+    fun dropDirty(pageId: Int) {
+        dirtyMarks = dirtyMarks - pageId
+    }
+
+    private fun writeMarks(pageId: Int, json: String?) {
         val f = annotationFile(pageId)
-        if (strokes.isEmpty()) {
+        if (json == null) {
             f.delete()
             return
         }
         f.parentFile?.mkdirs()
         val tmp = File(f.parentFile, "${f.name}.tmp")
-        tmp.writeText(Annotations.toJson(strokes))
+        tmp.writeText(json)
         if (!tmp.renameTo(f)) {
             f.delete(); tmp.renameTo(f)
         }
+    }
+
+    /** Seiten mit Änderungen, die noch nicht auf dem Server gesichert sind. */
+    var dirtyMarks: Set<Int>
+        @Synchronized get() = prefs.getStringSet("marks_dirty", emptySet())!!.mapNotNull { it.toIntOrNull() }.filter { it > 0 }.toSet()
+        @Synchronized set(v) = prefs.edit().putStringSet("marks_dirty", v.map(Int::toString).toSet()).apply()
+
+    /** Stand der Markierungen vom Server (rev). */
+    var marksRev: Long
+        get() = prefs.getLong("marks_rev", 0L)
+        set(v) = prefs.edit().putLong("marks_rev", v).apply()
+
+    /** Musiker, dem die Markierungen auf dem Tablet gehören. */
+    var marksOwner: String
+        get() = prefs.getString("marks_owner", "") ?: ""
+        set(v) = prefs.edit().putString("marks_owner", v).apply()
+
+    /** Seiten-IDs mit Markierungen auf dem Tablet. */
+    fun markedPages(): Set<Int> = File(root, "annotations").listFiles()
+        ?.mapNotNull { f -> f.name.removeSuffix(".json").takeIf { f.name.endsWith(".json") }?.toIntOrNull() }
+        ?.filter { it > 0 }?.toSet() ?: emptySet()
+
+    /** Anderer Musiker auf diesem Tablet: seine Markierungen gelten hier nicht mehr. */
+    @Synchronized
+    fun clearMarks() {
+        File(root, "annotations").deleteRecursively()
+        dirtyMarks = emptySet()
+        marksRev = 0
+    }
+
+    // ---- Synchronisieren ----
+
+    /** Zeitpunkt des letzten erfolgreichen Synchronisierens (ms), 0 = nie. */
+    var lastSync: Long
+        get() = prefs.getLong("last_sync", 0L)
+        set(v) = prefs.edit().putLong("last_sync", v).apply()
+
+    /** Stücke/Märsche mit neuen Noten seit dem Synchronisieren, bis sie geöffnet werden. */
+    fun newPieces(instrument: String): Set<Int> =
+        prefs.getStringSet("new_$instrument", emptySet())!!.mapNotNull { it.toIntOrNull() }.toSet()
+
+    fun setNewPieces(instrument: String, ids: Set<Int>) {
+        require(Protocol.instrumentIdValid(instrument))
+        prefs.edit().putStringSet("new_$instrument", ids.map(Int::toString).toSet()).apply()
+    }
+
+    /** Noten von Stimmen, die nicht mehr zugewiesen sind, vom Tablet löschen. */
+    fun removeOtherInstruments(keep: Collection<String>) {
+        root.listFiles()?.filter { it.isDirectory && Protocol.instrumentIdValid(it.name) && it.name !in keep }?.forEach {
+            it.deleteRecursively()
+            prefs.edit().remove("new_${it.name}").apply()
+        }
+    }
+
+    /** Belegter Speicher: (Noten, Markierungen) in Bytes. */
+    fun usage(): Pair<Long, Long> {
+        val marks = File(root, "annotations").walk().filter { it.isFile }.sumOf { it.length() }
+        val all = root.walk().filter { it.isFile }.sumOf { it.length() }
+        return (all - marks) to marks
     }
 }

@@ -13,16 +13,24 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.kastl0525.tutti.core.BookKind
 import io.github.kastl0525.tutti.core.Manifest
+import io.github.kastl0525.tutti.core.Mark
 import io.github.kastl0525.tutti.core.ServerAddress
-import io.github.kastl0525.tutti.core.Stroke
 import io.github.kastl0525.tutti.data.Api
 import io.github.kastl0525.tutti.data.Discovery
 import io.github.kastl0525.tutti.data.Store
 import io.github.kastl0525.tutti.data.Sync
 import io.github.kastl0525.tutti.data.SyncResult
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 sealed interface Screen {
     data object Library : Screen
@@ -42,9 +50,18 @@ data class SyncUi(
     val result: SyncResult? = null,
 )
 
+/** Synchronisieren im Hintergrund (beim Öffnen der App), angezeigt in der Kopfzeile. */
+sealed interface QuietSync {
+    data object Idle : QuietSync
+    data object Running : QuietSync
+    data class Ok(val label: String) : QuietSync
+    data object Offline : QuietSync
+}
+
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     val store = Store(app)
     private val sync = Sync(store, Discovery(app))
+    private val syncLock = Mutex()
 
     private val stack = mutableStateListOf<Screen>(Screen.Library)
     val screen: Screen get() = stack.last()
@@ -56,20 +73,37 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var syncUi by mutableStateOf(SyncUi())
         private set
+    var quiet by mutableStateOf<QuietSync>(QuietSync.Idle)
+        private set
     var tab by mutableStateOf(BookKind.MARSCH)
 
-    private val images = object : LruCache<String, ImageBitmap>(48 * 1024 * 1024) {
+    /** Stücke/Märsche mit neuen Noten (bis sie geöffnet werden). */
+    var newPieces by mutableStateOf<Set<Int>>(emptySet())
+        private set
+
+    /** Seiten mit Markierungen auf dem Tablet. */
+    var markedPages by mutableStateOf<Set<Int>>(emptySet())
+        private set
+
+    /** Zähler, der sich ändert, wenn Markierungen vom Server übernommen wurden (Notenansicht lädt neu). */
+    var marksVersion by mutableStateOf(0)
+        private set
+
+    private val images = object : LruCache<String, ImageBitmap>(64 * 1024 * 1024) {
         override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
     }
 
     init {
         reload()
-        if (manifest == null) startSync()
+        quiet = lastSyncLabel()?.let { QuietSync.Ok(it) } ?: QuietSync.Idle
+        if (manifest == null) startSync() else autoSync()
     }
 
     private fun reload() {
         instrument = store.instrument
         manifest = instrument?.let(store::loadManifest)
+        newPieces = instrument?.let(store::newPieces) ?: emptySet()
+        markedPages = store.markedPages()
         val m = manifest
         if (m != null && m.books.none { it.kind == tab }) {
             m.books.firstOrNull()?.let { tab = it.kind }
@@ -78,6 +112,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun open(s: Screen) {
         if (stack.last() != s) stack.add(s)
+        if (s is Screen.Score) seen(s.pieceId)
     }
 
     fun back() {
@@ -89,18 +124,84 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         stack.add(Screen.Library)
     }
 
+    /** Stück geöffnet: nicht mehr „neu“. */
+    private fun seen(pieceId: Int) {
+        val inst = instrument ?: return
+        if (pieceId !in newPieces) return
+        newPieces = newPieces - pieceId
+        store.setNewPieces(inst, newPieces)
+    }
+
+    // ---- Synchronisieren ----
+
+    private fun lastSyncLabel(): String? {
+        val t = store.lastSync
+        if (t == 0L) return null
+        val then = Calendar.getInstance().apply { timeInMillis = t }
+        val now = Calendar.getInstance()
+        val sameDay = then.get(Calendar.YEAR) == now.get(Calendar.YEAR) && then.get(Calendar.DAY_OF_YEAR) == now.get(Calendar.DAY_OF_YEAR)
+        val fmt = if (sameDay) "HH:mm" else "d. M., HH:mm"
+        return "Stand " + SimpleDateFormat(fmt, Locale.GERMAN).format(Date(t))
+    }
+
+    /** App wieder im Vordergrund: im Hintergrund synchronisieren, wenn der letzte Stand älter als 15 Minuten ist. */
+    fun onForeground() {
+        if (System.currentTimeMillis() - store.lastSync > 15 * 60_000L) autoSync()
+    }
+
+    /**
+     * Leise im Hintergrund synchronisieren: keine eigene Seite, nur die Anzeige in der Kopfzeile.
+     * Nicht während der Notenansicht, damit sich die Seiten nicht unter den Fingern ändern.
+     */
+    private fun autoSync() {
+        if (store.token == null || manifest == null || screen is Screen.Score || syncLock.isLocked) return
+        viewModelScope.launch {
+            if (!syncLock.tryLock()) return@launch
+            try {
+                quiet = QuietSync.Running
+                val result = withContext(Dispatchers.IO) {
+                    runCatching { sync.run(status = { _, _ -> }, progress = { _, _ -> }) }
+                        .getOrElse { SyncResult.Failed("Synchronisieren fehlgeschlagen") }
+                }
+                if (result is SyncResult.Done) {
+                    images.evictAll()
+                    reload()
+                    if (result.marks > 0) marksVersion++
+                }
+                quiet = when (result) {
+                    is SyncResult.Done -> QuietSync.Ok(lastSyncLabel() ?: "Synchronisiert")
+                    is SyncResult.Failed -> QuietSync.Offline
+                    else -> QuietSync.Idle
+                }
+                if (result is SyncResult.PickInstrument && screen == Screen.Library) open(Screen.PickInstrument)
+            } finally {
+                syncLock.unlock()
+            }
+        }
+    }
+
     fun startSync() {
         if (syncUi.running) return
         open(Screen.SyncView)
         syncUi = SyncUi(running = true, title = "Synchronisieren …")
+        runSync { sync.run(status = ::status, progress = ::progress) }
+    }
+
+    private fun status(t: String, d: String) {
+        syncUi = syncUi.copy(title = t, detail = d)
+    }
+
+    private fun progress(done: Int, total: Int) {
+        syncUi = syncUi.copy(done = done, total = total)
+    }
+
+    private fun runSync(block: () -> SyncResult) {
         viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    sync.run(
-                        status = { t, d -> syncUi = syncUi.copy(title = t, detail = d) },
-                        progress = { done, total -> syncUi = syncUi.copy(done = done, total = total) },
-                    )
-                }.getOrElse { SyncResult.Failed("Synchronisieren fehlgeschlagen", it.message ?: "") }
+            val result = syncLock.withLock {
+                quiet = QuietSync.Running
+                withContext(Dispatchers.IO) {
+                    runCatching(block).getOrElse { SyncResult.Failed("Synchronisieren fehlgeschlagen", it.message ?: "") }
+                }
             }
             finish(result)
         }
@@ -110,6 +211,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         syncUi = syncUi.copy(running = false, result = result)
         images.evictAll()
         reload()
+        if (result is SyncResult.Done && result.marks > 0) marksVersion++
+        quiet = when (result) {
+            is SyncResult.Done -> QuietSync.Ok(lastSyncLabel() ?: "Synchronisiert")
+            is SyncResult.Failed -> QuietSync.Offline
+            else -> lastSyncLabel()?.let { QuietSync.Ok(it) } ?: QuietSync.Idle
+        }
         if (result is SyncResult.PickInstrument) {
             home()
             open(Screen.PickInstrument)
@@ -121,30 +228,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         store.instrument = id
         reload()
         val server = store.server
-        if (server == null) {
-            home()
-            return
-        }
         home()
+        if (server == null) return
         open(Screen.SyncView)
         syncUi = SyncUi(running = true, title = "Noten werden geladen …", detail = store.label(id))
-        viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    sync.syncInstrument(
-                        Api(server, store.token),
-                        id,
-                        status = { t, d -> syncUi = syncUi.copy(title = t, detail = d) },
-                        progress = { done, total -> syncUi = syncUi.copy(done = done, total = total) },
-                    )
-                }.getOrElse { SyncResult.Failed("Synchronisieren fehlgeschlagen", it.message ?: "") }
-            }
-            finish(result)
-        }
+        runSync { sync.syncInstrument(Api(server, store.token), id, status = ::status, progress = ::progress) }
     }
-
-    /** Offline-Wechsel: nur Stimmen mit Noten auf dem Gerät. */
-    fun offlineInstruments(): List<String> = store.assigned.keys.filter { store.loadManifest(it) != null }
 
     fun closeSync() {
         if (!syncUi.running) home()
@@ -157,6 +246,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun book(id: Int) = manifest?.books?.firstOrNull { it.id == id }
+
+    /** Belegter Speicher als Text: „Noten 84 MB · Markierungen 120 kB“. */
+    fun usageText(): String {
+        val (pages, marks) = store.usage()
+        return "Noten ${size(pages)} · Markierungen ${size(marks)}"
+    }
+
+    private fun size(bytes: Long): String = when {
+        bytes >= 1_000_000_000 -> String.format(Locale.GERMAN, "%.1f GB", bytes / 1e9)
+        bytes >= 1_000_000 -> "${bytes / 1_000_000} MB"
+        bytes >= 1_000 -> "${bytes / 1_000} kB"
+        else -> "$bytes B"
+    }
+
+    // ---- Seiten und Markierungen ----
 
     fun image(pageId: Int, maxW: Int, maxH: Int, onLoaded: (ImageBitmap?) -> Unit) {
         val inst = instrument ?: return onLoaded(null)
@@ -178,9 +282,36 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun annotations(pageId: Int): List<Stroke> = store.loadAnnotations(pageId)
+    fun marks(pageId: Int): List<Mark> = store.loadMarks(pageId)
 
-    fun saveAnnotations(pageId: Int, strokes: List<Stroke>) {
-        viewModelScope.launch(Dispatchers.IO) { store.saveAnnotations(pageId, strokes) }
+    private var pushJob: Job? = null
+
+    /** Speichern und nach ein paar Sekunden Ruhe auf dem Server sichern (falls erreichbar). */
+    fun saveMarks(pageId: Int, marks: List<Mark>) {
+        markedPages = if (marks.isEmpty()) markedPages - pageId else markedPages + pageId
+        viewModelScope.launch(Dispatchers.IO) { store.saveMarks(pageId, marks) }
+        pushJob?.cancel()
+        pushJob = viewModelScope.launch {
+            delay(5_000)
+            pushMarks()
+        }
+    }
+
+    /** Beim Verlassen der Notenansicht: sofort sichern. */
+    fun flushMarks() {
+        if (pushJob?.isActive != true) return
+        pushJob?.cancel()
+        viewModelScope.launch { pushMarks() }
+    }
+
+    private suspend fun pushMarks() {
+        val server = store.server ?: return
+        if (store.token == null) return
+        if (!syncLock.tryLock()) return
+        try {
+            withContext(Dispatchers.IO) { runCatching { sync.syncMarks(Api(server, store.token)) } }
+        } finally {
+            syncLock.unlock()
+        }
     }
 }

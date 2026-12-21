@@ -7,6 +7,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -14,21 +19,33 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -41,43 +58,84 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke as DrawStroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.kastl0525.tutti.core.Annotations
 import io.github.kastl0525.tutti.core.BookKind
+import io.github.kastl0525.tutti.core.Mark
+import io.github.kastl0525.tutti.core.Note
 import io.github.kastl0525.tutti.core.Piece
 import io.github.kastl0525.tutti.core.Spread
+import io.github.kastl0525.tutti.core.Stamp
 import io.github.kastl0525.tutti.core.Stroke
+import io.github.kastl0525.tutti.core.Symbol
 import io.github.kastl0525.tutti.core.TapAction
+import io.github.kastl0525.tutti.core.Width
+import io.github.kastl0525.tutti.core.Zoom
 import kotlinx.coroutines.launch
 
 /** Eine Seite im Buch, mit dem Stück, zu dem sie gehört. */
 private data class Sheet(val piece: Piece, val pageId: Int, val number: Int)
 
-/** Notenansicht: Blättern durch das ganze Buch (Wischen, Tippen am Rand, Pedal/Tastatur), Markieren mit dem Stift. */
+/** Werkzeuge beim Markieren. */
+private enum class Tool(val label: String) {
+    PEN("Stift"),
+    MARKER("Textmarker"),
+    ERASER("Radierer"),
+    SYMBOL("Zeichen"),
+    TEXT("Text"),
+}
+
+/** Wo ein Text hin soll (wartet auf die Eingabe im Dialog). */
+private data class TextAt(val pageId: Int, val x: Float, val y: Float)
+
+// Notenpapier und Kopfzeile der Notenansicht: immer hell, auch im Dunkelmodus (Noten sind schwarz auf weiß).
+private val Paper = Color.White
+private val Ink = Color(0xFF1C2618)
+private val InkMuted = Color(0xFF535E4C)
+private val Line = Color(0xFFDDE2D6)
+
+/**
+ * Notenansicht: Blättern durch das ganze Buch (Wischen, Tippen am Rand, Pedal/Tastatur),
+ * Vergrößern mit zwei Fingern, Markieren mit Stift, Textmarker, Zeichen und Text.
+ */
 @Composable
 fun ScoreScreen(vm: AppViewModel, bookId: Int, pieceId: Int) {
     val book = vm.book(bookId) ?: return
@@ -95,26 +153,55 @@ fun ScoreScreen(vm: AppViewModel, bookId: Int, pieceId: Int) {
     val pager = key(perSpread) {
         rememberPagerState(initialPage = Spread.pageOf(sheet, perSpread)) { spreads.size }
     }
-    LaunchedEffect(pager) {
-        snapshotFlow { pager.currentPage }.collect { sheet = Spread.sheetAfter(sheet, it, perSpread) }
-    }
     val scope = rememberCoroutineScope()
-    var pen by remember { mutableStateOf<Long?>(null) }
+    var editing by remember { mutableStateOf(false) }
+    var tool by remember { mutableStateOf(Tool.PEN) }
+    var color by remember { mutableStateOf(Annotations.COLORS[0]) }
+    var width by remember { mutableStateOf(Width.MITTEL) }
+    var symbol by remember { mutableStateOf(Symbol.ATEM) }
     var chrome by remember { mutableStateOf(true) }
+    var zoom by remember { mutableStateOf(Zoom()) }
+    var textAt by remember { mutableStateOf<TextAt?>(null) }
     val focus = remember { FocusRequester() }
-    val undo = remember { mutableStateListOf<Int>() } // Seiten-IDs in Zeichenreihenfolge
+    // Rückgängig: je Schritt die Seite und ihre Markierungen davor
+    val undo = remember { mutableStateListOf<Pair<Int, List<Mark>>>() }
     // Markierungen je Seite: Cache ohne Snapshot-Schreiben beim Zeichnen; version löst Neuzeichnen aus.
-    val cache = remember { HashMap<Int, List<Stroke>>() }
+    val cache = remember { HashMap<Int, List<Mark>>() }
     var version by remember { mutableStateOf(0) }
 
-    fun strokesOf(id: Int): List<Stroke> {
-        version // lesen = abonnieren
-        return cache.getOrPut(id) { vm.annotations(id) }
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.currentPage }.collect {
+            sheet = Spread.sheetAfter(sheet, it, perSpread)
+            zoom = Zoom()
+        }
     }
-    fun setStrokes(id: Int, list: List<Stroke>) {
+    // Vom Server übernommene Markierungen neu laden
+    LaunchedEffect(vm.marksVersion) {
+        cache.clear()
+        version++
+    }
+    // Bildschirm bleibt an, solange Noten offen sind; beim Verlassen Markierungen sofort sichern.
+    val view = LocalView.current
+    DisposableEffect(Unit) {
+        view.keepScreenOn = true
+        onDispose {
+            view.keepScreenOn = false
+            vm.flushMarks()
+        }
+    }
+
+    fun marksOf(id: Int): List<Mark> {
+        version // lesen = abonnieren
+        return cache.getOrPut(id) { vm.marks(id) }
+    }
+    fun setMarks(id: Int, list: List<Mark>, record: Boolean = true) {
+        if (record) {
+            undo.add(id to marksOf(id))
+            if (undo.size > 200) undo.removeAt(0)
+        }
         cache[id] = list
         version++
-        vm.saveAnnotations(id, list)
+        vm.saveMarks(id, list)
     }
     fun go(delta: Int) = scope.launch {
         val target = (pager.currentPage + delta).coerceIn(0, spreads.lastIndex)
@@ -126,7 +213,7 @@ fun ScoreScreen(vm: AppViewModel, bookId: Int, pieceId: Int) {
     val current = spreads.getOrNull(pager.currentPage)?.first() ?: sheets[0]
     Column(
         Modifier.fillMaxSize()
-            .background(Color.White)
+            .background(Paper)
             .focusRequester(focus)
             .focusable()
             .onPreviewKeyEvent { e ->
@@ -138,90 +225,321 @@ fun ScoreScreen(vm: AppViewModel, bookId: Int, pieceId: Int) {
                 }
             },
     ) {
-        if (chrome) {
+        if (chrome || editing) {
             Row(
-                Modifier.fillMaxWidth().safeDrawingPadding().heightIn(min = 56.dp).padding(horizontal = 8.dp),
+                Modifier.fillMaxWidth().background(Paper).safeDrawingPadding().heightIn(min = 64.dp).padding(horizontal = Space.s3),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(Space.s3),
             ) {
-                TextButton(onClick = vm::back) { Text("‹ Zurück", fontSize = 17.sp) }
+                QuietButton("‹ Zurück", { vm.flushMarks(); vm.back() }, color = Color(0xFF243A1C))
                 Plaque(current.piece.label)
                 Text(
                     current.piece.name,
                     Modifier.weight(1f),
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    style = Type.h2,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    color = Color(0xFF1C2618),
+                    color = Ink,
                 )
-                Text("Seite ${current.number} / ${current.piece.pages.size}", color = Color(0xFF535E4C))
-                PenBar(
-                    pen = pen,
-                    onPen = { pen = it },
-                    onUndo = {
-                        val id = undo.removeLastOrNull() ?: return@PenBar
-                        setStrokes(id, strokesOf(id).dropLast(1))
-                    },
-                    canUndo = undo.isNotEmpty(),
-                )
-            }
-            HorizontalDivider(color = Color(0xFFDDE2D6))
-        }
-        HorizontalPager(
-            state = pager,
-            modifier = Modifier.fillMaxSize(),
-            userScrollEnabled = pen == null,
-            beyondViewportPageCount = 1,
-            key = { spreads[it].first().pageId },
-        ) { index ->
-            Row(Modifier.fillMaxSize()) {
-                spreads[index].forEachIndexed { side, sheet ->
-                    PageView(
-                        vm = vm,
-                        pageId = sheet.pageId,
-                        strokes = strokesOf(sheet.pageId),
-                        pen = pen,
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                        onStroke = { s ->
-                            setStrokes(sheet.pageId, strokesOf(sheet.pageId) + s)
-                            undo.add(sheet.pageId)
-                        },
-                        onTap = { x ->
-                            when (Spread.tap(side, spreads[index].size, x)) {
-                                TapAction.BACK -> go(-1)
-                                TapAction.FORWARD -> go(1)
-                                TapAction.TOGGLE_HEADER -> chrome = !chrome
-                            }
-                        },
-                        description = "${sheet.piece.name}, Seite ${sheet.number}",
-                    )
+                Text("Seite ${current.number} von ${current.piece.pages.size}", style = Type.ui, color = InkMuted)
+                if (zoom.zoomed) QuietButton("100 %", { zoom = Zoom() }, color = Color(0xFF243A1C))
+                if (!editing) {
+                    Row(
+                        Modifier.heightIn(min = ControlH)
+                            .border(1.dp, Color(0xFF808A77), Radius.md)
+                            .clickable(role = Role.Button) { editing = true; chrome = true }
+                            .padding(horizontal = Space.s4),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Space.s2),
+                    ) {
+                        Icon(Icons.Filled.Edit, contentDescription = null, tint = Ink, modifier = Modifier.size(20.dp))
+                        Text("Markieren", style = Type.ui, color = Ink)
+                    }
                 }
             }
+            HorizontalDivider(color = Line)
         }
+        Box(Modifier.fillMaxSize()) {
+            HorizontalPager(
+                state = pager,
+                modifier = Modifier.fillMaxSize(),
+                userScrollEnabled = !editing && !zoom.zoomed,
+                beyondViewportPageCount = 1,
+                key = { spreads[it].first().pageId },
+            ) { index ->
+                val active = index == pager.currentPage
+                BoxWithConstraints(
+                    Modifier.fillMaxSize()
+                        .then(
+                            if (active) {
+                                Modifier.pointerInput(editing) {
+                                    zoomGestures(
+                                        canPanWithOneFinger = { !editing && zoom.zoomed },
+                                        onTransform = { f, c, pan -> zoom = zoom.transform(f, c.x, c.y, pan.x, pan.y, size.width.toFloat(), size.height.toFloat()) },
+                                        onPan = { d -> zoom = zoom.pan(d.x, d.y, size.width.toFloat(), size.height.toFloat()) },
+                                    )
+                                }
+                            } else {
+                                Modifier
+                            },
+                        ),
+                ) {
+                    val z = if (active) zoom else Zoom()
+                    Row(
+                        Modifier.fillMaxSize().graphicsLayer {
+                            transformOrigin = TransformOrigin(0f, 0f)
+                            scaleX = z.scale
+                            scaleY = z.scale
+                            translationX = z.x
+                            translationY = z.y
+                        },
+                    ) {
+                        spreads[index].forEachIndexed { side, sh ->
+                            PageView(
+                                vm = vm,
+                                pageId = sh.pageId,
+                                marks = marksOf(sh.pageId),
+                                editing = editing,
+                                tool = tool,
+                                color = color,
+                                width = width,
+                                symbol = symbol,
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                                onChange = { list -> setMarks(sh.pageId, list) },
+                                onText = { x, y -> textAt = TextAt(sh.pageId, x, y) },
+                                onTap = { x ->
+                                    if (zoom.zoomed) {
+                                        chrome = !chrome
+                                    } else {
+                                        when (Spread.tap(side, spreads[index].size, x)) {
+                                            TapAction.BACK -> go(-1)
+                                            TapAction.FORWARD -> go(1)
+                                            TapAction.TOGGLE_HEADER -> chrome = !chrome
+                                        }
+                                    }
+                                },
+                                description = "${sh.piece.name}, Seite ${sh.number}",
+                            )
+                        }
+                    }
+                }
+            }
+            if (editing) {
+                ToolPalette(
+                    tool = tool,
+                    onTool = { tool = it },
+                    color = color,
+                    onColor = { color = it },
+                    width = width,
+                    onWidth = { width = it },
+                    symbol = symbol,
+                    onSymbol = { symbol = it },
+                    canUndo = undo.isNotEmpty(),
+                    onUndo = {
+                        val (id, before) = undo.removeLastOrNull() ?: return@ToolPalette
+                        setMarks(id, before, record = false)
+                    },
+                    onDone = { editing = false; vm.flushMarks() },
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Space.s5, start = Space.s4, end = Space.s4),
+                )
+            }
+        }
+    }
+
+    textAt?.let { at ->
+        TextDialog(
+            onDismiss = { textAt = null },
+            onAdd = { text ->
+                setMarks(at.pageId, marksOf(at.pageId) + Note(text, at.x, at.y, Annotations.NOTE_SIZE, color))
+                textAt = null
+            },
+        )
+    }
+}
+
+/**
+ * Zwei Finger vergrößern und verschieben (vor den Seiten, damit kein Strich entsteht);
+ * vergrößert und ohne Markieren verschiebt auch ein Finger.
+ */
+private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.zoomGestures(
+    canPanWithOneFinger: () -> Boolean,
+    onTransform: (Float, Offset, Offset) -> Unit,
+    onPan: (Offset) -> Unit,
+) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        var moved = 0f
+        var panning = false
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val pressed = event.changes.count { it.pressed }
+            if (pressed >= 2) {
+                onTransform(event.calculateZoom(), event.calculateCentroid(useCurrent = true), event.calculatePan())
+                event.changes.forEach { it.consume() }
+            } else if (pressed == 1 && canPanWithOneFinger()) {
+                val ch = event.changes.first { it.pressed }
+                val d = ch.position - ch.previousPosition
+                moved += d.getDistance()
+                if (moved > viewConfiguration.touchSlop) panning = true
+                if (panning) {
+                    onPan(d)
+                    ch.consume()
+                }
+            }
+        } while (event.changes.any { it.pressed })
     }
 }
 
 @Composable
-private fun PenBar(pen: Long?, onPen: (Long?) -> Unit, onUndo: () -> Unit, canUndo: Boolean) {
-    val names = listOf("Rot", "Blau", "Grün", "Textmarker")
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Annotations.COLORS.forEachIndexed { i, c ->
-            val selected = pen == c
+private fun ToolPalette(
+    tool: Tool,
+    onTool: (Tool) -> Unit,
+    color: Long,
+    onColor: (Long) -> Unit,
+    width: Width,
+    onWidth: (Width) -> Unit,
+    symbol: Symbol,
+    onSymbol: (Symbol) -> Unit,
+    canUndo: Boolean,
+    onUndo: () -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier,
+) {
+    val measurer = rememberTextMeasurer()
+    Column(
+        modifier
+            .widthIn(max = 1100.dp)
+            .shadow(16.dp, Radius.lg, ambientColor = Color.Black, spotColor = Color.Black)
+            .background(Paper, Radius.lg)
+            .border(1.dp, Line, Radius.lg)
+            .padding(Space.s2),
+        verticalArrangement = Arrangement.spacedBy(Space.s2),
+    ) {
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.s1),
+        ) {
+            Tool.entries.forEach { t -> ToolButton(t.label, t == tool) { onTool(t) } }
+            Divider()
+            if (tool == Tool.PEN || tool == Tool.SYMBOL || tool == Tool.TEXT) {
+                Annotations.COLORS.forEachIndexed { i, c ->
+                    val on = c == color
+                    Box(
+                        Modifier.size(ControlH)
+                            .selectable(selected = on, role = Role.RadioButton) { onColor(c) }
+                            .semantics { contentDescription = "Farbe ${Annotations.COLOR_NAMES[i]}" }
+                            .padding(6.dp)
+                            .border(if (on) 3.dp else 1.dp, if (on) Color(0xFF34502A) else Color(0xFF808A77), CircleShape)
+                            .padding(5.dp)
+                            .background(Color(c.toInt()), CircleShape),
+                    )
+                }
+            }
+            if (tool == Tool.PEN) {
+                Divider()
+                Width.entries.forEach { w ->
+                    val on = w == width
+                    Box(
+                        Modifier.size(ControlH)
+                            .background(if (on) Color(0xFFE5EDDE) else Color.Transparent, Radius.md)
+                            .selectable(selected = on, role = Role.RadioButton) { onWidth(w) }
+                            .semantics { contentDescription = "Strich ${w.label}" },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(Modifier.width(24.dp).height((w.value * 900).dp.coerceAtLeast(2.dp)).background(Ink, Radius.pill))
+                    }
+                }
+            }
+            Divider()
+            ToolButton("Rückgängig", selected = false, enabled = canUndo, onClick = onUndo)
             Box(
-                Modifier.size(40.dp)
-                    .border(if (selected) 3.dp else 1.dp, if (selected) Color(0xFF34502A) else Color(0xFF808A77), CircleShape)
-                    .padding(6.dp)
-                    .background(Color(c.toInt()).copy(alpha = 1f), CircleShape)
-                    .clickable { onPen(if (selected) null else c) }
-                    .semantics { contentDescription = "Stift ${names[i]}" + if (selected) ", aktiv" else "" },
-            )
+                Modifier.heightIn(min = ControlH)
+                    .background(Color(0xFF34502A), Radius.md)
+                    .clickable(role = Role.Button, onClick = onDone)
+                    .padding(horizontal = Space.s5),
+                contentAlignment = Alignment.Center,
+            ) { Text("Fertig", style = Type.ui, fontWeight = FontWeight.SemiBold, color = Color.White) }
         }
-        if (pen != null || canUndo) {
-            TextButton(onClick = onUndo, enabled = canUndo) { Text("Rückgängig") }
+        if (tool == Tool.SYMBOL) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s1)) {
+                Symbol.entries.forEach { s ->
+                    val on = s == symbol
+                    Box(
+                        Modifier.size(56.dp, ControlH)
+                            .background(if (on) Color(0xFFE5EDDE) else Color.Transparent, Radius.md)
+                            .border(if (on) 2.dp else 0.dp, if (on) Color(0xFF34502A) else Color.Transparent, Radius.md)
+                            .selectable(selected = on, role = Role.RadioButton) { onSymbol(s) }
+                            .semantics { contentDescription = s.label },
+                    ) {
+                        Canvas(Modifier.fillMaxSize()) {
+                            drawSymbol(s, center, size.height * 0.62f, Ink, measurer, this)
+                        }
+                    }
+                }
+            }
         }
-        if (pen != null) TextButton(onClick = { onPen(null) }) { Text("Fertig") }
+        val hint = when (tool) {
+            Tool.PEN, Tool.MARKER -> "Mit einem Finger zeichnen, mit zwei vergrößern."
+            Tool.ERASER -> "Über eine Markierung wischen oder tippen, um sie zu löschen."
+            Tool.SYMBOL -> "Zeichen wählen und auf die Note tippen."
+            Tool.TEXT -> "Auf die Stelle tippen, an die der Text soll."
+        }
+        Text(hint, Modifier.padding(horizontal = Space.s2), style = Type.sm, color = InkMuted)
     }
+}
+
+@Composable
+private fun Divider() {
+    Box(Modifier.padding(horizontal = Space.s1).width(1.dp).height(32.dp).background(Line))
+}
+
+@Composable
+private fun ToolButton(label: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(
+        Modifier.heightIn(min = ControlH)
+            .background(if (selected) Color(0xFF34502A) else Color.Transparent, Radius.md)
+            .selectable(selected = selected, enabled = enabled, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = Space.s3),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            style = Type.ui,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            color = when {
+                selected -> Color.White
+                enabled -> Ink
+                else -> Color(0xFF9AA391)
+            },
+        )
+    }
+}
+
+@Composable
+private fun TextDialog(onDismiss: () -> Unit, onAdd: (String) -> Unit) {
+    var text by remember { mutableStateOf("") }
+    val focus = remember { FocusRequester() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Text", style = Type.h2) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it.take(Annotations.MAX_TEXT) },
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                textStyle = Type.body,
+                placeholder = { Text("z. B. „Wiederholung nur 1×“") },
+                shape = Radius.md,
+            )
+            LaunchedEffect(Unit) { focus.requestFocus() }
+        },
+        confirmButton = {
+            PrimaryButton("Hinzufügen", { if (text.isNotBlank()) onAdd(text.trim()) }, enabled = text.isNotBlank())
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen", style = Type.ui) } },
+        shape = Radius.lg,
+    )
 }
 
 /** Rechteck, in dem ein Bild mit ContentScale.Fit in einem Kasten liegt. */
@@ -229,28 +547,34 @@ private fun fitRect(boxW: Float, boxH: Float, imgW: Int, imgH: Int): Rect {
     val scale = minOf(boxW / imgW, boxH / imgH)
     val w = imgW * scale
     val h = imgH * scale
-    return Rect(Offset((boxW - w) / 2, (boxH - h) / 2), androidx.compose.ui.geometry.Size(w, h))
+    return Rect(Offset((boxW - w) / 2, (boxH - h) / 2), Size(w, h))
 }
 
 @Composable
 private fun PageView(
     vm: AppViewModel,
     pageId: Int,
-    strokes: List<Stroke>,
-    pen: Long?,
+    marks: List<Mark>,
+    editing: Boolean,
+    tool: Tool,
+    color: Long,
+    width: Width,
+    symbol: Symbol,
     modifier: Modifier,
-    onStroke: (Stroke) -> Unit,
+    onChange: (List<Mark>) -> Unit,
+    onText: (Float, Float) -> Unit,
     onTap: (Float) -> Unit,
     description: String,
 ) {
-    BoxWithConstraints(modifier.background(Color.White)) {
+    BoxWithConstraints(modifier.background(Paper)) {
         val density = LocalDensity.current
         val wPx = with(density) { maxWidth.toPx() }
         val hPx = with(density) { maxHeight.toPx() }
         var bmp by remember(pageId) { mutableStateOf<ImageBitmap?>(null) }
         var missing by remember(pageId) { mutableStateOf(false) }
+        // Größer laden, damit vergrößerte Noten scharf bleiben
         LaunchedEffect(pageId, wPx.toInt(), hPx.toInt()) {
-            vm.image(pageId, wPx.toInt().coerceAtLeast(1), hPx.toInt().coerceAtLeast(1)) {
+            vm.image(pageId, (wPx * 2).toInt().coerceAtLeast(1), (hPx * 2).toInt().coerceAtLeast(1)) {
                 bmp = it
                 missing = it == null
             }
@@ -258,60 +582,134 @@ private fun PageView(
         val image = bmp
         if (image == null) {
             if (missing) {
-                Text("Seite fehlt – synchronisieren.", Modifier.align(Alignment.Center), color = Color(0xFF535E4C))
+                Text("Seite fehlt. Jetzt synchronisieren.", Modifier.align(Alignment.Center), style = Type.body, color = InkMuted)
             }
             return@BoxWithConstraints
         }
         val rect = fitRect(wPx, hPx, image.width, image.height)
-        Image(
-            image,
-            contentDescription = description,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Fit,
-        )
+        val aspect = rect.height / rect.width
+        Image(image, contentDescription = description, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+        val measurer = rememberTextMeasurer()
         val live = remember(pageId) { mutableStateListOf<Offset>() }
+        fun toPage(o: Offset) = ((o.x - rect.left) / rect.width).coerceIn(0f, 1f) to ((o.y - rect.top) / rect.height).coerceIn(0f, 1f)
+        val pen = if (tool == Tool.MARKER) Annotations.MARKER else color
+        val penWidth = if (tool == Tool.MARKER) Annotations.MARKER_WIDTH else width.value
         Canvas(
-            Modifier.fillMaxSize()
-                .pointerInput(pen, rect) {
-                    if (pen == null) {
-                        detectTapGestures { onTap(it.x / size.width) }
-                    } else {
-                        detectDragGestures(
-                            onDragStart = { live.clear(); live.add(it) },
-                            onDrag = { change, _ -> live.add(change.position) },
-                            onDragEnd = {
-                                val pts = live.map { ((it.x - rect.left) / rect.width).coerceIn(0f, 1f) to ((it.y - rect.top) / rect.height).coerceIn(0f, 1f) }
-                                if (pts.size > 1) {
-                                    val marker = (pen ushr 24) < 0xFF
-                                    onStroke(Stroke(pen, if (marker) 0.018f else 0.0035f, pts))
-                                }
-                                live.clear()
-                            },
-                            onDragCancel = { live.clear() },
-                        )
+            Modifier.fillMaxSize().pointerInput(editing, tool, pen, penWidth, symbol, rect, marks) {
+                when {
+                    !editing -> detectTapGestures { onTap(it.x / size.width) }
+                    tool == Tool.PEN || tool == Tool.MARKER -> detectDragGestures(
+                        onDragStart = { live.clear(); live.add(it) },
+                        onDrag = { change, _ -> live.add(change.position) },
+                        onDragEnd = {
+                            val pts = live.map(::toPage)
+                            if (pts.size > 1) onChange(marks + Stroke(pen, penWidth, pts))
+                            live.clear()
+                        },
+                        onDragCancel = { live.clear() },
+                    )
+                    tool == Tool.ERASER -> awaitEachGesture {
+                        var list = marks
+                        val tol = 0.012f
+                        fun eraseAt(o: Offset) {
+                            val (x, y) = toPage(o)
+                            val i = io.github.kastl0525.tutti.core.Annotations.hit(list, x, y, aspect, tol)
+                            if (i >= 0) list = list.filterIndexed { k, _ -> k != i }
+                        }
+                        val down = awaitFirstDown()
+                        eraseAt(down.position)
+                        do {
+                            val e = awaitPointerEvent()
+                            e.changes.filter { it.pressed && !it.isConsumed }.forEach { eraseAt(it.position); it.consume() }
+                        } while (e.changes.any { it.pressed })
+                        if (list.size != marks.size) onChange(list)
                     }
-                },
-        ) {
-            for (s in strokes) {
-                val path = Path()
-                s.points.forEachIndexed { i, (x, y) ->
-                    val px = rect.left + x * rect.width
-                    val py = rect.top + y * rect.height
-                    if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+                    tool == Tool.SYMBOL -> detectTapGestures {
+                        val (x, y) = toPage(it)
+                        onChange(marks + Stamp(symbol, x, y, Annotations.STAMP_SIZE, color))
+                    }
+                    else -> detectTapGestures {
+                        val (x, y) = toPage(it)
+                        onText(x, y)
+                    }
                 }
-                drawPath(path, Color(s.color.toInt()), style = DrawStroke(width = s.width * rect.width, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            }
-            val p = pen
-            if (p != null && live.size > 1) {
+            },
+        ) {
+            for (m in marks) drawMark(m, rect, measurer, density)
+            if (editing && live.size > 1) {
                 val path = Path()
                 live.forEachIndexed { i, o -> if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y) }
-                val marker = (p ushr 24) < 0xFF
-                drawPath(
-                    path,
-                    Color(p.toInt()),
-                    style = DrawStroke(width = (if (marker) 0.018f else 0.0035f) * rect.width, cap = StrokeCap.Round, join = StrokeJoin.Round),
-                )
+                drawPath(path, Color(pen.toInt()), style = DrawStroke(width = penWidth * rect.width, cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
+        }
+    }
+}
+
+private fun DrawScope.drawMark(m: Mark, rect: Rect, measurer: TextMeasurer, density: Density) {
+    val c = Color(m.color.toInt())
+    when (m) {
+        is Stroke -> {
+            val path = Path()
+            m.points.forEachIndexed { i, (x, y) ->
+                val px = rect.left + x * rect.width
+                val py = rect.top + y * rect.height
+                if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+            }
+            if (m.points.size == 1) path.lineTo(rect.left + m.points[0].first * rect.width + 0.1f, rect.top + m.points[0].second * rect.height)
+            drawPath(path, c, style = DrawStroke(width = m.width * rect.width, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+        is Stamp -> drawSymbol(m.symbol, Offset(rect.left + m.x * rect.width, rect.top + m.y * rect.height), m.size * rect.width, c, measurer, this)
+        is Note -> {
+            val px = m.size * rect.width
+            val style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, color = c, fontSize = with(density) { px.toSp() })
+            drawText(measurer, m.text, topLeft = Offset(rect.left + m.x * rect.width, rect.top + m.y * rect.height), style = style)
+        }
+    }
+}
+
+/** Ein Musikzeichen mittig auf [center], [s] = Größe in Pixeln. */
+private fun drawSymbol(symbol: Symbol, center: Offset, s: Float, c: Color, measurer: TextMeasurer, scope: DrawScope) = with(scope) {
+    val line = DrawStroke(width = (s * 0.09f).coerceAtLeast(2f), cap = StrokeCap.Round, join = StrokeJoin.Round)
+    when (symbol) {
+        Symbol.FERMATE -> {
+            drawArc(c, 180f, 180f, false, topLeft = Offset(center.x - s * 0.55f, center.y - s * 0.45f), size = Size(s * 1.1f, s * 0.9f), style = line)
+            drawCircle(c, radius = s * 0.09f, center = Offset(center.x, center.y - s * 0.05f))
+        }
+        Symbol.BRILLE -> {
+            val r = s * 0.26f
+            drawCircle(c, r, Offset(center.x - s * 0.33f, center.y), style = line)
+            drawCircle(c, r, Offset(center.x + s * 0.33f, center.y), style = line)
+            drawArc(c, 200f, 140f, false, topLeft = Offset(center.x - s * 0.1f, center.y - s * 0.12f), size = Size(s * 0.2f, s * 0.2f), style = line)
+            drawLine(c, Offset(center.x - s * 0.59f, center.y - s * 0.05f), Offset(center.x - s * 0.72f, center.y - s * 0.2f), line.width, StrokeCap.Round)
+            drawLine(c, Offset(center.x + s * 0.59f, center.y - s * 0.05f), Offset(center.x + s * 0.72f, center.y - s * 0.2f), line.width, StrokeCap.Round)
+        }
+        Symbol.CRESC, Symbol.DECRESC -> {
+            val left = center.x - s * 0.8f
+            val right = center.x + s * 0.8f
+            val (narrow, wide) = if (symbol == Symbol.CRESC) left to right else right to left
+            drawLine(c, Offset(narrow, center.y), Offset(wide, center.y - s * 0.28f), line.width, StrokeCap.Round)
+            drawLine(c, Offset(narrow, center.y), Offset(wide, center.y + s * 0.28f), line.width, StrokeCap.Round)
+        }
+        Symbol.ATEM -> {
+            // Atemzeichen wie ein großes Komma
+            drawCircle(c, s * 0.14f, Offset(center.x, center.y - s * 0.2f))
+            val p = Path().apply {
+                moveTo(center.x + s * 0.13f, center.y - s * 0.2f)
+                quadraticTo(center.x + s * 0.16f, center.y + s * 0.15f, center.x - s * 0.12f, center.y + s * 0.35f)
+            }
+            drawPath(p, c, style = line)
+        }
+        else -> {
+            // Dynamik: fett-kursiv mit Serifen, wie in gedruckten Noten
+            val style = TextStyle(
+                fontFamily = FontFamily.Serif,
+                fontStyle = FontStyle.Italic,
+                fontWeight = FontWeight.Bold,
+                color = c,
+                fontSize = with(this) { (s * 0.9f).toSp() },
+            )
+            val layout = measurer.measure(symbol.id, style)
+            drawText(layout, topLeft = Offset(center.x - layout.size.width / 2f, center.y - layout.size.height / 2f))
         }
     }
 }
