@@ -31,11 +31,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -66,7 +69,9 @@ import androidx.compose.ui.unit.sp
 import io.github.kastl0525.tutti.core.Annotations
 import io.github.kastl0525.tutti.core.BookKind
 import io.github.kastl0525.tutti.core.Piece
+import io.github.kastl0525.tutti.core.Spread
 import io.github.kastl0525.tutti.core.Stroke
+import io.github.kastl0525.tutti.core.TapAction
 import kotlinx.coroutines.launch
 
 /** Eine Seite im Buch, mit dem Stück, zu dem sie gehört. */
@@ -85,7 +90,14 @@ fun ScoreScreen(vm: AppViewModel, bookId: Int, pieceId: Int) {
     val perSpread = if (landscape && book.kind == BookKind.KONZERT) 2 else 1
     val spreads = remember(sheets, perSpread) { sheets.chunked(perSpread) }
     val startSheet = sheets.indexOfFirst { it.piece.id == pieceId }.coerceAtLeast(0)
-    val pager = rememberPagerState(initialPage = startSheet / perSpread) { spreads.size }
+    // Aufgeschlagenes Blatt; beim Drehen ändert sich perSpread, die Noten bleiben dieselben.
+    var sheet by rememberSaveable(bookId, pieceId) { mutableStateOf(startSheet) }
+    val pager = key(perSpread) {
+        rememberPagerState(initialPage = Spread.pageOf(sheet, perSpread)) { spreads.size }
+    }
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.currentPage }.collect { sheet = Spread.sheetAfter(sheet, it, perSpread) }
+    }
     val scope = rememberCoroutineScope()
     var pen by remember { mutableStateOf<Long?>(null) }
     var chrome by remember { mutableStateOf(true) }
@@ -164,7 +176,7 @@ fun ScoreScreen(vm: AppViewModel, bookId: Int, pieceId: Int) {
             key = { spreads[it].first().pageId },
         ) { index ->
             Row(Modifier.fillMaxSize()) {
-                for (sheet in spreads[index]) {
+                spreads[index].forEachIndexed { side, sheet ->
                     PageView(
                         vm = vm,
                         pageId = sheet.pageId,
@@ -175,11 +187,11 @@ fun ScoreScreen(vm: AppViewModel, bookId: Int, pieceId: Int) {
                             setStrokes(sheet.pageId, strokesOf(sheet.pageId) + s)
                             undo.add(sheet.pageId)
                         },
-                        onTap = { fraction ->
-                            when {
-                                fraction < 0.3f -> go(-1)
-                                fraction > 0.7f -> go(1)
-                                else -> chrome = !chrome
+                        onTap = { x ->
+                            when (Spread.tap(side, spreads[index].size, x)) {
+                                TapAction.BACK -> go(-1)
+                                TapAction.FORWARD -> go(1)
+                                TapAction.TOGGLE_HEADER -> chrome = !chrome
                             }
                         },
                         description = "${sheet.piece.name}, Seite ${sheet.number}",
