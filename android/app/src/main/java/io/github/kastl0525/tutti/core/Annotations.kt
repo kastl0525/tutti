@@ -136,6 +136,22 @@ object Annotations {
         return -1
     }
 
+    /** Wie [hit], aber nur Zeichen und Texte (die lassen sich verschieben und ändern). */
+    fun hitMovable(marks: List<Mark>, x: Float, y: Float, aspect: Float, tolerance: Float): Int {
+        for (i in marks.indices.reversed()) {
+            val m = marks[i]
+            if (m !is Stroke && hit(listOf(m), x, y, aspect, tolerance) == 0) return i
+        }
+        return -1
+    }
+
+    /** Zeichen oder Text um (dx, dy) verschoben, bleibt auf der Seite; Linien bleiben, wo sie sind. */
+    fun moved(m: Mark, dx: Float, dy: Float): Mark = when (m) {
+        is Stamp -> m.copy(x = (m.x + dx).coerceIn(0f, 1f), y = (m.y + dy).coerceIn(0f, 1f))
+        is Note -> m.copy(x = (m.x + dx).coerceIn(0f, 1f), y = (m.y + dy).coerceIn(0f, 1f))
+        is Stroke -> m
+    }
+
     private fun distance(dx: Float, dy: Float) = sqrt(dx * dx + dy * dy)
 
     private fun segmentDistance(px: Float, py: Float, ax: Float, ay: Float, bx: Float, by: Float): Float {

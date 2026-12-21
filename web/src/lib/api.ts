@@ -72,6 +72,8 @@ export interface Device {
   musician_id?: number | null;
   musician_name?: string | null;
   platform?: Platform;
+  /** Zuletzt gemeldete App-Version (null: noch nie gemeldet, ältere Apps). */
+  app_version?: string | null;
 }
 
 export interface Musician {
@@ -374,3 +376,26 @@ export const updateCustomInstrument = (instrumentId: string, change: { name?: st
   request<CustomInstrument>('PATCH', `/api/instruments/${encodeURIComponent(instrumentId)}`, change);
 export const deleteCustomInstrument = (instrumentId: string) =>
   request<void>('DELETE', `/api/instruments/${encodeURIComponent(instrumentId)}`);
+
+// ---- Einstellungen: Sicherung und Autostart ----
+
+export interface BackupStatus {
+  last: string | null;
+  last_size: number;
+  count: number;
+  keep: number;
+  dir: string;
+  copy_dir: string | null;
+  copy: { at: string; ok: boolean; error: string } | null;
+}
+
+export interface AutostartState {
+  supported: boolean;
+  enabled: boolean;
+}
+
+export const getBackup = () => request<BackupStatus>('GET', '/api/backup');
+export const setBackupCopyDir = (copyDir: string | null) => request<BackupStatus>('PUT', '/api/backup', { copy_dir: copyDir });
+export const runBackup = () => request<BackupStatus>('POST', '/api/backup/run');
+export const getAutostart = () => request<AutostartState>('GET', '/api/autostart');
+export const setAutostart = (enabled: boolean) => request<AutostartState>('PUT', '/api/autostart', { enabled });

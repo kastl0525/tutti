@@ -1,5 +1,6 @@
 package io.github.kastl0525.tutti.data
 
+import io.github.kastl0525.tutti.BuildConfig
 import io.github.kastl0525.tutti.core.Protocol
 import io.github.kastl0525.tutti.core.ServerAddress
 import org.json.JSONObject
@@ -10,7 +11,17 @@ import java.net.URL
 /** Fehler vom Server ({"error": {"code", "message"}}) oder Netz (status 0). */
 class ApiException(val status: Int, val code: String, message: String) : Exception(message)
 
-data class Me(val musician: String, val instruments: List<String>, val labels: Map<String, String>)
+/** [updateVersion]/[updateUrl]: App-Version, die der Server anbietet (URL nur, wenn er die APK mitbringt). */
+data class Me(
+    val musician: String,
+    val instruments: List<String>,
+    val labels: Map<String, String>,
+    val updateVersion: String? = null,
+    val updateUrl: String? = null,
+)
+
+/** Einziger Pfad, von dem die App ein Update lädt. */
+const val UPDATE_PATH = "/api/device/app/android"
 
 /** Geräte-API des Tutti-Servers (docs/api.md, /api/device/…). */
 class Api(private val server: ServerAddress, private val token: String?) {
@@ -21,6 +32,8 @@ class Api(private val server: ServerAddress, private val token: String?) {
         c.readTimeout = 20000
         c.useCaches = false
         token?.let { c.setRequestProperty("Authorization", "Bearer $it") }
+        // Server zeigt im Web, welche App-Version jedes Gerät hat
+        c.setRequestProperty("X-Tutti-Version", BuildConfig.VERSION_NAME)
         return c
     }
 
@@ -62,10 +75,13 @@ class Api(private val server: ServerAddress, private val token: String?) {
         val arr = o.getJSONArray("instruments")
         val ids = (0 until arr.length()).map { arr.getString(it) }.filter(Protocol::instrumentIdValid)
         val labels = o.optJSONObject("labels")
+        val update = o.optJSONObject("update")
         return Me(
             musician = o.optString("musician", "").takeUnless { o.isNull("musician") } ?: "",
             instruments = ids,
             labels = ids.associateWith { labels?.optString(it)?.takeIf(String::isNotEmpty) ?: it },
+            updateVersion = update?.optString("version")?.takeIf(String::isNotEmpty),
+            updateUrl = update?.takeUnless { it.isNull("url") }?.optString("url")?.takeIf { it == UPDATE_PATH },
         )
     }
 
@@ -77,5 +93,33 @@ class Api(private val server: ServerAddress, private val token: String?) {
     fun page(pageId: Int): ByteArray {
         require(pageId > 0)
         return call(open("/api/device/pages/$pageId")) { it.inputStream.use { s -> s.readBytes() } }
+    }
+
+    /** Update-APK in [target] laden (erst .part, dann umbenennen); [progress] in Bytes. */
+    fun downloadUpdate(target: java.io.File, progress: (Long, Long) -> Unit) {
+        val c = open(UPDATE_PATH, timeoutMs = 10000)
+        c.readTimeout = 60000
+        call(c) { conn ->
+            val total = conn.contentLengthLong
+            val part = java.io.File(target.parentFile, target.name + ".part")
+            target.parentFile?.mkdirs()
+            conn.inputStream.use { input ->
+                part.outputStream().use { out ->
+                    val buf = ByteArray(64 * 1024)
+                    var done = 0L
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        out.write(buf, 0, n)
+                        done += n
+                        progress(done, total)
+                    }
+                }
+            }
+            if (!part.renameTo(target)) {
+                target.delete()
+                part.renameTo(target)
+            }
+        }
     }
 }

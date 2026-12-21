@@ -59,3 +59,5 @@ APK aus dem Release (`tutti-<version>-android.apk`) oder dem CI-Artefakt `androi
 | T12 | Web: neue Seite für ein Stück hochladen; App schließen und nach 15 min wieder öffnen | Kopfzeile zeigt „Synchronisiert …“, dann „Stand hh:mm“; Karte und Stück tragen „neu“, nach dem Öffnen nicht mehr | [ ] |
 | T13 | Einstellungen › Speicher; Web: eine Stimme vom Musiker entfernen, synchronisieren | Speicher zeigt Noten und Markierungen; Noten der entfernten Stimme sind vom Tablet gelöscht | [ ] |
 | T14 | Noten offen lassen, nichts tun | Bildschirm bleibt an | [ ] |
+| T15 | Mit *Zeichen* ein gesetztes „mf“ ziehen; mit *Text* einen Text antippen, ändern, dann *Löschen* | Zeichen bleibt an der neuen Stelle; Text geändert bzw. weg; zwei Finger setzen nichts | [ ] |
+| T16 | Server 2.7.0 (oder neuer) starten, Tablet mit älterer App synchronisieren | Bibliothek: „Neue App-Version … auf dem Server“ → *Installieren* lädt und öffnet die Installation; danach im Web beim Gerät die neue App-Version | [ ] |

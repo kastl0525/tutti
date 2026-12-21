@@ -24,6 +24,7 @@ typedef struct {
     char instruments[DEVICE_MAX_INSTRUMENTS][CATALOG_ID_MAX]; /* instrument_id_valid() ids */
     char labels[DEVICE_MAX_INSTRUMENTS][INSTR_LABEL_MAX];     /* name from the server, may be "" */
     int  n_instruments;
+    char update_version[16]; /* App-Version, die der Server mitbringt (x.y.z), sonst "" */
 } DeviceInfo;
 
 ApiResult api_result_from_status(long http_status);

@@ -33,6 +33,8 @@ Aus dem [neuesten Release](https://github.com/kastl0525/tutti/releases) laden:
 
 Details: [docs/release.md](docs/release.md).
 
+**Sicherung und Autostart:** im Web unter *Einstellungen*; Wiederherstellen und Details in [docs/backup.md](docs/backup.md).
+
 **Code signing policy:** [CODE_SIGNING.md](CODE_SIGNING.md) (Rollen, was signiert wird, Datenschutz). Der Windows-Server ist derzeit nicht signiert; Windows SmartScreen warnt deshalb vor einem „unbekannten Herausgeber“ – „Weitere Informationen → Trotzdem ausführen“.
 
 ## Repository

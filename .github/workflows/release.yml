@@ -23,7 +23,7 @@ jobs:
       prerelease: ${{ steps.v.outputs.prerelease }}
       skip: ${{ steps.v.outputs.skip }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: v
         name: Version und Tag bestimmen
         env:
@@ -48,30 +48,36 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
   server-exe:
-    needs: [check, app]
+    needs: [check, app, android]
     if: needs.check.outputs.skip != 'true'
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: Web bauen
         shell: bash
         run: cd web && npm ci && npm run build
       - name: PocketBook-App für die Installation per USB übernehmen
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: app-binary
           path: app/build
+      - name: Tablet-App für Updates vom Server übernehmen
+        uses: actions/download-artifact@v8
+        with:
+          name: android
+          path: android-dist
       - run: pip install ./server pyinstaller
       - run: pyinstaller --noconfirm tutti-server.spec
         working-directory: server
         env:
           TUTTI_REQUIRE_APP: "1"
+          TUTTI_REQUIRE_APK: "1"
       - name: Selbsttest und Umbenennen
         shell: bash
         run: |
@@ -79,7 +85,7 @@ jobs:
           server/dist/tutti-server.exe selftest
           mkdir -p out
           cp server/dist/tutti-server.exe "out/tutti-server-${{ needs.check.outputs.version }}-windows.exe"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: server-exe
           path: out/*
@@ -89,10 +95,10 @@ jobs:
     if: needs.check.outputs.skip != 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Cache PocketBook SDK_481
         id: sdk-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: app/.sdk
           key: pocketbook-sdk481-${{ hashFiles('app/scripts/fetch_sdk.sh') }}
@@ -105,11 +111,11 @@ jobs:
         run: |
           mkdir -p out
           cd app/build && zip -X "../../out/tutti-${{ needs.check.outputs.version }}-pocketbook.zip" tutti.app
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: app-binary
           path: app/build/tutti.app
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: app
           path: out/*
@@ -119,12 +125,12 @@ jobs:
     if: needs.check.outputs.skip != 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: "8.9"
       - name: Schlüssel der Tablet-App bereitstellen
@@ -148,7 +154,7 @@ jobs:
         run: |
           mkdir -p out
           cp android/app/build/outputs/apk/release/app-release.apk "out/tutti-${{ needs.check.outputs.version }}-android.apk"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: android
           path: out/*
@@ -160,18 +166,18 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: server-exe
           path: dist
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: app
           path: dist
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: android
           path: dist

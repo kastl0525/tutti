@@ -58,6 +58,8 @@ class Sync(private val store: Store, private val discovery: Discovery) {
         found.firstOrNull { it.address == server }?.let { store.serverName = it.name }
         store.musician = me.musician
         store.assigned = me.labels
+        store.updateVersion = me.updateVersion ?: ""
+        store.updateDownloadable = me.updateUrl != null
         store.removeOtherInstruments(me.instruments)
 
         if (me.instruments.isEmpty()) {

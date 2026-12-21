@@ -124,7 +124,7 @@ private enum class Tool(val label: String) {
 }
 
 /** Wo ein Text hin soll (wartet auf die Eingabe im Dialog). */
-private data class TextAt(val pageId: Int, val x: Float, val y: Float)
+private data class TextAt(val pageId: Int, val x: Float, val y: Float, val edit: Int = -1, val text: String = "")
 
 // Notenpapier und Kopfzeile der Notenansicht: immer hell, auch im Dunkelmodus (Noten sind schwarz auf weiß).
 private val Paper = Color.White
@@ -315,6 +315,9 @@ fun ScoreScreen(vm: AppViewModel, bookId: Int, pieceId: Int) {
                                 modifier = Modifier.weight(1f).fillMaxHeight(),
                                 onChange = { list -> setMarks(sh.pageId, list) },
                                 onText = { x, y -> textAt = TextAt(sh.pageId, x, y) },
+                                onEditText = { i ->
+                                    (marksOf(sh.pageId).getOrNull(i) as? Note)?.let { n -> textAt = TextAt(sh.pageId, n.x, n.y, i, n.text) }
+                                },
                                 onTap = { x ->
                                     if (zoom.zoomed) {
                                         chrome = !chrome
@@ -356,9 +359,22 @@ fun ScoreScreen(vm: AppViewModel, bookId: Int, pieceId: Int) {
 
     textAt?.let { at ->
         TextDialog(
+            initial = at.text,
+            editing = at.edit >= 0,
             onDismiss = { textAt = null },
             onAdd = { text ->
-                setMarks(at.pageId, marksOf(at.pageId) + Note(text, at.x, at.y, Annotations.NOTE_SIZE, color))
+                val list = marksOf(at.pageId)
+                val old = list.getOrNull(at.edit) as? Note
+                setMarks(
+                    at.pageId,
+                    if (old != null) list.toMutableList().also { it[at.edit] = old.copy(text = text) }
+                    else list + Note(text, at.x, at.y, Annotations.NOTE_SIZE, color),
+                )
+                textAt = null
+            },
+            onDelete = {
+                val list = marksOf(at.pageId)
+                if (at.edit in list.indices) setMarks(at.pageId, list.filterIndexed { k, _ -> k != at.edit })
                 textAt = null
             },
         )
@@ -490,8 +506,8 @@ private fun ToolPalette(
         val hint = when (tool) {
             Tool.PEN, Tool.MARKER -> "Mit einem Finger zeichnen, mit zwei vergrößern."
             Tool.ERASER -> "Über eine Markierung wischen oder tippen, um sie zu löschen."
-            Tool.SYMBOL -> "Zeichen wählen und auf die Note tippen."
-            Tool.TEXT -> "Auf die Stelle tippen, an die der Text soll."
+            Tool.SYMBOL -> "Zeichen wählen und auf die Note tippen. Gesetzte Zeichen und Texte lassen sich ziehen."
+            Tool.TEXT -> "Auf eine Stelle tippen für neuen Text, auf einen Text zum Ändern; ziehen verschiebt."
         }
         Text(hint, Modifier.padding(horizontal = Space.s2), style = Type.sm, color = InkMuted)
     }
@@ -525,8 +541,8 @@ private fun ToolButton(label: String, selected: Boolean, enabled: Boolean = true
 }
 
 @Composable
-private fun TextDialog(onDismiss: () -> Unit, onAdd: (String) -> Unit) {
-    var text by remember { mutableStateOf("") }
+private fun TextDialog(initial: String, editing: Boolean, onDismiss: () -> Unit, onAdd: (String) -> Unit, onDelete: () -> Unit) {
+    var text by remember { mutableStateOf(initial) }
     val focus = remember { FocusRequester() }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -543,9 +559,14 @@ private fun TextDialog(onDismiss: () -> Unit, onAdd: (String) -> Unit) {
             LaunchedEffect(Unit) { focus.requestFocus() }
         },
         confirmButton = {
-            PrimaryButton("Hinzufügen", { if (text.isNotBlank()) onAdd(text.trim()) }, enabled = text.isNotBlank())
+            PrimaryButton(if (editing) "Übernehmen" else "Hinzufügen", { if (text.isNotBlank()) onAdd(text.trim()) }, enabled = text.isNotBlank())
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen", style = Type.ui) } },
+        dismissButton = {
+            Row {
+                if (editing) TextButton(onClick = onDelete) { Text("Löschen", style = Type.ui, color = Color(0xFFB42318)) }
+                TextButton(onClick = onDismiss) { Text("Abbrechen", style = Type.ui) }
+            }
+        },
         shape = Radius.lg,
     )
 }
@@ -571,6 +592,7 @@ private fun PageView(
     modifier: Modifier,
     onChange: (List<Mark>) -> Unit,
     onText: (Float, Float) -> Unit,
+    onEditText: (Int) -> Unit,
     onTap: (Float) -> Unit,
     description: String,
 ) {
@@ -599,6 +621,8 @@ private fun PageView(
         Image(image, contentDescription = description, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
         val measurer = rememberTextMeasurer()
         val live = remember(pageId) { mutableStateListOf<Offset>() }
+        // Zeichen/Text wird gerade verschoben: Vorschau statt der gespeicherten Markierungen
+        var dragging by remember(pageId) { mutableStateOf<List<Mark>?>(null) }
         fun toPage(o: Offset) = ((o.x - rect.left) / rect.width).coerceIn(0f, 1f) to ((o.y - rect.top) / rect.height).coerceIn(0f, 1f)
         val pen = if (tool == Tool.MARKER) Annotations.MARKER else color
         val penWidth = if (tool == Tool.MARKER) Annotations.MARKER_WIDTH else width.value
@@ -632,18 +656,47 @@ private fun PageView(
                         } while (e.changes.any { it.pressed })
                         if (list.size != marks.size) onChange(list)
                     }
-                    tool == Tool.SYMBOL -> detectTapGestures {
-                        val (x, y) = toPage(it)
-                        onChange(marks + Stamp(symbol, x, y, Annotations.STAMP_SIZE, color))
-                    }
-                    else -> detectTapGestures {
-                        val (x, y) = toPage(it)
-                        onText(x, y)
+                    // Zeichen und Text: auf ein vorhandenes tippen und ziehen verschiebt es, Tippen auf einen Text ändert ihn,
+                    // Tippen auf eine freie Stelle setzt ein neues.
+                    else -> awaitEachGesture {
+                        val down = awaitFirstDown()
+                        val (x0, y0) = toPage(down.position)
+                        val grabbed = Annotations.hitMovable(marks, x0, y0, aspect, 0.008f)
+                        var last = down.position
+                        var moved = false
+                        var cancelled = false
+                        var current = marks
+                        while (true) {
+                            val e = awaitPointerEvent()
+                            val ch = e.changes.firstOrNull { it.id == down.id }
+                            if (ch == null || e.changes.any { it.isConsumed } || e.changes.count { it.pressed } > 1) {
+                                cancelled = true // zweiter Finger: vergrößern, nichts setzen
+                                break
+                            }
+                            if (grabbed >= 0 && (moved || (ch.position - down.position).getDistance() > viewConfiguration.touchSlop)) {
+                                moved = true
+                                val dx = (ch.position.x - last.x) / rect.width
+                                val dy = (ch.position.y - last.y) / rect.height
+                                current = current.toMutableList().also { it[grabbed] = Annotations.moved(it[grabbed], dx, dy) }
+                                dragging = current
+                                last = ch.position
+                                ch.consume()
+                            }
+                            if (!ch.pressed) break
+                        }
+                        dragging = null
+                        when {
+                            cancelled -> Unit
+                            moved -> onChange(current)
+                            grabbed >= 0 -> if (marks[grabbed] is Note) onEditText(grabbed)
+                            tool == Tool.SYMBOL -> onChange(marks + Stamp(symbol, x0, y0, Annotations.STAMP_SIZE, color))
+                            else -> onText(x0, y0)
+                        }
                     }
                 }
             },
         ) {
-            for (m in marks) drawMark(m, rect, measurer, density)
+            for (m in dragging ?: marks) drawMark(m, rect, measurer, density)
             if (editing && live.size > 1) {
                 val path = Path()
                 live.forEachIndexed { i, o -> if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y) }

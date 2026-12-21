@@ -1,6 +1,19 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { listBooks, listMarches, listDevices, listMusicians, type Book, type March, type Device, type Musician } from '../lib/api';
+  import {
+    getBackup,
+    getVersion,
+    listBooks,
+    listMarches,
+    listDevices,
+    listMusicians,
+    type BackupStatus,
+    type Book,
+    type March,
+    type Device,
+    type Musician,
+  } from '../lib/api';
+  import { appStatus } from '../lib/versions';
   import { deviceLabel, deviceSerial } from '../lib/devices';
   import { pieceCount, termsFor } from '../lib/terms';
   import { setTitle } from '../lib/title';
@@ -23,8 +36,24 @@
   let books = $state<Book[]>([]);
   let todos = $state<Todo[]>([]);
 
-  function build(devs: Device[], musicians: Musician[], marches: { book: Book; march: March }[]): Todo[] {
+  function build(
+    devs: Device[],
+    musicians: Musician[],
+    marches: { book: Book; march: March }[],
+    backup: BackupStatus | null,
+    serverVersion: string,
+  ): Todo[] {
     const out: Todo[] = [];
+    if (backup?.copy_dir && backup.copy && !backup.copy.ok) {
+      out.push({
+        key: 'backup-copy',
+        title: 'Backup-Kopie fehlgeschlagen',
+        detail: `${backup.copy.error}. USB-Stick eingesteckt, Netzlaufwerk verbunden?`,
+        action: 'Sicherung ansehen',
+        href: '#/einstellungen',
+        primary: true,
+      });
+    }
     for (const d of devs.filter((x) => x.musician_id == null)) {
       out.push({
         key: `dev-${d.id}`,
@@ -69,15 +98,42 @@
         });
       }
     }
+    for (const d of devs.filter((x) => x.musician_id != null && appStatus(x, serverVersion).outdated)) {
+      const tablet = d.platform === 'android';
+      out.push({
+        key: `app-${d.id}`,
+        title: `${deviceLabel(d)} von ${d.musician_name} hat noch App ${d.app_version}`,
+        detail: tablet
+          ? `Der Server hat ${serverVersion}. Die Tablet-App bietet das Update beim Öffnen an.`
+          : `Der Server hat ${serverVersion}. PocketBook per USB anschließen und unter Musiker neu installieren.`,
+        action: tablet ? 'Musiker ansehen' : 'Per USB aktualisieren',
+        href: '#/musiker',
+      });
+    }
+    if (backup && !backup.copy_dir) {
+      out.push({
+        key: 'backup-only-here',
+        title: 'Backups liegen nur auf diesem PC',
+        detail: 'Fällt die Festplatte aus, sind Noten und Backups weg.',
+        action: 'Zweiten Ort einstellen',
+        href: '#/einstellungen',
+      });
+    }
     return out;
   }
 
   async function load() {
     try {
-      const [b, devs, mus] = await Promise.all([listBooks(), listDevices(), listMusicians()]);
+      const [b, devs, mus, backup, v] = await Promise.all([
+        listBooks(),
+        listDevices(),
+        listMusicians(),
+        getBackup().catch(() => null),
+        getVersion().catch(() => ({ version: '' })),
+      ]);
       const lists = await Promise.all(b.map((book) => listMarches(book.id).then((ms) => ms.map((march) => ({ book, march })))));
       books = b;
-      todos = build(devs, mus, lists.flat());
+      todos = build(devs, mus, lists.flat(), backup, v.version);
       phase = 'ok';
     } catch (e) {
       loadError = errorText(e, 'Übersicht konnte nicht geladen werden');

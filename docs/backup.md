@@ -1,0 +1,30 @@
+# Sicherung, Wiederherstellen, Autostart
+
+## Tägliches Backup
+
+Der Server sichert einmal am Tag (und beim Start) Datenbank und Notenseiten als Zip in `backups\tutti-<datum>-<zeit>.zip` neben der exe. Die letzten sieben bleiben. Anmeldung (`data\auth.json`) ist nicht im Backup.
+
+Im Web unter **Einstellungen › Sicherung** stehen das letzte Backup und die Anzahl; *Jetzt sichern* macht sofort eines (z. B. vor einem größeren Umbau).
+
+## Zweiter Ort
+
+Liegen die Backups nur auf der Festplatte des PCs, sind bei einem Plattenschaden Noten und Backups weg. Deshalb unter **Einstellungen › Sicherung › Zweiter Ort** einen Ordner auf einem USB-Stick oder Netzlaufwerk eintragen, z. B. `E:\Tutti-Backup` oder `\\NAS\tutti`. Der Ordner muss schon existieren und beschreibbar sein.
+
+Nach jedem Backup kopiert der Server das Zip dorthin; dort bleiben ebenfalls die letzten sieben. Ist der Ort gerade nicht erreichbar (Stick abgezogen), bleibt das Backup auf dem PC, und die Übersicht zeigt „Backup-Kopie fehlgeschlagen“, bis die nächste Kopie klappt.
+
+## Wiederherstellen
+
+1. Tutti-Server beenden (Konsolenfenster schließen oder Strg+C).
+2. Im Ordner von Tutti eine Eingabeaufforderung öffnen (Adressleiste im Explorer: `cmd` eintippen, Enter).
+3. `tutti-server.exe restore backups\tutti-20261221-030000.zip` (bzw. den Pfad zur Kopie am zweiten Ort).
+4. Tutti wieder starten.
+
+Der Befehl prüft das Zip (nur `tutti.db`, Seitenbilder und Kapellen-Logo, Datenbank unbeschädigt) und verschiebt die bisherigen Daten nach `data.vor-wiederherstellung-<zeit>`; nichts wird gelöscht. Anmeldung und Einstellung des zweiten Orts bleiben wie sie waren. Läuft der Server noch, bricht der Befehl ab, ohne etwas zu ändern.
+
+Nach dem Wiederherstellen synchronisieren die Geräte ganz normal; Seiten, die es im älteren Stand nicht gibt, verschwinden dort.
+
+## Autostart
+
+Unter **Einstellungen › Autostart** „Nach der Windows-Anmeldung starten“ anhaken (oder `tutti-server.exe autostart on`, ausschalten mit `off`). Tutti legt dazu `Tutti-Server.cmd` in den Autostart-Ordner des angemeldeten Benutzers und startet nach der Anmeldung minimiert; Administratorrechte sind nicht nötig. Wird die exe verschoben, den Autostart einmal aus- und wieder einschalten.
+
+Damit Tutti nach einem Stromausfall ohne Zutun läuft, zusätzlich in Windows die automatische Anmeldung des Benutzers einrichten (Windows-Einstellung, nicht Teil von Tutti).

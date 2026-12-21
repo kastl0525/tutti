@@ -2,6 +2,7 @@
   import type { Device, Musician } from '../lib/api';
   import { relativeTime } from '../lib/format';
   import { deviceLabel, platformLabel } from '../lib/devices';
+  import { appStatus } from '../lib/versions';
   import InstrumentChip from './InstrumentChip.svelte';
   import InstrumentPopover from './InstrumentPopover.svelte';
   import InlineRename from './InlineRename.svelte';
@@ -12,8 +13,10 @@
     onrename,
     onunassign,
     ondelete,
+    serverVersion = '',
   }: {
     musician: Musician;
+    serverVersion?: string;
     oninstruments: (ids: string[]) => void;
     onrename: (name: string) => Promise<void>;
     onunassign: (d: Device) => void;
@@ -98,8 +101,11 @@
             <div class="dev">
               <span class="dev-name">{deviceLabel(d)}</span>
               <span class="dev-meta" title={d.serial}
-                >{d.name ? `${platformLabel(d)}, ` : ''}{d.last_seen ? `zuletzt ${relativeTime(d.last_seen)}` : 'noch nie synchronisiert'}</span
+                >{d.name ? `${platformLabel(d)}, ` : ''}{d.last_seen ? `zuletzt ${relativeTime(d.last_seen)}` : 'noch nie synchronisiert'}{d.app_version
+                  ? `, ${appStatus(d, serverVersion).text}`
+                  : ''}</span
               >
+              {#if appStatus(d, serverVersion).outdated}<span class="old">Update fällig</span>{/if}
             </div>
             <button
               type="button"
@@ -197,6 +203,16 @@
   .dev-name {
     font-weight: 600;
     overflow-wrap: anywhere;
+  }
+  .old {
+    align-self: flex-start;
+    margin-top: var(--space-1);
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--warn-bg);
+    color: var(--warn);
+    font-size: var(--fs-sm);
+    font-weight: 600;
   }
   .dev-meta {
     font-size: var(--fs-sm);

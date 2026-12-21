@@ -8,17 +8,19 @@ import re
 import secrets
 from datetime import UTC, datetime
 
-from flask import Blueprint, g, request
+from flask import Blueprint, current_app, g, request, send_file
 
 from ..catalog import CATALOG
 from ..db import IN_LINEUP, PLATFORMS, transaction
 from ..errors import ApiError
+from ..version import get_version
 from .deps import json_body, repos
 from .pages import image_response
 
 bp = Blueprint("device", __name__, url_prefix="/api/device")
 
 _SERIAL = re.compile(r"^[\x21-\x7e]{1,64}$")
+_VERSION = re.compile(r"^\d{1,4}\.\d{1,4}\.\d{1,4}$")
 
 
 def hash_token(token: str) -> str:
@@ -38,6 +40,10 @@ def _authenticate():
     stored = repos().conn.execute("SELECT token_hash FROM devices WHERE id = ?", (dev.id,)).fetchone()[0]
     if not hmac.compare_digest(stored, th):
         raise ApiError(401, "device_unknown", "Gerät unbekannt – bitte neu anmelden")
+    version = request.headers.get("X-Tutti-Version", "")
+    if _VERSION.match(version) and version != dev.app_version:
+        repos().devices.set_app_version(dev.id, version)
+        dev.app_version = version
     g.device = dev
 
 
@@ -70,7 +76,28 @@ def me():
     repos().devices.touch(g.device.id)
     ids = g.device.instruments
     return {"name": g.device.name, "musician": g.device.musician_name, "platform": g.device.platform,
-            "instruments": ids, "labels": _labels(ids)}
+            "instruments": ids, "labels": _labels(ids), "server_version": get_version(), "update": _update()}
+
+
+def _apk():
+    return current_app.extensions.get("tutti_apk")
+
+
+def _update() -> dict | None:
+    """Aktuelle App-Version zum Server. Tablet: Download vom Server, falls die APK in der exe steckt;
+    PocketBook: nur die Version (Aktualisieren per USB über die Weboberfläche)."""
+    if g.device.platform == "android":
+        return {"version": get_version(), "url": "/api/device/app/android"} if _apk() else None
+    return {"version": get_version(), "url": None}
+
+
+@bp.get("/app/android")
+def android_app():
+    apk = _apk()
+    if apk is None or not apk.is_file():
+        raise ApiError(404, "not_found", "Diese Server-Version enthält keine Tablet-App")
+    return send_file(apk, mimetype="application/vnd.android.package-archive",
+                     download_name=f"tutti-{get_version()}-android.apk")
 
 
 _SHORT = {i["id"]: i["short"] for i in CATALOG["instruments"]}

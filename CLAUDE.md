@@ -11,13 +11,14 @@ server/                      # Python-Paket tutti_server (Flask, cheroot, Pillow
   tutti_server/
     __main__.py              # serve (Standard) | set-password | selftest
     app.py config.py catalog.py errors.py resources.py version.py
-    db.py schema.sql         # SQLite (Schema v6), Repositories (Books, Marches, Pages, Devices, Musicians, Instruments, Lineups)
+    db.py schema.sql         # SQLite (Schema v7), Repositories (Books, Marches, Pages, Devices, Musicians, Instruments, Lineups)
     store.py                 # Seitenbilder data/pages/<page_id>.png, SHA-256, PageService
     auth.py                  # Web-Login, Session-Secret in data/auth.json, LoginThrottle
     images.py editor.py      # EditOps, PDF-Import, Editor-Sitzungen in temp/editor/<uuid>/
-    discovery.py backup.py   # UDP-Erkennung v2, tägliches Backup
+    discovery.py backup.py   # UDP-Erkennung v2, tägliches Backup (+ zweiter Ort, restore; docs/backup.md)
+    autostart.py             # Windows-Autostart (Autostart-Ordner des Benutzers)
     pocketbook.py            # Installation per USB (docs/pocketbook-install.md)
-    api/                     # Blueprints: auth library lineups pages editor devices device pocketbook meta web
+    api/                     # Blueprints: auth library lineups pages editor devices device pocketbook backup system meta web
   tests/                     # pytest; fixtures/manifest_horn1.json (von Tests aktuell gehalten)
   tutti-server.spec pyinstaller_entry.py   # Windows-exe
 web/                         # Svelte 5 + Vite + TypeScript SPA, Vitest, axe-core
@@ -29,7 +30,7 @@ app/                         # PocketBook-App, C99
 android/                     # Tablet-App: Kotlin + Jetpack Compose (docs/android.md); core/ ohne Android-APIs, JVM-Unit-Tests
 tools/check_catalog.py tools/gen_catalog_c.py   # Katalog prüfen / C-Tabelle erzeugen
 tools/gen_logo_c.py tools/gen_pb_icons.py        # Logo für die App / PocketBook-Symbole (docs/brand/pocketbook)
-docs/  architecture.md api.md discovery.md device-test.md release.md pocketbook-install.md brand/ (Logo, Farben, PocketBook-Symbole)
+docs/  architecture.md api.md backup.md discovery.md device-test.md release.md pocketbook-install.md brand/ (Logo, Farben, PocketBook-Symbole)
 .github/workflows/ci.yml release.yml
 ```
 
@@ -40,6 +41,8 @@ docs/  architecture.md api.md discovery.md device-test.md release.md pocketbook-
 pip install -e "server[dev]"
 ruff check server && pytest server -q
 python -m tutti_server set-password      # einmalig, echtes Terminal (getpass)
+python -m tutti_server restore <zip>     # Backup zurückspielen (Server vorher beenden)
+python -m tutti_server autostart on|off  # nur in der Windows-exe wirksam
 python -m tutti_server                   # http://0.0.0.0:5000
 TUTTI_UPDATE_FIXTURES=1 pytest server -q # Manifest-Fixture neu erzeugen
 
@@ -79,6 +82,7 @@ Datenablage des Servers: `TUTTI_HOME` bzw. Ordner der exe bzw. aktuelles Verzeic
 - App: `-std=c99`, muss mit SDK_481 gcc 4.8.1 bauen; das SDK kommt nie ins Repo.
 - Keine CDNs, keine base64-eingebetteten Bilder. Oberfläche deutsch, WCAG 2.1 AA, Text ≥ 4.5:1.
 - Texte in Web und App nach `docs/wording.md`: ohne Anrede, kurz, immer dieselben Begriffe (Stimme, Marschbuch, Gerät, synchronisieren).
+- Geräte senden `X-Tutti-Version`; die Release-exe bringt PocketBook-App und Tablet-APK mit (`android-dist/` beim Bauen).
 - Kein TLS, nur Heimnetz (bewusst).
 - Fehler der API immer `{"error": {"code", "message"}}` (`docs/api.md`).
 

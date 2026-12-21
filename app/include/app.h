@@ -46,7 +46,7 @@ typedef struct {
     int sync_running;
     int sync_done, sync_total;
     char sync_title[96];
-    char sync_detail[200];
+    char sync_detail[360];
     ViewId sync_close_to;
 
     ImageCache cache;

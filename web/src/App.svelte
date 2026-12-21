@@ -16,6 +16,7 @@
   import Editor from './routes/Editor.svelte';
   import Musicians from './routes/Musicians.svelte';
   import Lineups from './routes/Lineups.svelte';
+  import Settings from './routes/Settings.svelte';
   import NotFound from './routes/NotFound.svelte';
 
   let catalogState = $state<'loading' | 'ok' | 'error'>('loading');
@@ -105,6 +106,8 @@
             <Musicians />
           {:else if $route.name === 'lineups'}
             <Lineups />
+          {:else if $route.name === 'settings'}
+            <Settings />
           {:else}
             <NotFound />
           {/if}

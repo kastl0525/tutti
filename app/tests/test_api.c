@@ -88,6 +88,18 @@ static void test_register_body_escapes(void) {
     free(body);
 }
 
+static void test_parse_me_update(void) {
+    DeviceInfo d;
+    TEST_ASSERT_EQUAL_INT(0, api_parse_me(
+        "{\"instruments\":[],\"update\":{\"version\":\"2.7.0\",\"url\":null}}", &d));
+    TEST_ASSERT_EQUAL_STRING("2.7.0", d.update_version);
+    TEST_ASSERT_EQUAL_INT(0, api_parse_me(
+        "{\"instruments\":[],\"update\":{\"version\":\"2.7.0; rm\"}}", &d));
+    TEST_ASSERT_EQUAL_STRING("", d.update_version);
+    TEST_ASSERT_EQUAL_INT(0, api_parse_me("{\"instruments\":[],\"update\":null}", &d));
+    TEST_ASSERT_EQUAL_STRING("", d.update_version);
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_status_mapping);
@@ -95,6 +107,7 @@ int main(void) {
     RUN_TEST(test_parse_register);
     RUN_TEST(test_parse_me);
     RUN_TEST(test_parse_me_null_name_and_empty_list);
+    RUN_TEST(test_parse_me_update);
     RUN_TEST(test_parse_me_custom_instruments_with_labels);
     RUN_TEST(test_register_body_escapes);
     return UNITY_END();

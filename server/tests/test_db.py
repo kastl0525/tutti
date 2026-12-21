@@ -162,6 +162,6 @@ def test_migrates_v3_pages_without_losing_any(tmp_path):
     r.books.delete(march.book_id)  # Löschen läuft weiter bis zu den Seiten durch
     assert conn.execute("SELECT COUNT(*) FROM pages").fetchone()[0] == 0
     conn.close()
-    old = sqlite3.connect(tmp_path / "v3.vor-v6.db")
+    old = sqlite3.connect(tmp_path / "v3.vor-v7.db")
     assert old.execute("SELECT COUNT(*) FROM pages").fetchone()[0] == 2
     old.close()

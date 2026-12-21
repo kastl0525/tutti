@@ -86,4 +86,26 @@ class AnnotationsTest {
             sha256Hex(ByteArray(0)),
         )
     }
+
+    @Test
+    fun onlySymbolsAndTextsCanBeGrabbed() {
+        val line = Stroke(red, 0.004f, listOf(0.1f to 0.5f, 0.9f to 0.5f))
+        val stamp = Stamp(Symbol.MF, 0.3f, 0.5f, 0.04f, red)
+        val marks = listOf(stamp, line)
+        // Linie liegt oben, wird aber übergangen
+        assertEquals(0, Annotations.hitMovable(marks, 0.3f, 0.5f, aspect = 1f, tolerance = 0.01f))
+        assertEquals(-1, Annotations.hitMovable(marks, 0.7f, 0.5f, aspect = 1f, tolerance = 0.01f))
+    }
+
+    @Test
+    fun movingStaysOnThePage() {
+        val s = Annotations.moved(Stamp(Symbol.P, 0.5f, 0.5f, 0.04f, red), 0.1f, -0.7f) as Stamp
+        assertEquals(0.6f, s.x, 1e-5f)
+        assertEquals(0f, s.y, 1e-5f)
+        val n = Annotations.moved(Note("x", 0.95f, 0.2f, 0.02f, red), 0.2f, 0.1f) as Note
+        assertEquals(1f, n.x, 1e-5f)
+        assertEquals(0.3f, n.y, 1e-5f)
+        val line = Stroke(red, 0.004f, listOf(0.1f to 0.5f))
+        assertEquals(line, Annotations.moved(line, 0.1f, 0.1f))
+    }
 }

@@ -49,6 +49,7 @@
       {#if $session.status === 'authed'}
         <span class="user" title="Angemeldet">{$session.username}</span>
       {/if}
+      <a class="btn btn-ghost btn-sm" href="#/einstellungen" aria-current={$route.name === 'settings' ? 'page' : undefined}>Einstellungen</a>
       <button
         type="button"
         class="icon-btn"

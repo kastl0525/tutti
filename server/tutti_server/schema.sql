@@ -71,5 +71,6 @@ CREATE TABLE IF NOT EXISTS devices (
     created_at  TEXT NOT NULL DEFAULT (datetime('now')),
     last_seen   TEXT,
     musician_id INTEGER REFERENCES musicians(id) ON DELETE SET NULL,  -- NULL: neues Gerät, noch niemandem zugeordnet
-    platform    TEXT NOT NULL DEFAULT 'pocketbook'                    -- 'pocketbook' | 'android'
+    platform    TEXT NOT NULL DEFAULT 'pocketbook',                   -- 'pocketbook' | 'android'
+    app_version TEXT                                                  -- zuletzt gemeldet (X-Tutti-Version)
 );

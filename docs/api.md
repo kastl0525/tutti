@@ -108,10 +108,24 @@ POST   /api/device/register {serial, model, platform?}  → {device_id, token}  
 GET    /api/device/me                        → {name|null, musician|null, platform, instruments, labels:{id: Anzeigename}}
 GET    /api/device/manifest/{instrument}     → {generated_at, books:[{id, name, kind, marches:[{id, name, label, pages:[{id, hash}]}]}]}
 GET    /api/device/pages/{id}                → PNG (Bytes exakt wie gespeichert, SHA-256 = hash; ETag = hash)
+GET    /api/device/app/android               → Tablet-APK, die der Server mitbringt (404 ohne)
 ```
 
 - `register`: Seriennummer 1–64 sichtbare ASCII-Zeichen, Modell höchstens 40 Zeichen. Bekannte Seriennummer bekommt ein neues Token, das alte wird ungültig, und das Gerät verliert seinen Musiker (die Seriennummer ist kein Geheimnis) – der Admin ordnet es im Web neu zu. Token = `secrets.token_urlsafe(32)` (43 Zeichen); gespeichert wird nur der SHA-256-Hash.
 - Manifest: Bücher alphabetisch, Märsche nach Position, Seiten nach Nummer; nur Märsche mit mindestens einer Seite des Instruments und nur Bücher, zu deren Besetzung das Instrument gehört; jede Seiten-ID kommt genau einmal vor. Seiten außerhalb der Besetzung: `403 not_in_lineup`. Ein PocketBook bekommt nur Marschbücher (`kind` "marsch"), ein Tablet auch Konzertmappen; Seiten einer Konzertmappe an ein PocketBook: `403 wrong_platform`.
 - `labels`: Anzeigenamen der zugewiesenen Stimmen; die App braucht sie für eigene Stimmen (`Eigen_<n>`), die nicht in ihrem eingebauten Katalog stehen.
+- Jede Geräteanfrage darf `X-Tutti-Version: x.y.z` senden; der Server speichert sie am Gerät (`app_version` in `/api/devices`). Anderes Format wird ignoriert.
+- `me` enthält `server_version` und `update`: Tablet `{version, url: "/api/device/app/android"}`, wenn die exe die APK mitbringt, sonst `null`; PocketBook `{version, url: null}` (Aktualisieren per USB).
 - Markierungen (Tablet) sind persönlich und bleiben auf dem Gerät; der Server kennt sie nicht (bis 2.5.0 gab es `/api/device/annotations`, Schema v6 hat die dort gesicherten gelöscht).
 - Beispiel: `server/tests/fixtures/manifest_horn1.json` (wird von den Server-Tests aktuell gehalten, die App testet ihren Parser dagegen).
+
+
+## Einstellungen (Web-Session)
+
+```
+GET    /api/backup                → {last, last_size, count, keep, dir, copy_dir, copy: {at, ok, error}|null}
+PUT    /api/backup {copy_dir|null} → Status; 400 invalid (nicht absolut, gibt es nicht, nicht beschreibbar, = Backup-Ordner)
+POST   /api/backup/run            → Status nach sofortigem Backup (mit Kopie an den zweiten Ort)
+GET    /api/autostart             → {supported, enabled}
+PUT    /api/autostart {enabled}   → {supported, enabled}; 409 unsupported (nicht die Windows-exe)
+```

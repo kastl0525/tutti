@@ -74,6 +74,8 @@ static CURL *open_handle(const AppConfig *cfg, const char *path, int auth,
         *hdrs = curl_slist_append(*hdrs, h);
     }
     *hdrs = curl_slist_append(*hdrs, "Accept: application/json");
+    /* Server zeigt im Web, welche App-Version jedes Gerät hat */
+    *hdrs = curl_slist_append(*hdrs, "X-Tutti-Version: " TUTTI_VERSION);
     curl_easy_setopt(c, CURLOPT_HTTPHEADER, *hdrs);
     return c;
 }
