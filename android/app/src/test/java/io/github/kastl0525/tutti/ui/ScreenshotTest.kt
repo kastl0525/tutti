@@ -180,8 +180,8 @@ class ScreenshotTest {
     @Test
     fun march() {
         val vm = start()
-        rule.runOnUiThread { vm.open(Screen.Score(1, 1)) }
-        shot("08-marsch")
+        rule.runOnUiThread { vm.open(Screen.Score(1, 12)) }
+        shot("08-marsch-markiert")
     }
 
     @Test

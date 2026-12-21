@@ -115,17 +115,7 @@ fun TopBar(
             horizontalArrangement = Arrangement.spacedBy(Space.s3),
         ) {
             if (onBack != null) {
-                TextButton(
-                    onClick = onBack,
-                    modifier = Modifier.heightIn(min = ControlH),
-                    shape = Radius.md,
-                    contentPadding = PaddingValues(start = Space.s2, end = Space.s3),
-                    colors = ButtonDefaults.textButtonColors(contentColor = T.colors.accentInk),
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, Modifier.size(22.dp))
-                    Spacer(Modifier.size(Space.s1))
-                    Text("Zurück", style = Type.ui, fontWeight = FontWeight.SemiBold)
-                }
+                BackButton(onBack)
             } else {
                 LogoBadge()
             }
@@ -142,6 +132,38 @@ fun TopBar(
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s2), content = actions)
         }
+    }
+}
+
+/** Zurück: Pfeil und Wort, überall gleich (auch in der Notenansicht, dort mit festen hellen Farben). */
+@Composable
+fun BackButton(onClick: () -> Unit, color: Color = T.colors.accentInk) {
+    TextButton(
+        onClick = onClick,
+        modifier = Modifier.heightIn(min = ControlH),
+        shape = Radius.md,
+        contentPadding = PaddingValues(start = Space.s2, end = Space.s3),
+        colors = ButtonDefaults.textButtonColors(contentColor = color),
+    ) {
+        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, Modifier.size(22.dp))
+        Spacer(Modifier.size(Space.s1))
+        Text("Zurück", style = Type.ui, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** Gewählte Stimme in der Kopfzeile, so hoch wie die Sync-Anzeige; Tippen wechselt die Stimme. */
+@Composable
+fun PartPill(label: String, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .heightIn(min = ControlH)
+            .background(T.colors.accent, Radius.pill)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = "Stimme $label, ändern" }
+            .padding(horizontal = Space.s4),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = Type.ui, fontWeight = FontWeight.SemiBold, color = T.colors.accentText, maxLines = 1)
     }
 }
 

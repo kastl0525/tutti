@@ -85,11 +85,7 @@ private fun LibraryScreen(vm: AppViewModel) {
     val m = vm.manifest
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         TopBar("Tutti", subtitle = vm.store.musician.ifEmpty { "Noten" }) {
-            if (vm.instrument != null) {
-                Box(Modifier.clickable(role = Role.Button) { vm.open(Screen.PickInstrument) }.semantics { contentDescription = "Stimme ${vm.store.label(vm.instrument)}, ändern" }) {
-                    Chip(vm.store.label(vm.instrument), strong = true, modifier = Modifier.padding(vertical = Space.s3))
-                }
-            }
+            if (vm.instrument != null) PartPill(vm.store.label(vm.instrument)) { vm.open(Screen.PickInstrument) }
             SyncPill(vm.quiet, vm::startSync)
             IconButton(onClick = { vm.open(Screen.Settings) }, Modifier.size(ControlH)) {
                 Icon(Icons.Filled.Settings, contentDescription = "Einstellungen", tint = T.colors.text)

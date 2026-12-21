@@ -231,7 +231,7 @@ fun ScoreScreen(vm: AppViewModel, bookId: Int, pieceId: Int) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Space.s3),
             ) {
-                QuietButton("‹ Zurück", { vm.flushMarks(); vm.back() }, color = Color(0xFF243A1C))
+                BackButton({ vm.flushMarks(); vm.back() }, color = Color(0xFF243A1C))
                 Plaque(current.piece.label)
                 Text(
                     current.piece.name,
