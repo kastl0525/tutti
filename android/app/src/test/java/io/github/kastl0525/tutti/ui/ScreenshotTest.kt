@@ -6,11 +6,8 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import io.github.kastl0525.tutti.core.Annotations
@@ -137,8 +134,13 @@ class ScreenshotTest {
         rule.waitForIdle()
         Thread.sleep(300)
         rule.waitForIdle()
-        val bmp = rule.onRoot().captureToImage().asAndroidBitmap()
-        File(out, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        // captureToImage braucht PixelCopy (fehlt in Robolectric): die Ansicht selbst in ein Bild zeichnen
+        rule.runOnUiThread {
+            val view = rule.activity.window.decorView.rootView
+            val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(bmp))
+            File(out, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
     }
 
     private fun start(): AppViewModel {
@@ -192,7 +194,7 @@ class ScreenshotTest {
     }
 
     @Test
-    @Config(qualifiers = "w1280dp-h800dp-land-mdpi-night")
+    @Config(qualifiers = "w1280dp-h800dp-land-night-mdpi")
     fun dark() {
         start()
         shot("11-dunkel")
