@@ -55,6 +55,17 @@ android {
     }
     testOptions {
         unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all { test ->
+            // Bildschirmfotos (ScreenshotTest, Robolectric) nur auf Wunsch: gradle … -PtuttiScreens=<ordner>
+            val dir = project.findProperty("tuttiScreens") as String?
+            if (dir == null) {
+                test.exclude("**/ScreenshotTest*")
+            } else {
+                test.systemProperty("tutti.screens", dir)
+                test.maxHeapSize = "2g"
+            }
+        }
     }
 }
 
@@ -73,4 +84,8 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
+    testImplementation("org.robolectric:robolectric:4.13")
+    testImplementation("androidx.test:core:1.6.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
