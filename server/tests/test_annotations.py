@@ -16,7 +16,7 @@ def _tablet(client, serial="tutti-aaaa"):
 
 
 def test_schema_version_is_6():
-    assert SCHEMA_VERSION == 6
+    assert SCHEMA_VERSION == 7
 
 
 def test_no_annotation_routes(client):
@@ -46,10 +46,10 @@ def test_migration_v5_deletes_stored_marks_and_keeps_copy(tmp_path):
     conn.close()
     conn = connect(path)
     init_db(conn)
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == 6
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
     tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     assert "annotations" not in tables
     conn.close()
-    old = sqlite3.connect(tmp_path / "tutti.vor-v6.db")
+    old = sqlite3.connect(tmp_path / "tutti.vor-v7.db")
     assert old.execute("PRAGMA user_version").fetchone()[0] == 5
     old.close()

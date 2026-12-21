@@ -37,6 +37,9 @@ def create_app(settings: Settings) -> Flask:
     from .autostart import default_autostart
 
     app.extensions["tutti_autostart"] = default_autostart()
+    from .resources import bundled_apk
+
+    app.extensions["tutti_apk"] = bundled_apk()
 
     from .api import (
         auth,

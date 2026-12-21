@@ -20,3 +20,14 @@ def resource(name: str, repo_fallback: str | None = None) -> Path:
         if c.exists():
             return c
     raise FileNotFoundError(f"resource not found: {name}")
+
+
+def bundled_apk() -> Path | None:
+    """Tablet-App, die in der exe mitkommt (Release-Build legt sie unter android/ ab), sonst None."""
+    roots = [Path(sys._MEIPASS) / "android"] if hasattr(sys, "_MEIPASS") else []
+    roots.append(PACKAGE_DIR / "android")
+    for root in roots:
+        apks = sorted(root.glob("*.apk")) if root.is_dir() else []
+        if apks:
+            return apks[-1]
+    return None

@@ -23,6 +23,13 @@ if APP_BIN.is_file():
 elif os.environ.get("TUTTI_REQUIRE_APP") == "1":
     raise SystemExit("app/build/tutti.app fehlt – zuerst die PocketBook-App bauen")
 
+# Tablet-App: der Server bietet sie den Tablets als Update an (im Release vorher gebaut; lokal optional)
+APKS = sorted((ROOT / "android-dist").glob("*.apk"))
+if APKS:
+    datas.append((str(APKS[-1]), "android"))
+elif os.environ.get("TUTTI_REQUIRE_APK") == "1":
+    raise SystemExit("android-dist/*.apk fehlt – zuerst die Tablet-App bauen")
+
 # Produktname/-version in der exe (Explorer › Eigenschaften › Details; für Code-Signing nötig)
 import sys  # noqa: E402
 

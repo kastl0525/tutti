@@ -83,7 +83,8 @@ def test_bad_token_401(client):
 
 def test_new_device_has_no_instruments(device_client):
     r = device_client.get("/api/device/me")
-    assert r.get_json() == {
+    body = r.get_json()
+    assert {k: body[k] for k in ("name", "musician", "platform", "instruments", "labels")} == {
         "name": None, "musician": None, "platform": "pocketbook", "instruments": [], "labels": {}
     }
 

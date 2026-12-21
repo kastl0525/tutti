@@ -10,7 +10,7 @@ from pathlib import Path
 from .catalog import instrument_ids
 from .resources import resource
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 BOOK_KINDS = ("marsch", "konzert")
 PLATFORMS = ("pocketbook", "android")
 CUSTOM_PREFIX = "Eigen_"
@@ -122,6 +122,8 @@ def init_db(conn: sqlite3.Connection) -> None:
         _never_reuse_page_ids(conn)
         # v5 → v6: Markierungen sind persönlich und bleiben auf dem Tablet; gesicherte werden gelöscht
         conn.execute("DROP TABLE IF EXISTS annotations")
+        # v6 → v7: Geräte melden ihre App-Version
+        _add_column(conn, "devices", "app_version", "TEXT")
     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
 
@@ -215,6 +217,7 @@ class Device:
     musician_id: int | None = None
     musician_name: str | None = None
     platform: str = "pocketbook"
+    app_version: str | None = None
 
 
 @dataclass
@@ -398,7 +401,7 @@ class Pages(_Repo):
 
 class Devices(_Repo):
     _SELECT = """SELECT d.id, d.serial, d.model, d.name, d.last_seen, d.created_at, d.musician_id,
-                        mu.name AS musician_name, d.platform
+                        mu.name AS musician_name, d.platform, d.app_version
                  FROM devices d LEFT JOIN musicians mu ON mu.id = d.musician_id"""
 
     def _build(self, row: sqlite3.Row) -> Device:
@@ -437,6 +440,9 @@ class Devices(_Repo):
         self.conn.execute(
             "UPDATE devices SET token_hash = ?, model = ?, musician_id = NULL,"
             " platform = COALESCE(?, platform) WHERE id = ?", (token_hash, model, platform, device_id))
+
+    def set_app_version(self, device_id: int, version: str) -> None:
+        self.conn.execute("UPDATE devices SET app_version = ? WHERE id = ?", (version, device_id))
 
     def touch(self, device_id: int) -> None:
         self.conn.execute("UPDATE devices SET last_seen = datetime('now') WHERE id = ?", (device_id,))

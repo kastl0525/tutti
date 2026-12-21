@@ -48,7 +48,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
   server-exe:
-    needs: [check, app]
+    needs: [check, app, android]
     if: needs.check.outputs.skip != 'true'
     runs-on: windows-latest
     steps:
@@ -67,11 +67,17 @@ jobs:
         with:
           name: app-binary
           path: app/build
+      - name: Tablet-App für Updates vom Server übernehmen
+        uses: actions/download-artifact@v8
+        with:
+          name: android
+          path: android-dist
       - run: pip install ./server pyinstaller
       - run: pyinstaller --noconfirm tutti-server.spec
         working-directory: server
         env:
           TUTTI_REQUIRE_APP: "1"
+          TUTTI_REQUIRE_APK: "1"
       - name: Selbsttest und Umbenennen
         shell: bash
         run: |
