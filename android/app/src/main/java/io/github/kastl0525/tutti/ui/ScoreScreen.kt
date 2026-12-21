@@ -59,6 +59,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import io.github.kastl0525.tutti.core.MarkSize
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -159,6 +163,9 @@ fun ScoreScreen(vm: AppViewModel, bookId: Int, pieceId: Int) {
     var color by remember { mutableStateOf(Annotations.COLORS[0]) }
     var width by remember { mutableStateOf(Width.MITTEL) }
     var symbol by remember { mutableStateOf(Symbol.ATEM) }
+    var markSize by remember { mutableStateOf(MarkSize.MITTEL) }
+    // Gewähltes Zeichen/Text (Seite, Index): die Größe-Knöpfe ändern dann dieses
+    var selected by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var chrome by remember { mutableStateOf(true) }
     var zoom by remember { mutableStateOf(Zoom()) }
     var textAt by remember { mutableStateOf<TextAt?>(null) }
@@ -173,6 +180,7 @@ fun ScoreScreen(vm: AppViewModel, bookId: Int, pieceId: Int) {
         snapshotFlow { pager.currentPage }.collect {
             sheet = Spread.sheetAfter(sheet, it, perSpread)
             zoom = Zoom()
+            selected = null
         }
     }
     // Bildschirm bleibt an, solange Noten offen sind.
@@ -267,7 +275,7 @@ fun ScoreScreen(vm: AppViewModel, bookId: Int, pieceId: Int) {
                 QuietButton("Erledigt", { toCheck.forEach { vm.marksChecked(it.pageId) } }, color = Color(0xFF2B2100))
             }
         }
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().clipToBounds()) {
             HorizontalPager(
                 state = pager,
                 modifier = Modifier.fillMaxSize(),
@@ -278,6 +286,7 @@ fun ScoreScreen(vm: AppViewModel, bookId: Int, pieceId: Int) {
                 val active = index == pager.currentPage
                 BoxWithConstraints(
                     Modifier.fillMaxSize()
+                        .clipToBounds() // vergrößerte Seite nicht über die Kopfzeile zeichnen
                         .then(
                             if (active) {
                                 Modifier.pointerInput(editing) {
@@ -312,10 +321,17 @@ fun ScoreScreen(vm: AppViewModel, bookId: Int, pieceId: Int) {
                                 color = color,
                                 width = width,
                                 symbol = symbol,
+                                markSize = markSize,
+                                selectedIndex = selected?.takeIf { it.first == sh.pageId }?.second ?: -1,
+                                onSelect = { i ->
+                                    selected = if (i >= 0) sh.pageId to i else null
+                                    marksOf(sh.pageId).getOrNull(i)?.let { markSize = MarkSize.of(it) }
+                                },
                                 modifier = Modifier.weight(1f).fillMaxHeight(),
                                 onChange = { list -> setMarks(sh.pageId, list) },
                                 onText = { x, y -> textAt = TextAt(sh.pageId, x, y) },
                                 onEditText = { i ->
+                                    selected = sh.pageId to i
                                     (marksOf(sh.pageId).getOrNull(i) as? Note)?.let { n -> textAt = TextAt(sh.pageId, n.x, n.y, i, n.text) }
                                 },
                                 onTap = { x ->
@@ -338,19 +354,29 @@ fun ScoreScreen(vm: AppViewModel, bookId: Int, pieceId: Int) {
             if (editing) {
                 ToolPalette(
                     tool = tool,
-                    onTool = { tool = it },
+                    onTool = { tool = it; selected = null },
                     color = color,
                     onColor = { color = it },
                     width = width,
                     onWidth = { width = it },
                     symbol = symbol,
-                    onSymbol = { symbol = it },
+                    onSymbol = { symbol = it; selected = null },
+                    markSize = markSize,
+                    onMarkSize = { z ->
+                        markSize = z
+                        selected?.let { (pid, i) ->
+                            val list = marksOf(pid)
+                            list.getOrNull(i)?.let { m -> setMarks(pid, list.toMutableList().also { it[i] = Annotations.resized(m, z) }) }
+                        }
+                    },
+                    hasSelection = selected != null,
                     canUndo = undo.isNotEmpty(),
                     onUndo = {
                         val (id, before) = undo.removeLastOrNull() ?: return@ToolPalette
+                        selected = null
                         setMarks(id, before, record = false)
                     },
-                    onDone = { editing = false },
+                    onDone = { editing = false; selected = null },
                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Space.s5, start = Space.s4, end = Space.s4),
                 )
             }
@@ -368,13 +394,14 @@ fun ScoreScreen(vm: AppViewModel, bookId: Int, pieceId: Int) {
                 setMarks(
                     at.pageId,
                     if (old != null) list.toMutableList().also { it[at.edit] = old.copy(text = text) }
-                    else list + Note(text, at.x, at.y, Annotations.NOTE_SIZE, color),
+                    else list + Note(text, at.x, at.y, markSize.note, color),
                 )
                 textAt = null
             },
             onDelete = {
                 val list = marksOf(at.pageId)
                 if (at.edit in list.indices) setMarks(at.pageId, list.filterIndexed { k, _ -> k != at.edit })
+                selected = null
                 textAt = null
             },
         )
@@ -424,58 +451,33 @@ private fun ToolPalette(
     onWidth: (Width) -> Unit,
     symbol: Symbol,
     onSymbol: (Symbol) -> Unit,
+    markSize: MarkSize,
+    onMarkSize: (MarkSize) -> Unit,
+    hasSelection: Boolean,
     canUndo: Boolean,
     onUndo: () -> Unit,
     onDone: () -> Unit,
     modifier: Modifier,
 ) {
     val measurer = rememberTextMeasurer()
+    // Feste Breite und feste Zeilenhöhen: die Leiste springt nicht, wenn das Werkzeug wechselt.
     Column(
         modifier
-            .widthIn(max = 1100.dp)
+            .fillMaxWidth()
+            .widthIn(max = 1000.dp)
             .shadow(16.dp, Radius.lg, ambientColor = Color.Black, spotColor = Color.Black)
             .background(Paper, Radius.lg)
             .border(1.dp, Line, Radius.lg)
             .padding(Space.s2),
-        verticalArrangement = Arrangement.spacedBy(Space.s2),
+        verticalArrangement = Arrangement.spacedBy(Space.s1),
     ) {
         Row(
-            Modifier.horizontalScroll(rememberScrollState()),
+            Modifier.fillMaxWidth().height(ControlH),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.s1),
         ) {
             Tool.entries.forEach { t -> ToolButton(t.label, t == tool) { onTool(t) } }
-            Divider()
-            if (tool == Tool.PEN || tool == Tool.SYMBOL || tool == Tool.TEXT) {
-                Annotations.COLORS.forEachIndexed { i, c ->
-                    val on = c == color
-                    Box(
-                        Modifier.size(ControlH)
-                            .selectable(selected = on, role = Role.RadioButton) { onColor(c) }
-                            .semantics { contentDescription = "Farbe ${Annotations.COLOR_NAMES[i]}" }
-                            .padding(6.dp)
-                            .border(if (on) 3.dp else 1.dp, if (on) Color(0xFF34502A) else Color(0xFF808A77), CircleShape)
-                            .padding(5.dp)
-                            .background(Color(c.toInt()), CircleShape),
-                    )
-                }
-            }
-            if (tool == Tool.PEN) {
-                Divider()
-                Width.entries.forEach { w ->
-                    val on = w == width
-                    Box(
-                        Modifier.size(ControlH)
-                            .background(if (on) Color(0xFFE5EDDE) else Color.Transparent, Radius.md)
-                            .selectable(selected = on, role = Role.RadioButton) { onWidth(w) }
-                            .semantics { contentDescription = "Strich ${w.label}" },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Box(Modifier.width(24.dp).height((w.value * 900).dp.coerceAtLeast(2.dp)).background(Ink, Radius.pill))
-                    }
-                }
-            }
-            Divider()
+            Spacer(Modifier.weight(1f))
             ToolButton("Rückgängig", selected = false, enabled = canUndo, onClick = onUndo)
             Box(
                 Modifier.heightIn(min = ControlH)
@@ -485,32 +487,100 @@ private fun ToolPalette(
                 contentAlignment = Alignment.Center,
             ) { Text("Fertig", style = Type.ui, fontWeight = FontWeight.SemiBold, color = Color.White) }
         }
-        if (tool == Tool.SYMBOL) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s1)) {
-                Symbol.entries.forEach { s ->
-                    val on = s == symbol
-                    Box(
-                        Modifier.size(56.dp, ControlH)
-                            .background(if (on) Color(0xFFE5EDDE) else Color.Transparent, Radius.md)
-                            .border(if (on) 2.dp else 0.dp, if (on) Color(0xFF34502A) else Color.Transparent, Radius.md)
-                            .selectable(selected = on, role = Role.RadioButton) { onSymbol(s) }
-                            .semantics { contentDescription = s.label },
-                    ) {
-                        Canvas(Modifier.fillMaxSize()) {
-                            drawSymbol(s, center, size.height * 0.62f, Ink, measurer, this)
+        HorizontalDivider(color = Line)
+        Row(
+            Modifier.fillMaxWidth().height(ControlH).horizontalScroll(rememberScrollState()),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.s1),
+        ) {
+            when (tool) {
+                Tool.MARKER -> OptionHint("Gelb, breit. Mit einem Finger markieren, mit zwei vergrößern.")
+                Tool.ERASER -> OptionHint("Über eine Markierung wischen oder tippen.")
+                else -> {
+                    ColorChoice(color, onColor)
+                    Divider()
+                    if (tool == Tool.PEN) {
+                        Width.entries.forEach { w ->
+                            val on = w == width
+                            Box(
+                                Modifier.size(ControlH)
+                                    .background(if (on) Color(0xFFE5EDDE) else Color.Transparent, Radius.md)
+                                    .selectable(selected = on, role = Role.RadioButton) { onWidth(w) }
+                                    .semantics { contentDescription = "Strich ${w.label}" },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Box(Modifier.width(24.dp).height((w.value * 900).dp.coerceAtLeast(2.dp)).background(Ink, Radius.pill))
+                            }
+                        }
+                    } else {
+                        MarkSize.entries.forEach { z ->
+                            val on = z == markSize
+                            Box(
+                                Modifier.size(ControlH)
+                                    .background(if (on) Color(0xFFE5EDDE) else Color.Transparent, Radius.md)
+                                    .border(if (on) 2.dp else 0.dp, if (on) Color(0xFF34502A) else Color.Transparent, Radius.md)
+                                    .selectable(selected = on, role = Role.RadioButton) { onMarkSize(z) }
+                                    .semantics { contentDescription = "Größe ${z.label}" + if (hasSelection) ", für das gewählte" else "" },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    "A",
+                                    fontFamily = Sans,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Ink,
+                                    fontSize = when (z) {
+                                        MarkSize.KLEIN -> 13.sp
+                                        MarkSize.MITTEL -> 18.sp
+                                        MarkSize.GROSS -> 25.sp
+                                    },
+                                )
+                            }
+                        }
+                        if (tool == Tool.SYMBOL) {
+                            Divider()
+                            Symbol.entries.forEach { sym ->
+                                val on = sym == symbol
+                                Box(
+                                    Modifier.size(52.dp, ControlH)
+                                        .background(if (on) Color(0xFFE5EDDE) else Color.Transparent, Radius.md)
+                                        .border(if (on) 2.dp else 0.dp, if (on) Color(0xFF34502A) else Color.Transparent, Radius.md)
+                                        .selectable(selected = on, role = Role.RadioButton) { onSymbol(sym) }
+                                        .semantics { contentDescription = sym.label },
+                                ) {
+                                    Canvas(Modifier.fillMaxSize()) {
+                                        drawSymbol(sym, center, size.height * 0.6f, Ink, measurer, this)
+                                    }
+                                }
+                            }
+                        } else {
+                            OptionHint(if (hasSelection) "Größe gilt für den gewählten Text." else "Tippen setzt Text, Tippen auf Text ändert ihn.")
                         }
                     }
                 }
             }
         }
-        val hint = when (tool) {
-            Tool.PEN, Tool.MARKER -> "Mit einem Finger zeichnen, mit zwei vergrößern."
-            Tool.ERASER -> "Über eine Markierung wischen oder tippen, um sie zu löschen."
-            Tool.SYMBOL -> "Zeichen wählen und auf die Note tippen. Gesetzte Zeichen und Texte lassen sich ziehen."
-            Tool.TEXT -> "Auf eine Stelle tippen für neuen Text, auf einen Text zum Ändern; ziehen verschiebt."
-        }
-        Text(hint, Modifier.padding(horizontal = Space.s2), style = Type.sm, color = InkMuted)
     }
+}
+
+@Composable
+private fun ColorChoice(color: Long, onColor: (Long) -> Unit) {
+    Annotations.COLORS.forEachIndexed { i, c ->
+        val on = c == color
+        Box(
+            Modifier.size(ControlH)
+                .selectable(selected = on, role = Role.RadioButton) { onColor(c) }
+                .semantics { contentDescription = "Farbe ${Annotations.COLOR_NAMES[i]}" }
+                .padding(6.dp)
+                .border(if (on) 3.dp else 1.dp, if (on) Color(0xFF34502A) else Color(0xFF808A77), CircleShape)
+                .padding(5.dp)
+                .background(Color(c.toInt()), CircleShape),
+        )
+    }
+}
+
+@Composable
+private fun OptionHint(text: String) {
+    Text(text, Modifier.padding(horizontal = Space.s2), style = Type.sm, color = InkMuted, maxLines = 1)
 }
 
 @Composable
@@ -589,6 +659,9 @@ private fun PageView(
     color: Long,
     width: Width,
     symbol: Symbol,
+    markSize: MarkSize,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
     modifier: Modifier,
     onChange: (List<Mark>) -> Unit,
     onText: (Float, Float) -> Unit,
@@ -627,7 +700,7 @@ private fun PageView(
         val pen = if (tool == Tool.MARKER) Annotations.MARKER else color
         val penWidth = if (tool == Tool.MARKER) Annotations.MARKER_WIDTH else width.value
         Canvas(
-            Modifier.fillMaxSize().pointerInput(editing, tool, pen, penWidth, symbol, rect, marks) {
+            Modifier.fillMaxSize().pointerInput(editing, tool, pen, penWidth, symbol, markSize, rect, marks) {
                 when {
                     !editing -> detectTapGestures { onTap(it.x / size.width) }
                     tool == Tool.PEN || tool == Tool.MARKER -> detectDragGestures(
@@ -687,16 +760,29 @@ private fun PageView(
                         dragging = null
                         when {
                             cancelled -> Unit
-                            moved -> onChange(current)
-                            grabbed >= 0 -> if (marks[grabbed] is Note) onEditText(grabbed)
-                            tool == Tool.SYMBOL -> onChange(marks + Stamp(symbol, x0, y0, Annotations.STAMP_SIZE, color))
-                            else -> onText(x0, y0)
+                            moved -> {
+                                onChange(current)
+                                onSelect(grabbed)
+                            }
+                            grabbed >= 0 -> if (marks[grabbed] is Note && tool == Tool.TEXT) onEditText(grabbed) else onSelect(grabbed)
+                            tool == Tool.SYMBOL -> {
+                                onSelect(-1)
+                                onChange(marks + Stamp(symbol, x0, y0, markSize.stamp, color))
+                            }
+                            else -> {
+                                onSelect(-1)
+                                onText(x0, y0)
+                            }
                         }
                     }
                 }
             },
         ) {
-            for (m in dragging ?: marks) drawMark(m, rect, measurer, density)
+            val shown = dragging ?: marks
+            for (m in shown) drawMark(m, rect, measurer, density)
+            if (editing && (tool == Tool.SYMBOL || tool == Tool.TEXT)) {
+                shown.getOrNull(selectedIndex)?.let { drawSelection(it, rect, measurer, density) }
+            }
             if (editing && live.size > 1) {
                 val path = Path()
                 live.forEachIndexed { i, o -> if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y) }
@@ -726,6 +812,34 @@ private fun DrawScope.drawMark(m: Mark, rect: Rect, measurer: TextMeasurer, dens
             drawText(measurer, m.text, topLeft = Offset(rect.left + m.x * rect.width, rect.top + m.y * rect.height), style = style)
         }
     }
+}
+
+/** Gestrichelter Rahmen um das gewählte Zeichen bzw. den gewählten Text. */
+private fun DrawScope.drawSelection(m: Mark, rect: Rect, measurer: TextMeasurer, density: Density) {
+    val dash = DrawStroke(width = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 7f)))
+    val pad = 6.dp.toPx()
+    val box = when (m) {
+        is Stamp -> {
+            val r = m.size * rect.width * 0.85f
+            val c = Offset(rect.left + m.x * rect.width, rect.top + m.y * rect.height)
+            Rect(c.x - r, c.y - r, c.x + r, c.y + r)
+        }
+        is Note -> {
+            val px = m.size * rect.width
+            val style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = with(density) { px.toSp() })
+            val size = measurer.measure(m.text, style).size
+            val tl = Offset(rect.left + m.x * rect.width, rect.top + m.y * rect.height)
+            Rect(tl.x, tl.y, tl.x + size.width, tl.y + size.height)
+        }
+        is Stroke -> return
+    }
+    drawRoundRect(
+        Color(0xFF34502A),
+        topLeft = Offset(box.left - pad, box.top - pad),
+        size = Size(box.width + 2 * pad, box.height + 2 * pad),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(6.dp.toPx()),
+        style = dash,
+    )
 }
 
 /** Ein Musikzeichen mittig auf [center], [s] = Größe in Pixeln. */
