@@ -107,10 +107,14 @@ static void refresh_instrument_label(void) {
 }
 
 static void report_done(const SyncReport *r) {
-    char detail[200];
-    snprintf(detail, sizeof detail, "%d neu   \xc2\xb7   %d unver\xc3\xa4ndert   \xc2\xb7   %d entfernt%s",
+    char detail[360], update[160] = "";
+    if (g_app.info_valid && version_newer(TUTTI_VERSION, g_app.info.update_version))
+        snprintf(update, sizeof update,
+                 "   \xc2\xb7   Neue App-Version %s: im Web unter \xe2\x80\x9eMusiker\xe2\x80\x9c per USB installieren",
+                 g_app.info.update_version);
+    snprintf(detail, sizeof detail, "%d neu   \xc2\xb7   %d unver\xc3\xa4ndert   \xc2\xb7   %d entfernt%s%s",
              r->downloaded, r->unchanged, r->removed,
-             r->dropped ? "   \xc2\xb7   Hinweis: nicht alle Eintr\xc3\xa4ge passen aufs Ger\xc3\xa4t" : "");
+             r->dropped ? "   \xc2\xb7   Hinweis: nicht alle Eintr\xc3\xa4ge passen aufs Ger\xc3\xa4t" : "", update);
     sync_finish(api_result_text(API_OK), detail, V_BOOKS);
 }
 

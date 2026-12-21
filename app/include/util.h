@@ -25,4 +25,10 @@ int write_file_atomic(const char *path, const char *data, size_t len);
  * buffer. NULL on error or if larger than max_len. */
 char *read_file(const char *path, size_t max_len, size_t *len_out);
 
+/* 1 if v is a plain version "x.y.z" (each part 1-4 digits). */
+int version_valid(const char *v);
+
+/* 1 if offered is a valid version newer than own (both x.y.z). */
+int version_newer(const char *own, const char *offered);
+
 #endif

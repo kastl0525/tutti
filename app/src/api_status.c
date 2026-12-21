@@ -47,13 +47,17 @@ int api_parse_register(const char *json, char *token, size_t n) {
 
 int api_parse_me(const char *json, DeviceInfo *info) {
     cJSON *o = cJSON_Parse(json);
-    const cJSON *name, *arr, *it, *labels;
+    const cJSON *name, *arr, *it, *labels, *update, *ver;
     memset(info, 0, sizeof *info);
     arr = cJSON_GetObjectItemCaseSensitive(o, "instruments");
     if (!cJSON_IsObject(o) || !cJSON_IsArray(arr)) { cJSON_Delete(o); return -1; }
     name = cJSON_GetObjectItemCaseSensitive(o, "name");
     if (cJSON_IsString(name)) str_copy(info->name, sizeof info->name, name->valuestring);
     labels = cJSON_GetObjectItemCaseSensitive(o, "labels");
+    update = cJSON_GetObjectItemCaseSensitive(o, "update");
+    ver = cJSON_IsObject(update) ? cJSON_GetObjectItemCaseSensitive(update, "version") : NULL;
+    if (cJSON_IsString(ver) && version_valid(ver->valuestring))
+        str_copy(info->update_version, sizeof info->update_version, ver->valuestring);
     cJSON_ArrayForEach(it, arr) {
         const cJSON *lab;
         int k;

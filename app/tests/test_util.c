@@ -74,6 +74,21 @@ static void test_atomic_write_and_read(void) {
     remove(path);
 }
 
+static void test_versions(void) {
+    TEST_ASSERT_TRUE(version_valid("2.7.0"));
+    TEST_ASSERT_FALSE(version_valid("2.7"));
+    TEST_ASSERT_FALSE(version_valid("2.7.0-dev"));
+    TEST_ASSERT_FALSE(version_valid("12345.1.1"));
+    TEST_ASSERT_FALSE(version_valid(""));
+    TEST_ASSERT_FALSE(version_valid(NULL));
+    TEST_ASSERT_TRUE(version_newer("2.6.0", "2.7.0"));
+    TEST_ASSERT_TRUE(version_newer("2.9.0", "2.10.0"));
+    TEST_ASSERT_FALSE(version_newer("2.7.0", "2.7.0"));
+    TEST_ASSERT_FALSE(version_newer("2.8.0", "2.7.0"));
+    TEST_ASSERT_FALSE(version_newer("0.0.0-unknown", "2.7.0"));
+    TEST_ASSERT_FALSE(version_newer("2.6.0", ""));
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_copy_fits);
@@ -83,5 +98,6 @@ int main(void) {
     RUN_TEST(test_parse_pos_int);
     RUN_TEST(test_ends_with);
     RUN_TEST(test_atomic_write_and_read);
+    RUN_TEST(test_versions);
     return UNITY_END();
 }

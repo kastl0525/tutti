@@ -103,3 +103,34 @@ char *read_file(const char *path, size_t max_len, size_t *len_out) {
     if (len_out) *len_out = len;
     return buf;
 }
+
+static int version_parts(const char *v, int out[3]) {
+    int i, n;
+    if (!v) return -1;
+    for (i = 0; i < 3; i++) {
+        out[i] = 0;
+        for (n = 0; *v >= '0' && *v <= '9'; v++, n++) {
+            if (n >= 4) return -1;
+            out[i] = out[i] * 10 + (*v - '0');
+        }
+        if (n == 0) return -1;
+        if (i < 2) {
+            if (*v != '.') return -1;
+            v++;
+        }
+    }
+    return *v == '\0' ? 0 : -1;
+}
+
+int version_valid(const char *v) {
+    int p[3];
+    return version_parts(v, p) == 0;
+}
+
+int version_newer(const char *own, const char *offered) {
+    int a[3], b[3], i;
+    if (version_parts(own, a) != 0 || version_parts(offered, b) != 0) return 0;
+    for (i = 0; i < 3; i++)
+        if (a[i] != b[i]) return b[i] > a[i];
+    return 0;
+}
