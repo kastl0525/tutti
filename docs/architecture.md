@@ -58,8 +58,9 @@ Kein TLS: Tutti läuft bewusst nur im lokalen Netz.
 
 ## Betrieb am PC
 
-- Daten liegen neben der exe (`data/`, `temp/`, `backups/`), optional `tutti.toml` (`server_name`).
-- Autostart: im Web unter *Einstellungen* oder `tutti-server.exe autostart on|off`; legt `Tutti-Server.cmd` in den Autostart-Ordner des Benutzers (keine Administratorrechte nötig), Tutti startet nach der Windows-Anmeldung minimiert.
+- Die exe öffnet ein kleines Fenster (Tk, `window.py`): Stand, Web-Adresse, Öffnen/Beenden, Passwort beim ersten Start, Autostart; geschlossen läuft sie als Symbol neben der Uhr (`pystray`). Befehle wie `restore` schreiben in die aufrufende Eingabeaufforderung; `--konsole` startet ohne Fenster.
+- Daten liegen neben der exe (`data/`, `temp/`, `backups/`, `logs/`), optional `tutti.toml` (`server_name`).
+- Autostart: im Web unter *Einstellungen* oder `tutti-server.exe autostart on|off`; legt `Tutti-Server.cmd` in den Autostart-Ordner des Benutzers (keine Administratorrechte nötig), Tutti startet nach der Windows-Anmeldung als Symbol neben der Uhr.
 - Tägliches Backup läuft im Server; *Jetzt sichern* im Web.
 
 ## PocketBook-App

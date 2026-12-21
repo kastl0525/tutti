@@ -23,6 +23,15 @@ def cmd_selftest(settings) -> int:
     ensure_dirs(settings)
     with app.app_context():
         web_ok = (dist_dir() / "index.html").is_file()
+    if getattr(sys, "frozen", False) and sys.platform == "win32":
+        # Fenster-Teile müssen in der exe stecken
+        import tkinter  # noqa: F401
+
+        import pystray  # noqa: F401
+
+        from .window import _assets_dir
+
+        web_ok = web_ok and (_assets_dir() / "tutti-logo.png").is_file()
     if len(instrument_ids()) != 30 or not web_ok:
         print(f"Selbsttest fehlgeschlagen: Katalog={len(instrument_ids())}, Web-Oberfläche={web_ok}")
         return 1
@@ -80,39 +89,42 @@ def print_banner(settings) -> None:
 
 
 def cmd_serve(settings) -> int:
-    from cheroot import wsgi
-
-    from .app import create_app
-    from .backup import BackupScheduler
-    from .discovery import Announcer, open_responders
+    """Konsolenbetrieb (Entwicklung, `--konsole`): Server bis Strg+C."""
+    from .runner import ServerRunner
 
     ensure_password(settings)
-    app = create_app(settings)
-    workers = [BackupScheduler(settings), Announcer(settings)]
-    responders, failed = open_responders(settings)
-    workers.extend(responders)
-    for port, e in failed:
-        if responders:
-            log.info("UDP-Port %s belegt, Geräte-Suche läuft über Port %s: %s", port, responders[0].port, e)
-        else:
-            log.warning(
-                "UDP-Port %s nicht verfügbar (anderes Programm oder von Windows reserviert); "
-                "Geräte finden den Server nur über die Ankündigung oder eine eingegebene Adresse: %s",
-                port,
-                e,
-            )
-    for w in workers:
-        w.start()
+    runner = ServerRunner(settings)
+    runner.start()
+    if runner.error:
+        print(runner.error, file=sys.stderr)
+        runner.stop()
+        return 1
     print_banner(settings)
-    server = wsgi.Server(("0.0.0.0", settings.http_port), app, numthreads=8)
     try:
-        server.start()
-    except KeyboardInterrupt:
-        server.stop()
+        runner.wait()
     finally:
-        for w in workers:
-            w.stop()
+        runner.stop()
     return 0
+
+
+def attach_console() -> None:
+    """Fenster-exe aus cmd/PowerShell aufgerufen: Ausgaben in dieses Konsolenfenster schreiben."""
+    if sys.platform != "win32" or (sys.stdout is not None and sys.stderr is not None):
+        return
+    try:
+        import ctypes
+
+        if ctypes.windll.kernel32.AttachConsole(-1):  # Konsole des Aufrufers
+            sys.stdout = open("CONOUT$", "w", encoding="utf-8", errors="replace")  # noqa: SIM115
+            sys.stderr = sys.stdout
+            sys.stdin = open("CONIN$", encoding="utf-8", errors="replace")  # noqa: SIM115
+            print()
+    except Exception:  # noqa: BLE001
+        pass
+    if sys.stdout is None:
+        import io
+
+        sys.stdout = sys.stderr = io.StringIO()
 
 
 def port_free(port: int) -> bool:
@@ -175,9 +187,22 @@ def main(argv: list[str] | None = None) -> int:
         choices=["serve", "set-password", "selftest", "restore", "autostart"],
     )
     parser.add_argument("arg", nargs="?", help="restore: Backup-Datei; autostart: on oder off")
+    parser.add_argument("--tray", action="store_true", help="nur als Symbol neben der Uhr (Autostart)")
+    parser.add_argument("--konsole", action="store_true", help="ohne Fenster, Ausgaben in der Konsole")
     args = parser.parse_args(argv)
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     settings = load_settings()
+    windowed = getattr(sys, "frozen", False) and sys.platform == "win32"
+    if args.command == "serve" and windowed and not args.konsole:
+        from .window import run_window
+
+        return run_window(settings, start_hidden=args.tray)
+    if args.command == "set-password" and windowed:
+        from .window import run_password_window
+
+        return run_password_window(settings)
+    if windowed:
+        attach_console()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     if args.command == "restore":
         return cmd_restore(settings, args.arg)
     if args.command == "autostart":

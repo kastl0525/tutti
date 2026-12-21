@@ -65,11 +65,11 @@ describe('App shell', () => {
     expect(screen.queryByRole('navigation', { name: 'Hauptnavigation' })).toBeNull();
   });
 
-  it('503 not_configured shows the set-password hint', async () => {
+  it('503 not_configured points to the Tutti window', async () => {
     window.location.hash = '#/buecher';
     mockApi({ ...base, 'GET /api/auth/me': apiError(503, 'not_configured', 'Kein Passwort gesetzt.') });
     render(App);
-    expect(await screen.findByRole('alert')).toHaveTextContent('tutti-server.exe set-password');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Im Tutti-Fenster am Server-PC festlegen');
   });
 
   it('theme toggle switches data-theme', async () => {

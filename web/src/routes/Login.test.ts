@@ -43,17 +43,17 @@ describe('Login', () => {
     expect(alert).toHaveTextContent('4 Minuten');
   });
 
-  it('503 not_configured explains set-password', async () => {
+  it('503 not_configured points to the Tutti window', async () => {
     mockApi({ 'POST /api/auth/login': apiError(503, 'not_configured', 'Kein Passwort gesetzt.') });
     render(Login, { props: { next: null, notConfigured: false } });
     await submit();
-    expect(await screen.findByRole('alert')).toHaveTextContent('tutti-server.exe set-password');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Im Tutti-Fenster am Server-PC festlegen');
   });
 
   it('shows the not_configured hint up front', () => {
     mockApi({});
     render(Login, { props: { next: null, notConfigured: true } });
-    expect(screen.getByRole('alert')).toHaveTextContent('tutti-server.exe set-password');
+    expect(screen.getByRole('alert')).toHaveTextContent('Im Tutti-Fenster am Server-PC festlegen');
   });
 
   it('network error is explained', async () => {

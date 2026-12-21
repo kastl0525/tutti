@@ -54,7 +54,7 @@ def test_autostart_writes_and_removes_startup_entry(tmp_path):
     assert a.supported and not a.enabled
     a.enable()
     cmd = (startup / "Tutti-Server.cmd").read_text(encoding="utf-8")
-    assert str(exe) in cmd and "/min" in cmd and str(exe.parent) in cmd
+    assert str(exe) in cmd and "--tray" in cmd and str(exe.parent) in cmd
     assert a.enabled
     a.disable()
     assert not a.enabled and not (startup / "Tutti-Server.cmd").exists()
