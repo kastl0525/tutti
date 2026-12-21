@@ -55,7 +55,7 @@
     try {
       const { device } = await installOnPocketBook(d.root, addToBar, bandLogo && setLogo);
       drives = drives.map((x) => (x.root === d.root ? device : x));
-      done = `Fertig. PocketBook (${d.label}) am PC sicher auswerfen und neu starten (Einschalttaste lang drücken › Neustart). Danach steht Tutti mit eigenem Symbol${addToBar ? ' auch in der Bodenleiste der Startseite' : ' in den Programmen'}.`;
+      done = `Installiert. PocketBook (${d.label}) auswerfen und neu starten (Einschalttaste lang drücken › Neustart).`;
     } catch (e) {
       failure = errorText(e, 'Installation fehlgeschlagen');
     } finally {
@@ -100,7 +100,7 @@
     <div>
       <h2 id="pb-head">Tutti auf ein PocketBook installieren</h2>
       <p class="muted">
-        PocketBook per USB an diesen PC anschließen. Tutti wird mit eigenem Symbol installiert oder aktualisiert.
+        PocketBook per USB an diesen PC anschließen.
       </p>
     </div>
     <button type="button" class="btn btn-sm" onclick={scan}>Erneut suchen</button>
@@ -111,7 +111,7 @@
   {:else if loadError}
     <p class="muted">{loadError}</p>
   {:else if !bundled}
-    <p class="notice">Diese Server-Version enthält keine PocketBook-App. Die exe aus dem GitHub-Release enthält sie.</p>
+    <p class="notice">Diese Server-Version enthält keine PocketBook-App.</p>
   {:else}
     <div class="logo">
       {#if bandLogo}
@@ -120,9 +120,7 @@
       <div>
         <h3>Logo der Kapelle</h3>
         <p class="muted">
-          Erscheint auf dem PocketBook, wenn es ausgeschaltet ist oder schläft. Das Logo als PNG mit
-          transparentem Hintergrund hochladen. Es wird in Graustufen umgewandelt, der Hintergrund bleibt am Gerät
-          durchsichtig.
+          Bild im Standby. PNG mit transparentem Hintergrund.
         </p>
         <div class="logo-actions">
           <label class="btn btn-sm file">
@@ -147,8 +145,7 @@
     <!-- oben schon erklärt -->
   {:else if drives.length === 0}
     <p class="muted">
-      Kein PocketBook per USB angeschlossen. Am Gerät „PC-Verbindung“ wählen, kurz warten und auf „Erneut suchen“
-      tippen.
+      Kein PocketBook gefunden. Am Gerät „PC-Verbindung“ wählen, dann erneut suchen.
     </p>
   {:else}
     <label class="bar">

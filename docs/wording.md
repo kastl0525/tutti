@@ -6,6 +6,7 @@ Gilt für die Weboberfläche, die PocketBook-App, die Tablet-App und Fehlermeldu
 
 - **Ohne Anrede.** Weder „du“ noch „Sie“: „Stimme wählen“, „Oben das erste Marschbuch anlegen“.
 - **Kurz.** Ein Satz, wenn einer reicht. Keine Füllwörter („bitte“, „eventuell“, „einfach“).
+- **Nicht übererklären.** Sagen, was ist und was zu tun ist – nicht, wie Tutti intern funktioniert oder was später passiert. Keine Erklär-Unterzeilen unter Seitentiteln (nur Zahlen oder Stand). Leere Zustände: Titel plus höchstens ein kurzer Satz mit dem nächsten Schritt. Kein „zum Beispiel …“, wenn der Begriff klar ist. Erklärt wird nur, wo sonst Daten verloren gehen oder etwas schiefgeht (Löschen, Ersetzen, Wiederherstellen).
 - **Erst was ist, dann was hilft:** „Server nicht erreichbar. Läuft Tutti am PC?“
 - Fortschritt im Passiv, nicht in der Ich-Form: „Noten werden geladen …“, „Lädt …“ (nicht „Lade …“).
 - Buttons sind Verben und behalten ihr Wort bis zur Rückmeldung: „Speichern“ → „Gespeichert“.

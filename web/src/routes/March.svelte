@@ -31,7 +31,6 @@
   let bookId = $state(0);
   let bookName = $state('');
   let t = $state<Terms>(TERMS.marsch);
-  const kindThis = (x: Terms) => (x.kind === 'konzert' ? 'dieses Stück' : 'diesen Marsch');
   let parts = $state<Part[]>([]);
   let selected = $state<string | null>(null);
   let pages = $state<Page[]>([]);
@@ -168,7 +167,7 @@
     </div>
 
     {#if parts.length === 0}
-      <EmptyState title="Noch keine Noten" text={`Für ${kindThis(t)} sind noch keine Noten hochgeladen.`} />
+      <EmptyState title="Noch keine Noten" />
     {:else}
       <div class="layout">
         <div class="card list">
@@ -186,7 +185,7 @@
               />
             {/key}
           {:else}
-            <p class="muted">Stimme links auswählen, um die Seiten anzusehen.</p>
+            <p class="muted">Links eine Stimme wählen.</p>
           {/if}
         </div>
       </div>

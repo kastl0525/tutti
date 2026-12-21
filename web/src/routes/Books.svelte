@@ -90,9 +90,7 @@
     <div>
       <h1>{t.books}</h1>
       {#if kind === 'konzert'}
-        <p>Konzertmappen enthalten Stücke für Konzerte und Proben, nummeriert wie Märsche. Sie erscheinen nur auf Tablets.</p>
-      {:else}
-        <p>Jedes Marschbuch enthält die Märsche in fester Reihenfolge, wie auf der Marschkarte.</p>
+        <p>Nur auf Tablets.</p>
       {/if}
     </div>
     <form class="create" onsubmit={create}>
@@ -122,12 +120,12 @@
     {#if kind === 'konzert'}
       <EmptyState
         title="Noch keine Konzertmappen"
-        text="Oben die erste Konzertmappe anlegen, zum Beispiel „Frühjahrskonzert“. Danach Stücke hinzufügen und Noten hochladen."
+        text="Oben die erste Konzertmappe anlegen."
       />
     {:else}
       <EmptyState
         title="Noch keine Marschbücher"
-        text="Oben das erste Marschbuch anlegen, zum Beispiel „Marschbuch 1“. Danach Märsche hinzufügen und Noten hochladen."
+        text="Oben das erste Marschbuch anlegen."
       />
     {/if}
   {:else}

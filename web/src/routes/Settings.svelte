@@ -98,7 +98,6 @@
   <div class="page-head">
     <div>
       <h1>Einstellungen</h1>
-      <p>Sicherung und Start des Servers auf diesem PC.</p>
     </div>
   </div>
 
@@ -111,18 +110,16 @@
       <section class="card" aria-labelledby="backup-h">
         <h2 id="backup-h">Sicherung</h2>
         <p>
-          Jeden Tag ein Backup aus Datenbank und Notenseiten. {plural(backup.count, 'Backup', 'Backups')} in
-          <code>{backup.dir}</code>, die letzten {backup.keep} bleiben.
+          Täglich. {plural(backup.count, 'Backup', 'Backups')} in <code>{backup.dir}</code>, die letzten {backup.keep} bleiben.
         </p>
-        <p class="muted">Letztes Backup: {when(backup.last)}{backup.last ? `, ${mb(backup.last_size)}` : ''}</p>
+        <p class="muted">Letztes: {when(backup.last)}{backup.last ? `, ${mb(backup.last_size)}` : ''}</p>
 
         {#if !backup.copy_dir}
           <p class="notice notice-warn">
-            Nur auf diesem PC: Fällt die Festplatte aus, sind Noten und Backups weg. Einen zweiten Ort einstellen, z. B. einen USB-Stick
-            oder ein Netzlaufwerk.
+            Nur auf diesem PC. Zweiten Ort einstellen, z. B. USB-Stick oder Netzlaufwerk.
           </p>
         {:else if backup.copy && !backup.copy.ok}
-          <p class="notice" role="alert">Kopie fehlgeschlagen: {backup.copy.error}. USB-Stick eingesteckt, Netzlaufwerk verbunden?</p>
+          <p class="notice" role="alert">Kopie fehlgeschlagen: {backup.copy.error}</p>
         {:else}
           <p class="ok">
             Kopie nach <code>{backup.copy_dir}</code>{backup.copy ? `, zuletzt ${when(backup.copy.at)}` : ', ab dem nächsten Backup'}.
@@ -145,7 +142,7 @@
             {#if copyError}
               <p id="copy-err" class="err">{copyError}</p>
             {:else}
-              <p id="copy-hint" class="muted hint">Vollständiger Pfad eines Ordners, den es schon gibt.</p>
+              <p id="copy-hint" class="muted hint">Der Ordner muss existieren.</p>
             {/if}
           </div>
           <div class="row">
@@ -160,8 +157,7 @@
           <button class="btn btn-primary" type="button" onclick={backupNow} disabled={busy}>Jetzt sichern</button>
         </div>
         <p class="muted hint">
-          Wiederherstellen: Server beenden, dann im Ordner von Tutti <code>tutti-server.exe restore backups\tutti-….zip</code> ausführen.
-          Die bisherigen Daten bleiben daneben erhalten.
+          Wiederherstellen: Server beenden, dann <code>tutti-server.exe restore backups\tutti-….zip</code>.
         </p>
       </section>
 
@@ -172,7 +168,6 @@
             <input type="checkbox" checked={autostart.enabled} onchange={toggleAutostart} />
             Nach der Windows-Anmeldung starten
           </label>
-          <p class="muted hint">Tutti startet dann minimiert, sobald sich jemand an diesem PC anmeldet.</p>
         {:else}
           <p class="muted">Autostart gibt es nur für tutti-server.exe unter Windows.</p>
         {/if}

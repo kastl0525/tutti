@@ -55,14 +55,13 @@
   <div class="page-head">
     <div>
       <h1>Noten hochladen</h1>
-      <p>Ziel wählen, Datei hochladen – danach öffnet sich der Bildeditor mit allen Seiten.</p>
     </div>
   </div>
 
   {#if noBooks}
     <EmptyState
       title="Noch keine Marschbücher"
-      text="Zum Hochladen braucht es ein Marschbuch mit mindestens einem Marsch oder eine Konzertmappe mit mindestens einem Stück."
+      text="Zuerst ein Marschbuch mit einem Marsch anlegen."
     >
       <a class="btn btn-primary" href="#/buecher">Marschbuch anlegen</a>
       <a class="btn" href="#/konzertmappen">Konzertmappe anlegen</a>

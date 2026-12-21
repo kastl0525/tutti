@@ -217,10 +217,6 @@
   <div class="page-head">
     <div>
       <h1>Besetzungen</h1>
-      <p>
-        Welche Stimmen ein Marschbuch oder eine Konzertmappe braucht. Angezeigt und verteilt werden nur die Stimmen
-        der Besetzung.
-      </p>
     </div>
     <button type="button" class="btn btn-primary" onclick={() => open(null)}>Neue Besetzung</button>
   </div>
@@ -274,7 +270,7 @@
     {#if lineups.length === 0}
       <EmptyState
         title="Noch keine Besetzungen"
-        text="Ohne Besetzung zeigt ein Marschbuch alle Stimmen. Eine Besetzung, zum Beispiel „Kirche“, beschränkt ein Marschbuch auf einen Teil der Stimmen."
+        text="Ohne Besetzung zeigt ein Marschbuch alle Stimmen."
       />
     {:else}
       <ul class="lineups">
@@ -298,10 +294,7 @@
 
     <section class="custom" aria-labelledby="custom-h">
       <h2 id="custom-h">Eigene Stimmen</h2>
-      <p class="muted">
-        Stimmen, die es im Standardkatalog nicht gibt, zum Beispiel „Akkordeon“ oder „Horn 1+2“. Sie lassen sich in
-        Besetzungen wählen und Musikern zuweisen. Ein neuer Name erscheint auf den Geräten beim nächsten Synchronisieren.
-      </p>
+      <p class="muted">Stimmen außerhalb des Katalogs, z. B. „Akkordeon“ oder „Horn 1+2“.</p>
       {#if custom.length > 0}
         <ul class="parts-list">
           {#each custom as c (c.id)}

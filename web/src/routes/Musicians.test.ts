@@ -157,6 +157,6 @@ describe('Musicians', () => {
     mockApi(base({ 'GET /api/musicians': [], 'GET /api/devices': [] }));
     render(Musicians);
     const h = await screen.findByRole('heading', { name: 'Noch keine Musiker' });
-    expect(h.parentElement).toHaveTextContent(/synchronisiert/);
+    expect(h.parentElement).toHaveTextContent(/Synchronisieren/);
   });
 });

@@ -139,7 +139,7 @@ describe('Book', () => {
     await userEvent.type(screen.getByRole('searchbox', { name: 'Märsche durchsuchen' }), 'kaiser');
     expect(names()).toEqual(["Kaiser's / Marsch"]);
     expect(screen.queryByRole('button', { name: /nach unten/ })).toBeNull();
-    expect(screen.getByText(/Sortieren ist während der Suche ausgeschaltet/)).toBeInTheDocument();
+    expect(screen.getByText(/Sortieren nur ohne Suche/)).toBeInTheDocument();
   });
 
   it('label saves on change', async () => {
