@@ -47,6 +47,10 @@ Details: [docs/release.md](docs/release.md).
 
 Development commands are in [CLAUDE.md](CLAUDE.md). Every push runs the tests in GitHub Actions; every version tag builds a release.
 
+## Sheet music and copyright
+
+Tutti is only a tool, like a scanner. The band is responsible for what it uploads: only sheet music it may use digitally, e.g. public-domain works, its own arrangements, digitally purchased or licensed editions, or publisher's music with the publisher's permission. Tutti runs on the band's own PC and sends no data to third parties.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
