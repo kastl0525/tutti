@@ -1,0 +1,64 @@
+"""Autostart unter Windows: Eintrag im Autostart-Ordner des Benutzers (ohne Administratorrechte).
+
+Startet Tutti nach der Anmeldung minimiert. Nur für die gebaute exe;
+beim Start aus Python gibt es keinen Autostart.
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+ENTRY = "Tutti-Server.cmd"
+
+
+class Autostart:
+    def __init__(self, startup_dir: Path | None, exe: Path | None):
+        self.startup_dir = startup_dir
+        self.exe = exe
+
+    @property
+    def supported(self) -> bool:
+        return self.startup_dir is not None and self.exe is not None
+
+    @property
+    def _entry(self) -> Path | None:
+        return self.startup_dir / ENTRY if self.startup_dir else None
+
+    @property
+    def enabled(self) -> bool:
+        entry = self._entry
+        if not self.supported or entry is None or not entry.is_file():
+            return False
+        try:
+            return f'"{self.exe}"' in entry.read_text(encoding="utf-8")
+        except OSError:
+            return False
+
+    def enable(self) -> None:
+        if not self.supported:
+            raise RuntimeError("Autostart gibt es nur für tutti-server.exe unter Windows")
+        self.startup_dir.mkdir(parents=True, exist_ok=True)
+        # /min: Konsolenfenster minimiert; /d: Arbeitsordner = Ordner der exe (dort liegen die Daten)
+        text = f'@echo off\r\nstart "Tutti" /min /d "{self.exe.parent}" "{self.exe}"\r\n'
+        tmp = self._entry.with_suffix(".tmp")
+        tmp.write_text(text, encoding="utf-8")
+        tmp.replace(self._entry)
+
+    def disable(self) -> None:
+        if self._entry is not None:
+            self._entry.unlink(missing_ok=True)
+
+    def state(self) -> dict:
+        return {"supported": self.supported, "enabled": self.enabled}
+
+
+def default_autostart() -> Autostart:
+    if sys.platform != "win32" or not getattr(sys, "frozen", False):
+        return Autostart(None, None)
+    appdata = os.environ.get("APPDATA")
+    if not appdata:
+        return Autostart(None, None)
+    startup = Path(appdata) / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup"
+    return Autostart(startup, Path(sys.executable).resolve())

@@ -1,4 +1,4 @@
-"""Command line: `python -m tutti_server [serve|set-password|selftest]`."""
+"""Command line: `python -m tutti_server [serve|set-password|selftest|restore <zip>|autostart on|off]`."""
 from __future__ import annotations
 
 import argparse
@@ -115,12 +115,73 @@ def cmd_serve(settings) -> int:
     return 0
 
 
+def port_free(port: int) -> bool:
+    """True, wenn kein Tutti-Server (oder anderes Programm) den HTTP-Port belegt."""
+    import socket
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        try:
+            s.bind(("0.0.0.0", port))
+        except OSError:
+            return False
+    return True
+
+
+def cmd_restore(settings, file: str | None) -> int:
+    from pathlib import Path
+
+    from .backup import restore
+
+    if not file:
+        print("Aufruf: tutti-server.exe restore <backup.zip>  (Backups liegen in backups\\)", file=sys.stderr)
+        return 1
+    try:
+        kept = restore(settings, Path(file), port_free=lambda: port_free(settings.http_port))
+    except (OSError, ValueError, RuntimeError) as e:
+        print(f"Nicht wiederhergestellt: {e}", file=sys.stderr)
+        return 1
+    print(f"Backup {Path(file).name} wiederhergestellt.")
+    print(f"Die bisherigen Daten liegen in {kept} (kann gelöscht werden, wenn alles passt).")
+    return 0
+
+
+def autostart_for(settings):
+    from .autostart import default_autostart
+
+    return default_autostart()
+
+
+def cmd_autostart(settings, value: str | None) -> int:
+    a = autostart_for(settings)
+    if value not in ("on", "off"):
+        state = "an" if a.enabled else "aus"
+        print(f"Autostart ist {state}. Ändern: tutti-server.exe autostart on|off")
+        return 0
+    try:
+        a.enable() if value == "on" else a.disable()
+    except (OSError, RuntimeError) as e:
+        print(f"Autostart nicht geändert: {e}", file=sys.stderr)
+        return 1
+    print("Autostart an: Tutti startet nach der Windows-Anmeldung." if value == "on" else "Autostart aus.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="tutti-server", description="Tutti Notenserver")
-    parser.add_argument("command", nargs="?", default="serve", choices=["serve", "set-password", "selftest"])
+    parser.add_argument(
+        "command",
+        nargs="?",
+        default="serve",
+        choices=["serve", "set-password", "selftest", "restore", "autostart"],
+    )
+    parser.add_argument("arg", nargs="?", help="restore: Backup-Datei; autostart: on oder off")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     settings = load_settings()
+    if args.command == "restore":
+        return cmd_restore(settings, args.arg)
+    if args.command == "autostart":
+        return cmd_autostart(settings, args.arg)
     commands = {"serve": cmd_serve, "set-password": cmd_set_password, "selftest": cmd_selftest}
     return commands[args.command](settings)
 

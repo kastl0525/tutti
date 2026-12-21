@@ -34,8 +34,25 @@ def create_app(settings: Settings) -> Flask:
     conn.close()
     app.extensions["tutti_store"] = PageStore(settings.data_dir)
     app.extensions["tutti_editor"] = EditorSessions(settings.temp_dir)
+    from .autostart import default_autostart
 
-    from .api import auth, deps, device, devices, editor, library, lineups, meta, pages, pocketbook, web
+    app.extensions["tutti_autostart"] = default_autostart()
+
+    from .api import (
+        auth,
+        backup,
+        deps,
+        device,
+        devices,
+        editor,
+        library,
+        lineups,
+        meta,
+        pages,
+        pocketbook,
+        system,
+        web,
+    )
 
     app.before_request(auth.require_admin)
     app.register_blueprint(meta.bp)
@@ -47,6 +64,8 @@ def create_app(settings: Settings) -> Flask:
     app.register_blueprint(editor.bp)
     app.register_blueprint(pocketbook.bp)
     app.register_blueprint(lineups.bp)
+    app.register_blueprint(backup.bp)
+    app.register_blueprint(system.bp)
     app.register_blueprint(web.bp)  # zuletzt: Catch-all für die SPA
     app.teardown_appcontext(deps.close)
 
