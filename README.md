@@ -15,7 +15,7 @@ A self-hosted system for distributing sheet music to brass band musicians. The c
 - **Lineups** per march book (e.g. "Church", "Small band") and the band's **own parts** beyond the 30 standard parts; a book shows, accepts and distributes only the parts of its lineup
 - **Musicians** with their parts and devices: devices register themselves and are assigned to a musician in the web UI; the musician's parts apply to PocketBook and tablet alike. Tiles or list with search and filters
 - **Concert folders** for concerts and rehearsals (pieces in A4 portrait, numbered), tablet only
-- **Tablet app (Android)**: march books and concert folders, page turning by swipe, tap or pedal, two pages in landscape, colour markings ([docs/android.md](docs/android.md))
+- **Tablet app (Android)**: march books and concert folders, page turning by swipe, tap or pedal, two pages in landscape, pinch zoom, personal markings that stay on the tablet (pen, highlighter, eraser, musical symbols, text) ([docs/android.md](docs/android.md))
 - **One-click PocketBook install** over USB from the web UI: app with its own icon, home-screen bottom bar, band logo as sleep and power-off image
 - **Automatic server discovery** in the local network (UDP)
 - Login with brute-force throttling, daily backups, dark mode, WCAG 2.1 AA

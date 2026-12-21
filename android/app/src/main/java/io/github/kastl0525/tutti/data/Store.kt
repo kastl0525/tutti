@@ -110,32 +110,10 @@ class Store(context: Context) {
         return if (f.isFile) Annotations.fromJson(f.readText()) else emptyList()
     }
 
-    /** Inhalt der Datei (für den Server), null = keine Markierungen. */
-    @Synchronized
-    fun marksJson(pageId: Int): String? = annotationFile(pageId).takeIf { it.isFile }?.readText()
-
-    /** Vom Tablet geändert: speichern und zum Sichern auf dem Server vormerken. */
+    /** Markierungen einer Seite speichern (bleiben nur auf diesem Tablet). */
     @Synchronized
     fun saveMarks(pageId: Int, marks: List<Mark>) {
         writeMarks(pageId, if (marks.isEmpty()) null else Annotations.toJson(marks))
-        dirtyMarks = dirtyMarks + pageId
-    }
-
-    /** Vom Server übernommen (nicht vormerken). */
-    @Synchronized
-    fun applyRemoteMarks(pageId: Int, json: String?) {
-        writeMarks(pageId, json?.let { Annotations.toJson(Annotations.fromJson(it)) }?.takeIf { Annotations.fromJson(it).isNotEmpty() })
-    }
-
-    /** Nach erfolgreichem Sichern: nur austragen, wenn seither nichts mehr geändert wurde. */
-    @Synchronized
-    fun marksSaved(pageId: Int, sent: String?) {
-        if (marksJson(pageId) == sent) dirtyMarks = dirtyMarks - pageId
-    }
-
-    @Synchronized
-    fun dropDirty(pageId: Int) {
-        dirtyMarks = dirtyMarks - pageId
     }
 
     private fun writeMarks(pageId: Int, json: String?) {
@@ -152,33 +130,15 @@ class Store(context: Context) {
         }
     }
 
-    /** Seiten mit Änderungen, die noch nicht auf dem Server gesichert sind. */
-    var dirtyMarks: Set<Int>
-        @Synchronized get() = prefs.getStringSet("marks_dirty", emptySet())!!.mapNotNull { it.toIntOrNull() }.filter { it > 0 }.toSet()
-        @Synchronized set(v) = prefs.edit().putStringSet("marks_dirty", v.map(Int::toString).toSet()).apply()
-
-    /** Stand der Markierungen vom Server (rev). */
-    var marksRev: Long
-        get() = prefs.getLong("marks_rev", 0L)
-        set(v) = prefs.edit().putLong("marks_rev", v).apply()
-
-    /** Musiker, dem die Markierungen auf dem Tablet gehören. */
-    var marksOwner: String
-        get() = prefs.getString("marks_owner", "") ?: ""
-        set(v) = prefs.edit().putString("marks_owner", v).apply()
-
     /** Seiten-IDs mit Markierungen auf dem Tablet. */
     fun markedPages(): Set<Int> = File(root, "annotations").listFiles()
         ?.mapNotNull { f -> f.name.removeSuffix(".json").takeIf { f.name.endsWith(".json") }?.toIntOrNull() }
         ?.filter { it > 0 }?.toSet() ?: emptySet()
 
-    /** Anderer Musiker auf diesem Tablet: seine Markierungen gelten hier nicht mehr. */
-    @Synchronized
-    fun clearMarks() {
-        File(root, "annotations").deleteRecursively()
-        dirtyMarks = emptySet()
-        marksRev = 0
-    }
+    /** Seiten, deren Noten ersetzt wurden, während Markierungen darauf lagen: Hinweis „Markierungen prüfen“. */
+    var marksToCheck: Set<Int>
+        get() = prefs.getStringSet("marks_check", emptySet())!!.mapNotNull { it.toIntOrNull() }.filter { it > 0 }.toSet()
+        set(v) = prefs.edit().putStringSet("marks_check", v.map(Int::toString).toSet()).apply()
 
     // ---- Synchronisieren ----
 

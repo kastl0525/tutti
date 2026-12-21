@@ -73,6 +73,7 @@ Datenablage des Servers: `TUTTI_HOME` bzw. Ordner der exe bzw. aktuelles Verzeic
 - Besetzungsvarianten (`lineups`): ein Buch ist mit höchstens einer verknüpft (NULL = alle Stimmen); sie begrenzt Raster, Hochladen und Geräte-Sync. Noten außerhalb bleiben gespeichert, nur ausgeblendet.
 - Gerätedaten unter `/mnt/ext1/tutti/`, App heißt `tutti.app`. Tablet: App-interner Speicher `files/tutti/<stimme>/…`, nur Stimmen- und Seiten-IDs in Pfaden.
 - Seiten-IDs werden nie wiederverwendet (`AUTOINCREMENT`): Markierungen auf dem Tablet hängen an ihnen.
+- Markierungen sind persönlich und bleiben **nur auf dem Tablet**; der Server speichert und überträgt keine.
 - Tablet-APK im Release immer mit demselben Schlüssel (Secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`; `docs/release.md`), sonst lassen sich Updates nicht installieren.
 - Schema-Umstellung legt vorher einmalig `data/tutti.vor-v<N>.db` an.
 - App: `-std=c99`, muss mit SDK_481 gcc 4.8.1 bauen; das SDK kommt nie ins Repo.

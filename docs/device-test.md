@@ -55,7 +55,7 @@ APK aus dem Release (`tutti-<version>-android.apk`) oder dem CI-Artefakt `androi
 | T8 | Einstellungen › Server-Adresse von Hand eingeben, synchronisieren | Verbindung über die eingegebene Adresse | [ ] |
 | T9 | Ab der nächsten Version nach 2.4.4: neue APK über die vorhandene App installieren | Installation klappt ohne Deinstallieren; Noten und Markierungen sind noch da | [ ] |
 | T10 | Zwei Finger auf einer Seite auseinanderziehen, mit einem Finger verschieben, „100 %“ | Seite wird vergrößert und bleibt scharf, nie über den Rand hinaus; Blättern erst wieder bei 100 % | [ ] |
-| T11 | Zweites Tablet demselben Musiker zuordnen, synchronisieren; am ersten etwas markieren, Notenansicht verlassen, am zweiten synchronisieren | Die Markierung erscheint am zweiten Tablet; Synchronisieren meldet „Markierungen auf 1 Seite abgeglichen“ | [ ] |
+| T11 | Seite markieren; zweites Tablet desselben Musikers synchronisieren; dann im Web genau diese Seite neu hochladen (ersetzen) und das erste Tablet synchronisieren | Zweites Tablet hat keine Markierungen. Erstes: Sync meldet „1 Seite mit Markierungen hat neue Noten“; auf der Seite steht „Markierungen prüfen“, die Markierungen sind noch da; *Erledigt* blendet den Hinweis aus | [ ] |
 | T12 | Web: neue Seite für ein Stück hochladen; App schließen und nach 15 min wieder öffnen | Kopfzeile zeigt „Synchronisiert …“, dann „Stand hh:mm“; Karte und Stück tragen „neu“, nach dem Öffnen nicht mehr | [ ] |
 | T13 | Einstellungen › Speicher; Web: eine Stimme vom Musiker entfernen, synchronisieren | Speicher zeigt Noten und Markierungen; Noten der entfernten Stimme sind vom Tablet gelöscht | [ ] |
 | T14 | Noten offen lassen, nichts tun | Bildschirm bleibt an | [ ] |

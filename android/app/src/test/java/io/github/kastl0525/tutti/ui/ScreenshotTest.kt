@@ -69,7 +69,7 @@ class ScreenshotTest {
         store.assigned = mapOf("Horn_1" to "Horn 1", "Horn_2" to "Horn 2", "Tenorhorn_1" to "Tenorhorn 1")
         store.instrument = "Horn_1"
         store.musician = "Florian Kastl"
-        store.marksOwner = "Florian Kastl"
+        store.marksToCheck = setOf(13)
         store.server = io.github.kastl0525.tutti.core.ServerAddress("192.168.1.20", 5000)
         store.saveManifest("Horn_1", json)
         for ((id, konzert) in pageKinds) store.pageFile("Horn_1", id).writeBytes(fakeScore(id, konzert))
