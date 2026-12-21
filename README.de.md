@@ -49,6 +49,10 @@ Details: [docs/release.md](docs/release.md).
 
 Befehle für die Entwicklung stehen in [CLAUDE.md](CLAUDE.md). Jeder Push startet die Tests in GitHub Actions; jeder Versions-Tag baut ein Release.
 
+## Noten und Urheberrecht
+
+Tutti ist nur ein Werkzeug, so wie ein Scanner. Welche Noten hochgeladen werden, verantwortet die Kapelle: nur Noten, die sie digital nutzen darf, zum Beispiel gemeinfreie Werke, eigene Arrangements, digital gekaufte oder lizenzierte Ausgaben oder Verlagsnoten mit Zustimmung des Verlags. Tutti läuft auf dem eigenen PC der Kapelle und sendet keine Daten an Dritte.
+
 ## Lizenz
 
 MIT — siehe [LICENSE](LICENSE).
