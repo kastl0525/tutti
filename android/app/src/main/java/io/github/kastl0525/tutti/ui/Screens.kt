@@ -260,7 +260,14 @@ private fun SyncScreen(vm: AppViewModel) {
                     is SyncResult.Done -> {
                         Text("Synchronisiert", style = Type.h2, color = T.colors.text)
                         Text(doneText(r), style = Type.body, color = T.colors.muted)
-                        if (r.marksFailed) Text("Markierungen konnten nicht gesichert werden. Beim nächsten Synchronisieren wird es erneut versucht.", style = Type.ui, color = T.colors.danger)
+                        if (r.marksToCheck > 0) {
+                            Text(
+                                if (r.marksToCheck == 1) "1 Seite mit Markierungen hat neue Noten. Die Markierungen bleiben, beim Öffnen erscheint ein Hinweis."
+                                else "${r.marksToCheck} Seiten mit Markierungen haben neue Noten. Die Markierungen bleiben, beim Öffnen erscheint ein Hinweis.",
+                                style = Type.ui,
+                                color = T.colors.text,
+                            )
+                        }
                         Spacer(Modifier.height(Space.s3))
                         PrimaryButton("Fertig", vm::closeSync)
                     }
@@ -295,7 +302,6 @@ private fun doneText(r: SyncResult.Done): String {
     }
     if (r.newPieces > 0) parts += if (r.newPieces == 1) "1 Stück mit neuen Noten" else "${r.newPieces} Stücke mit neuen Noten"
     if (r.removed > 0) parts += if (r.removed == 1) "1 Seite entfernt" else "${r.removed} Seiten entfernt"
-    if (r.marks > 0) parts += if (r.marks == 1) "Markierungen auf 1 Seite abgeglichen" else "Markierungen auf ${r.marks} Seiten abgeglichen"
     return parts.joinToString(" · ")
 }
 
@@ -400,7 +406,7 @@ private fun SettingsScreen(vm: AppViewModel) {
                 }
                 Section("Speicher") {
                     Text(usage, style = Type.body, color = T.colors.text)
-                    Text("Noten nicht mehr zugewiesener Stimmen werden beim Synchronisieren gelöscht. Markierungen werden auf dem Server gesichert.", style = Type.ui, color = T.colors.muted)
+                    Text("Noten nicht mehr zugewiesener Stimmen werden beim Synchronisieren gelöscht. Markierungen bleiben nur auf diesem Tablet; beim Deinstallieren gehen sie verloren.", style = Type.ui, color = T.colors.muted)
                 }
                 Section("Gerät") {
                     Text("Seriennummer ${vm.store.serial}", style = Type.ui, color = T.colors.muted)

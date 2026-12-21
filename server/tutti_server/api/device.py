@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-import json
 import re
 import secrets
 from datetime import UTC, datetime
@@ -134,52 +133,3 @@ def page(page_id: int):
         raise ApiError(403, "not_in_lineup", "Seite gehört nicht zur Besetzung des Marschbuchs")
     return image_response(page_id)
 
-
-# ---- Markierungen (nur Tablet) ----
-
-MAX_ANNOTATION_BYTES = 256 * 1024
-
-
-def _musician_id() -> int:
-    if g.device.musician_id is None:
-        raise ApiError(403, "no_musician", "Gerät ist keinem Musiker zugeordnet")
-    return g.device.musician_id
-
-
-@bp.get("/annotations")
-def annotations():
-    mid = _musician_id()
-    try:
-        since = int(request.args.get("since", "0"))
-    except ValueError:
-        raise ApiError(400, "invalid", "since muss eine Zahl sein") from None
-    rows = repos().annotations.since(mid, max(since, 0))
-    return {
-        "rev": repos().annotations.latest(mid),
-        "annotations": [{"page_id": r["page_id"], "rev": r["rev"], "data": _marks(r["data"])} for r in rows],
-    }
-
-
-def _marks(text: str | None) -> dict | None:
-    return None if text is None else json.loads(text)
-
-
-def _valid_marks(data: object) -> bool:
-    return (isinstance(data, dict) and isinstance(data.get("v"), int) and not isinstance(data.get("v"), bool)
-            and isinstance(data.get("items"), list))
-
-
-@bp.put("/annotations/<int:page_id>")
-def save_annotations(page_id: int):
-    mid = _musician_id()
-    body = json_body()
-    data = body.get("data")
-    if data is not None and not _valid_marks(data):
-        raise ApiError(400, "invalid", "Markierungen haben ein unbekanntes Format")
-    text = None if data is None else json.dumps(data, separators=(",", ":"))
-    if text is not None and len(text.encode()) > MAX_ANNOTATION_BYTES:
-        raise ApiError(413, "too_large", "Zu viele Markierungen auf einer Seite")
-    p = repos().pages.get(page_id)
-    if p.instrument not in g.device.instruments:
-        raise ApiError(403, "instrument_not_assigned", "Seite gehört zu keiner zugewiesenen Stimme")
-    return {"page_id": page_id, "rev": repos().annotations.save(mid, page_id, text)}

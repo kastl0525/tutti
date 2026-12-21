@@ -10,7 +10,7 @@ from pathlib import Path
 from .catalog import instrument_ids
 from .resources import resource
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 BOOK_KINDS = ("marsch", "konzert")
 PLATFORMS = ("pocketbook", "android")
 CUSTOM_PREFIX = "Eigen_"
@@ -120,6 +120,8 @@ def init_db(conn: sqlite3.Connection) -> None:
         _add_column(conn, "devices", "platform", "TEXT NOT NULL DEFAULT 'pocketbook'")
         _musicians_from_devices(conn)
         _never_reuse_page_ids(conn)
+        # v5 → v6: Markierungen sind persönlich und bleiben auf dem Tablet; gesicherte werden gelöscht
+        conn.execute("DROP TABLE IF EXISTS annotations")
     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
 
@@ -643,31 +645,6 @@ class Lineups(_Repo):
         self.conn.execute("DELETE FROM lineups WHERE id = ?", (lineup_id,))
 
 
-class Annotations(_Repo):
-    """Markierungen je Musiker und Seite; rev ist eine laufende Nummer über alle Änderungen."""
-
-    def save(self, musician_id: int, page_id: int, data: str | None) -> int:
-        with transaction(self.conn):
-            rev = self.conn.execute("SELECT COALESCE(MAX(rev), 0) + 1 FROM annotations").fetchone()[0]
-            self.conn.execute(
-                """INSERT INTO annotations(musician_id, page_id, rev, data) VALUES (?, ?, ?, ?)
-                   ON CONFLICT (musician_id, page_id)
-                   DO UPDATE SET rev = excluded.rev, data = excluded.data, updated_at = datetime('now')""",
-                (musician_id, page_id, rev, data),
-            )
-        return rev
-
-    def since(self, musician_id: int, rev: int) -> list[sqlite3.Row]:
-        return self.conn.execute(
-            "SELECT page_id, rev, data FROM annotations WHERE musician_id = ? AND rev > ? ORDER BY rev",
-            (musician_id, rev),
-        ).fetchall()
-
-    def latest(self, musician_id: int) -> int:
-        row = self.conn.execute("SELECT MAX(rev) FROM annotations WHERE musician_id = ?", (musician_id,))
-        return row.fetchone()[0] or 0
-
-
 class Repos:
     def __init__(self, conn: sqlite3.Connection):
         self.conn = conn
@@ -678,4 +655,3 @@ class Repos:
         self.musicians = Musicians(conn)
         self.instruments = Instruments(conn)
         self.lineups = Lineups(conn)
-        self.annotations = Annotations(conn)

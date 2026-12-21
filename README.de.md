@@ -15,7 +15,7 @@ Ein selbst gehostetes System zum Verteilen von Noten an die Musikerinnen und Mus
 - **Besetzungen** je Marschbuch (z. B. „Kirche“, „Kleine Besetzung“) und **eigene Stimmen** zusätzlich zu den 30 Standardstimmen; ein Buch zeigt, nimmt und verteilt nur die Stimmen seiner Besetzung
 - **Musiker** mit ihren Stimmen und Geräten: Geräte melden sich selbst an und werden im Web einem Musiker zugeordnet; seine Stimmen gelten für PocketBook und Tablet. Kacheln oder Liste mit Suche und Filtern
 - **Konzertmappen** für Konzerte und Proben (Stücke im A4-Hochformat, nummeriert), nur auf dem Tablet
-- **Tablet-App (Android)**: Marschbücher und Konzertmappen, Blättern per Wischen, Tippen oder Pedal, zwei Seiten quer, farbige Markierungen ([docs/android.md](docs/android.md))
+- **Tablet-App (Android)**: Marschbücher und Konzertmappen, Blättern per Wischen, Tippen oder Pedal, zwei Seiten quer, Vergrößern mit zwei Fingern, persönliche Markierungen, die auf dem Tablet bleiben (Stift, Textmarker, Radierer, Musikzeichen, Text) ([docs/android.md](docs/android.md))
 - **PocketBook-Installation per USB** mit einem Klick im Web: App mit eigenem Symbol, Bodenleiste der Startseite, Kapellen-Logo als Standby- und Ausschaltbild
 - **Automatische Server-Erkennung** im Heimnetz (UDP)
 - Login mit Schutz gegen Durchprobieren, tägliche Backups, Dark Mode, WCAG 2.1 AA

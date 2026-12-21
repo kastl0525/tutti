@@ -21,8 +21,6 @@ import io.github.kastl0525.tutti.data.Store
 import io.github.kastl0525.tutti.data.Sync
 import io.github.kastl0525.tutti.data.SyncResult
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -85,8 +83,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var markedPages by mutableStateOf<Set<Int>>(emptySet())
         private set
 
-    /** Zähler, der sich ändert, wenn Markierungen vom Server übernommen wurden (Notenansicht lädt neu). */
-    var marksVersion by mutableStateOf(0)
+    /** Seiten, deren Noten ersetzt wurden, während Markierungen darauf lagen. */
+    var marksToCheck by mutableStateOf<Set<Int>>(emptySet())
         private set
 
     private val images = object : LruCache<String, ImageBitmap>(64 * 1024 * 1024) {
@@ -104,6 +102,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         manifest = instrument?.let(store::loadManifest)
         newPieces = instrument?.let(store::newPieces) ?: emptySet()
         markedPages = store.markedPages()
+        marksToCheck = store.marksToCheck
         val m = manifest
         if (m != null && m.books.none { it.kind == tab }) {
             m.books.firstOrNull()?.let { tab = it.kind }
@@ -166,7 +165,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 if (result is SyncResult.Done) {
                     images.evictAll()
                     reload()
-                    if (result.marks > 0) marksVersion++
                 }
                 quiet = when (result) {
                     is SyncResult.Done -> QuietSync.Ok(lastSyncLabel() ?: "Synchronisiert")
@@ -211,7 +209,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         syncUi = syncUi.copy(running = false, result = result)
         images.evictAll()
         reload()
-        if (result is SyncResult.Done && result.marks > 0) marksVersion++
         quiet = when (result) {
             is SyncResult.Done -> QuietSync.Ok(lastSyncLabel() ?: "Synchronisiert")
             is SyncResult.Failed -> QuietSync.Offline
@@ -284,34 +281,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun marks(pageId: Int): List<Mark> = store.loadMarks(pageId)
 
-    private var pushJob: Job? = null
-
-    /** Speichern und nach ein paar Sekunden Ruhe auf dem Server sichern (falls erreichbar). */
+    /** Markierungen speichern; sie bleiben nur auf diesem Tablet. */
     fun saveMarks(pageId: Int, marks: List<Mark>) {
         markedPages = if (marks.isEmpty()) markedPages - pageId else markedPages + pageId
+        if (marks.isEmpty()) marksChecked(pageId)
         viewModelScope.launch(Dispatchers.IO) { store.saveMarks(pageId, marks) }
-        pushJob?.cancel()
-        pushJob = viewModelScope.launch {
-            delay(5_000)
-            pushMarks()
-        }
     }
 
-    /** Beim Verlassen der Notenansicht: sofort sichern. */
-    fun flushMarks() {
-        if (pushJob?.isActive != true) return
-        pushJob?.cancel()
-        viewModelScope.launch { pushMarks() }
-    }
-
-    private suspend fun pushMarks() {
-        val server = store.server ?: return
-        if (store.token == null) return
-        if (!syncLock.tryLock()) return
-        try {
-            withContext(Dispatchers.IO) { runCatching { sync.syncMarks(Api(server, store.token)) } }
-        } finally {
-            syncLock.unlock()
-        }
+    /** Hinweis „Markierungen prüfen“ für diese Seite erledigt. */
+    fun marksChecked(pageId: Int) {
+        if (pageId !in marksToCheck) return
+        marksToCheck = marksToCheck - pageId
+        store.marksToCheck = marksToCheck
     }
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.0 (2026-12-21)
+
+- Markierungen sind persönlich und bleiben nur auf dem Tablet. Die Sicherung auf dem Server aus 2.5.0 ist wieder entfernt: keine Geräte-API `/api/device/annotations` mehr, und beim ersten Start löscht der Server alle dort gesicherten Markierungen (Datenbank-Schema v6; vorher Kopie `data/tutti.vor-v6.db`). Markierungen auf den Tablets bleiben unverändert.
+- Tablet-App: Wird im Web eine Seite ersetzt, auf der Markierungen liegen, bleiben sie stehen. Das Synchronisieren meldet es, und die Notenansicht zeigt auf der Seite „Markierungen prüfen“, bis *Erledigt* getippt wird.
+
 ## 2.5.0 (2026-12-21)
 
 - Tablet-App überarbeitet, nach dem Design System „Tutti“: Instrument Sans, Moos und Messing, Karten mit Rahmen. Marschbücher und Konzertmappen als Karten mit den ersten Nummern; Stücke mit Seitenzahl und „markiert“, ab 9 Stücken mit Suche nach Nummer oder Name; Stimmenwahl als Kacheln; Einstellungen in Abschnitten.

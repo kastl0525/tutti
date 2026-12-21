@@ -175,19 +175,11 @@ fun ScoreScreen(vm: AppViewModel, bookId: Int, pieceId: Int) {
             zoom = Zoom()
         }
     }
-    // Vom Server übernommene Markierungen neu laden
-    LaunchedEffect(vm.marksVersion) {
-        cache.clear()
-        version++
-    }
-    // Bildschirm bleibt an, solange Noten offen sind; beim Verlassen Markierungen sofort sichern.
+    // Bildschirm bleibt an, solange Noten offen sind.
     val view = LocalView.current
     DisposableEffect(Unit) {
         view.keepScreenOn = true
-        onDispose {
-            view.keepScreenOn = false
-            vm.flushMarks()
-        }
+        onDispose { view.keepScreenOn = false }
     }
 
     fun marksOf(id: Int): List<Mark> {
@@ -231,7 +223,7 @@ fun ScoreScreen(vm: AppViewModel, bookId: Int, pieceId: Int) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Space.s3),
             ) {
-                BackButton({ vm.flushMarks(); vm.back() }, color = Color(0xFF243A1C))
+                BackButton(vm::back, color = Color(0xFF243A1C))
                 Plaque(current.piece.label)
                 Text(
                     current.piece.name,
@@ -258,6 +250,22 @@ fun ScoreScreen(vm: AppViewModel, bookId: Int, pieceId: Int) {
                 }
             }
             HorizontalDivider(color = Line)
+        }
+        // Noten dieser Seite wurden im Web ersetzt: die Markierungen stammen von der alten Fassung
+        val toCheck = spreads.getOrNull(pager.currentPage).orEmpty().filter { it.pageId in vm.marksToCheck && marksOf(it.pageId).isNotEmpty() }
+        if (toCheck.isNotEmpty()) {
+            Row(
+                Modifier.fillMaxWidth().background(Color(0xFFFFF4D6)).padding(start = Space.s4, end = Space.s2).heightIn(min = ControlH),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "Noten dieser Seite wurden ersetzt. Markierungen prüfen: sie stammen von der alten Fassung.",
+                    Modifier.weight(1f),
+                    style = Type.ui,
+                    color = Color(0xFF2B2100),
+                )
+                QuietButton("Erledigt", { toCheck.forEach { vm.marksChecked(it.pageId) } }, color = Color(0xFF2B2100))
+            }
         }
         Box(Modifier.fillMaxSize()) {
             HorizontalPager(
@@ -339,7 +347,7 @@ fun ScoreScreen(vm: AppViewModel, bookId: Int, pieceId: Int) {
                         val (id, before) = undo.removeLastOrNull() ?: return@ToolPalette
                         setMarks(id, before, record = false)
                     },
-                    onDone = { editing = false; vm.flushMarks() },
+                    onDone = { editing = false },
                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Space.s5, start = Space.s4, end = Space.s4),
                 )
             }

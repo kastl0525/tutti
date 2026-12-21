@@ -31,4 +31,12 @@ class ChangesTest {
         val old = m(1 to listOf(PageRef(1, a), PageRef(2, a)))
         assertEquals(emptySet<Int>(), Changes.newPieces(old, m(1 to listOf(PageRef(1, a)))))
     }
+
+    @Test
+    fun replacedPagesAreThoseWithANewImage() {
+        val old = m(1 to listOf(PageRef(1, a), PageRef(2, a)), 2 to listOf(PageRef(3, a)))
+        val new = m(1 to listOf(PageRef(1, b), PageRef(2, a)), 2 to listOf(PageRef(4, a)))
+        assertEquals(setOf(1), Changes.replacedPages(old, new))
+        assertEquals(emptySet<Int>(), Changes.replacedPages(null, new))
+    }
 }
