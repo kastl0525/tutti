@@ -68,8 +68,7 @@
 
     {#if showSetup}
       <div class="notice notice-warn" role="alert">
-        Noch kein Passwort gesetzt. Am Server-PC einmalig
-        <code>tutti-server.exe set-password</code> ausführen, dann diese Seite neu laden.
+        Noch kein Passwort gesetzt. Im Tutti-Fenster am Server-PC festlegen, dann neu laden.
       </div>
     {:else if error}
       <div class="notice" role="alert" id="login-error">{error}</div>

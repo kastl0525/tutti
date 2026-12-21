@@ -1,6 +1,6 @@
 """Autostart unter Windows: Eintrag im Autostart-Ordner des Benutzers (ohne Administratorrechte).
 
-Startet Tutti nach der Anmeldung minimiert. Nur für die gebaute exe;
+Startet Tutti nach der Anmeldung als Symbol neben der Uhr. Nur für die gebaute exe;
 beim Start aus Python gibt es keinen Autostart.
 """
 
@@ -40,8 +40,8 @@ class Autostart:
         if not self.supported:
             raise RuntimeError("Autostart gibt es nur für tutti-server.exe unter Windows")
         self.startup_dir.mkdir(parents=True, exist_ok=True)
-        # /min: Konsolenfenster minimiert; /d: Arbeitsordner = Ordner der exe (dort liegen die Daten)
-        text = f'@echo off\r\nstart "Tutti" /min /d "{self.exe.parent}" "{self.exe}"\r\n'
+        # --tray: nur Symbol neben der Uhr; /d: Arbeitsordner = Ordner der exe (dort liegen die Daten)
+        text = f'@echo off\r\nstart "Tutti" /d "{self.exe.parent}" "{self.exe}" --tray\r\n'
         tmp = self._entry.with_suffix(".tmp")
         tmp.write_text(text, encoding="utf-8")
         tmp.replace(self._entry)

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.8.0 (2026-12-21)
+
+- **Server-Fenster statt Konsole**: Die exe öffnet ein kleines Tutti-Fenster mit Stand („Läuft“), Web-Adresse, *Weboberfläche öffnen* und *Beenden*, dazu Autostart, Protokoll und Datenordner. Schließen versteckt es; Tutti läuft als Symbol neben der Uhr weiter (Doppelklick öffnet das Fenster, Rechtsklick › Beenden). Ist der Port belegt, zeigt das Fenster den Grund und *Erneut versuchen*.
+- Das Passwort für die Weboberfläche wird beim ersten Start im Fenster festgelegt; `tutti-server.exe set-password` öffnet dasselbe Feld. Ein zweiter Start öffnet nur die Weboberfläche. Meldungen stehen in `logs\tutti.log`.
+- Autostart startet Tutti als Symbol neben der Uhr. Für Fehlersuche: `tutti-server.exe --konsole`.
+
 ## 2.7.1 (2026-12-21)
 
 - Weboberfläche knapper: keine Erklärsätze mehr unter Seitentiteln, kürzere leere Zustände und Hinweise (Musiker, Marschbücher, Konzertmappen, Besetzungen, Hochladen, Einstellungen, PocketBook-Installation, Übersicht). Neue Regel „Nicht übererklären“ in `docs/wording.md`.

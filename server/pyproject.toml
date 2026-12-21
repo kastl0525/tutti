@@ -14,6 +14,7 @@ dependencies = [
     "Pillow>=11.0",
     "pypdfium2>=4.30",
     "psutil>=6.0",
+    "pystray>=0.19; sys_platform == 'win32'",
 ]
 
 [project.optional-dependencies]
@@ -23,7 +24,7 @@ dev = ["pytest>=8", "ruff>=0.6"]
 packages = ["tutti_server", "tutti_server.api"]
 
 [tool.setuptools.package-data]
-tutti_server = ["*.sql", "*.json"]
+tutti_server = ["*.sql", "*.json", "assets/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

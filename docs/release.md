@@ -5,12 +5,8 @@
 Jedes Release auf GitHub enthält `tutti-server-<version>-windows.exe` – eine einzelne Datei, Python muss nicht installiert sein.
 
 1. Einen Ordner anlegen, z. B. `C:\tutti`, und die `.exe` dorthin kopieren. Datenbank, Notenbilder (`data\`), Backups (`backups\`) und Temp-Dateien landen **neben der exe**.
-2. Einmalig das Web-Passwort setzen – in einer Eingabeaufforderung im Ordner:
-   ```cmd
-   tutti-server.exe set-password
-   ```
-   Benutzername (Standard `kapellmeister`) und Passwort (mindestens 8 Zeichen) eingeben. Ein späterer Passwortwechsel meldet alle Browser ab.
-3. Server per Doppelklick auf die exe starten. Das Konsolenfenster zeigt Version, Adressen der Web-Oberfläche und einen Hinweis, falls noch kein Passwort gesetzt ist. Beenden mit Strg+C oder Fenster schließen.
+2. Die exe per Doppelklick starten. Es öffnet sich das Tutti-Fenster; beim ersten Start fragt es nach Benutzername (Standard `kapellmeister`) und Passwort (mindestens 8 Zeichen) für die Weboberfläche. Später ändern: `tutti-server.exe set-password` öffnet dasselbe Feld (meldet alle Browser ab).
+3. Das Fenster zeigt, ob Tutti läuft, die Web-Adresse, *Weboberfläche öffnen* und *Beenden*, dazu Autostart, Protokoll (`logs\tutti.log`) und Datenordner. Schließen versteckt es nur: Tutti läuft als Symbol neben der Uhr weiter (Doppelklick öffnet das Fenster, Rechtsklick › Beenden). Ein zweiter Doppelklick auf die exe öffnet nur die Weboberfläche. Für Fehlersuche: `tutti-server.exe --konsole` startet ohne Fenster mit Ausgaben in der Eingabeaufforderung.
 4. Beim ersten Start fragt die Windows-Firewall nach: **Private Netzwerke erlauben**. Benötigt werden eingehend:
    - TCP **5000** (Web-Oberfläche und Geräte-Sync)
    - UDP **5001** und **47801** (Server-Erkennung: Anfrage der PocketBooks; einer der beiden genügt)

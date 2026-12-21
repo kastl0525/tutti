@@ -12,6 +12,7 @@ datas = [
     (str(PKG / "schema.sql"), "."),
     (str(ROOT / "shared" / "instruments.json"), "."),
     (str(ROOT / "VERSION"), "."),
+    (str(PKG / "assets"), "tutti_server/assets"),
     (str(WEB_DIST), "web_dist"),
     (str(ROOT / "docs" / "brand" / "pocketbook" / "tutti.bmp"), "pocketbook"),
     (str(ROOT / "docs" / "brand" / "pocketbook" / "tutti_f.bmp"), "pocketbook"),
@@ -44,8 +45,8 @@ a = Analysis(  # noqa: F821
     [str(ROOT / "server" / "pyinstaller_entry.py")],
     pathex=[str(ROOT / "server")],
     datas=datas,
-    hiddenimports=["cheroot.wsgi", "pypdfium2_raw", "psutil"],
-    excludes=["tkinter", "pytest"],
+    hiddenimports=["cheroot.wsgi", "pypdfium2_raw", "psutil", "pystray._win32"],
+    excludes=["pytest"],
 )
 pyz = PYZ(a.pure)  # noqa: F821
 exe = EXE(  # noqa: F821
@@ -54,7 +55,7 @@ exe = EXE(  # noqa: F821
     a.binaries,
     a.datas,
     name="tutti-server",
-    console=True,
+    console=False,  # Fenster statt Konsole (tutti_server/window.py); Befehle schreiben in die aufrufende Konsole
     icon=str(ROOT / "docs" / "brand" / "tutti-icon.ico"),
     version=str(VERSION_FILE),
     upx=False,

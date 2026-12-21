@@ -12,7 +12,7 @@ Fehler immer als `{"error": {"code": str, "message": str}}`:
 | 404 | `not_found`, `unknown_instrument` | gibt es nicht |
 | 409 | `conflict` | Name doppelt (ohne Groß/Klein) oder Reihenfolge passt nicht zum aktuellen Stand |
 | 429 | `too_many_attempts` | 5 Fehlversuche in 5 min je IP; Header `Retry-After` |
-| 503 | `not_configured` | kein Passwort gesetzt → `tutti-server set-password` |
+| 503 | `not_configured` | kein Passwort gesetzt → im Tutti-Fenster am Server-PC festlegen (oder `tutti-server set-password`) |
 
 ## Allgemein und Login
 

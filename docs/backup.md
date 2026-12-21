@@ -14,7 +14,7 @@ Nach jedem Backup kopiert der Server das Zip dorthin; dort bleiben ebenfalls die
 
 ## Wiederherstellen
 
-1. Tutti-Server beenden (Konsolenfenster schließen oder Strg+C).
+1. Tutti beenden: im Tutti-Fenster *Beenden* (oder Symbol neben der Uhr › Beenden).
 2. Im Ordner von Tutti eine Eingabeaufforderung öffnen (Adressleiste im Explorer: `cmd` eintippen, Enter).
 3. `tutti-server.exe restore backups\tutti-20261221-030000.zip` (bzw. den Pfad zur Kopie am zweiten Ort).
 4. Tutti wieder starten.
@@ -25,6 +25,6 @@ Nach dem Wiederherstellen synchronisieren die Geräte ganz normal; Seiten, die e
 
 ## Autostart
 
-Unter **Einstellungen › Autostart** „Nach der Windows-Anmeldung starten“ anhaken (oder `tutti-server.exe autostart on`, ausschalten mit `off`). Tutti legt dazu `Tutti-Server.cmd` in den Autostart-Ordner des angemeldeten Benutzers und startet nach der Anmeldung minimiert; Administratorrechte sind nicht nötig. Wird die exe verschoben, den Autostart einmal aus- und wieder einschalten.
+Unter **Einstellungen › Autostart** „Nach der Windows-Anmeldung starten“ anhaken (oder `tutti-server.exe autostart on`, ausschalten mit `off`). Tutti legt dazu `Tutti-Server.cmd` in den Autostart-Ordner des angemeldeten Benutzers und startet nach der Anmeldung als Symbol neben der Uhr; Administratorrechte sind nicht nötig. Wird die exe verschoben, den Autostart einmal aus- und wieder einschalten.
 
 Damit Tutti nach einem Stromausfall ohne Zutun läuft, zusätzlich in Windows die automatische Anmeldung des Benutzers einrichten (Windows-Einstellung, nicht Teil von Tutti).
