@@ -11,7 +11,7 @@ server/                      # Python-Paket tutti_server (Flask, cheroot, Pillow
   tutti_server/
     __main__.py              # serve (Standard) | set-password | selftest
     app.py config.py catalog.py errors.py resources.py version.py
-    db.py schema.sql         # SQLite (Schema v5), Repositories (Books, Marches, Pages, Devices, Musicians, Instruments, Lineups, Annotations)
+    db.py schema.sql         # SQLite (Schema v6), Repositories (Books, Marches, Pages, Devices, Musicians, Instruments, Lineups)
     store.py                 # Seitenbilder data/pages/<page_id>.png, SHA-256, PageService
     auth.py                  # Web-Login, Session-Secret in data/auth.json, LoginThrottle
     images.py editor.py      # EditOps, PDF-Import, Editor-Sitzungen in temp/editor/<uuid>/
