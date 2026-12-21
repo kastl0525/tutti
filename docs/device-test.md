@@ -50,7 +50,12 @@ APK aus dem Release (`tutti-<version>-android.apk`) oder dem CI-Artefakt `androi
 | T3 | Web: Konzertmappe mit zwei Stücken anlegen, A4-PDF für die Stimme hochladen; Tablet und PocketBook synchronisieren | Tablet: Reiter „Marschbücher“ und „Konzertmappen“, Stücke mit Nummer; PocketBook: Konzertmappe erscheint nicht | [ ] |
 | T4 | Stück öffnen, wischen, am rechten/linken Rand tippen, Bluetooth-Pedal oder Tastatur (Bild ↓, Pfeiltasten) | Blättert seitenweise, am Ende eines Stücks weiter zum nächsten; Kopfzeile zeigt Nummer, Name, Seite | [ ] |
 | T5 | Konzertmappe auf Seite 3 hochkant öffnen, Tablet quer drehen, in der Mitte tippen, wieder hochkant drehen | Quer liegen die Seiten 3 und 4 nebeneinander; der Tipp in der Mitte blendet nur die Kopfzeile aus bzw. ein; hochkant wieder Seite 3 | [ ] |
-| T6 | Stift Rot wählen, etwas markieren, Textmarker, Rückgängig, Fertig; App schließen und neu öffnen | Markierungen bleiben auf der Seite, auch nach Sync; Wischen ist beim Zeichnen gesperrt | [ ] |
+| T6 | *Markieren*: Stift Rot (Strich breit), Textmarker, Zeichen „mf“ und Fermate antippen, Text „nur 1×“, Radierer über eine Linie, Rückgängig, Fertig; App schließen und neu öffnen | Alles bleibt auf der Seite; Wischen ist beim Markieren gesperrt; Rückgängig holt die radierte Linie zurück | [ ] |
 | T7 | WLAN aus, App öffnen | Noten bleiben lesbar; Sync meldet „Kein Tutti-Server im WLAN gefunden“ | [ ] |
 | T8 | Einstellungen › Server-Adresse von Hand eingeben, synchronisieren | Verbindung über die eingegebene Adresse | [ ] |
 | T9 | Ab der nächsten Version nach 2.4.4: neue APK über die vorhandene App installieren | Installation klappt ohne Deinstallieren; Noten und Markierungen sind noch da | [ ] |
+| T10 | Zwei Finger auf einer Seite auseinanderziehen, mit einem Finger verschieben, „100 %“ | Seite wird vergrößert und bleibt scharf, nie über den Rand hinaus; Blättern erst wieder bei 100 % | [ ] |
+| T11 | Zweites Tablet demselben Musiker zuordnen, synchronisieren; am ersten etwas markieren, Notenansicht verlassen, am zweiten synchronisieren | Die Markierung erscheint am zweiten Tablet; Synchronisieren meldet „Markierungen auf 1 Seite abgeglichen“ | [ ] |
+| T12 | Web: neue Seite für ein Stück hochladen; App schließen und nach 15 min wieder öffnen | Kopfzeile zeigt „Synchronisiert …“, dann „Stand hh:mm“; Karte und Stück tragen „neu“, nach dem Öffnen nicht mehr | [ ] |
+| T13 | Einstellungen › Speicher; Web: eine Stimme vom Musiker entfernen, synchronisieren | Speicher zeigt Noten und Markierungen; Noten der entfernten Stimme sind vom Tablet gelöscht | [ ] |
+| T14 | Noten offen lassen, nichts tun | Bildschirm bleibt an | [ ] |

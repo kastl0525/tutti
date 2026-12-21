@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.5.0 (2026-12-21)
+
+- Tablet-App überarbeitet, nach dem Design System „Tutti“: Instrument Sans, Moos und Messing, Karten mit Rahmen. Marschbücher und Konzertmappen als Karten mit den ersten Nummern; Stücke mit Seitenzahl und „markiert“, ab 9 Stücken mit Suche nach Nummer oder Name; Stimmenwahl als Kacheln; Einstellungen in Abschnitten.
+- Markieren ausgebaut: Werkzeugleiste mit Stift (vier Farben, drei Strichstärken), Textmarker, Radierer, Musikzeichen (Atemzeichen, Fermate, Brille, pp bis ff, Crescendo, Decrescendo) und Text; Rückgängig gilt auch für den Radierer. Seiten lassen sich mit zwei Fingern vergrößern, auch beim Markieren. Der Bildschirm bleibt an, solange Noten offen sind.
+- Markierungen werden auf dem Server gesichert, je Musiker: ein zweites Tablet oder eine Neuinstallation bekommt sie beim Synchronisieren. Vorhandene Markierungen werden beim ersten Synchronisieren hochgeladen. Neue Geräte-API `GET/PUT /api/device/annotations` (`docs/api.md`), Datenbank-Schema v5 (vorher Kopie `data/tutti.vor-v5.db`).
+- Synchronisieren bequemer: Die App synchronisiert beim Öffnen und nach längerer Pause von selbst im Hintergrund und zeigt den Stand in der Kopfzeile. Stücke mit neuen Noten tragen „neu“, bis sie geöffnet werden. Noten nicht mehr zugewiesener Stimmen werden vom Tablet gelöscht; die Einstellungen zeigen den belegten Speicher.
+- Enthält 2.4.4 (fester Signierschlüssel, Seiten-IDs nie doppelt, Blättern bei zwei Seiten, Drehen).
+
 ## 2.4.4 (2026-12-21)
 
 - Tablet-App: Updates lassen sich über die vorhandene App installieren, Noten und Markierungen bleiben. Bisher war jedes Release anders signiert. **Fassungen bis 2.4.3 einmal deinstallieren**, dann 2.4.4 installieren.
