@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.1 (2026-12-21)
+
+- Weboberfläche knapper: keine Erklärsätze mehr unter Seitentiteln, kürzere leere Zustände und Hinweise (Musiker, Marschbücher, Konzertmappen, Besetzungen, Hochladen, Einstellungen, PocketBook-Installation, Übersicht). Neue Regel „Nicht übererklären“ in `docs/wording.md`.
+
 ## 2.7.0 (2026-12-21)
 
 - **Sicherung an einem zweiten Ort**: Im Web unter *Einstellungen* einen Ordner auf USB-Stick oder Netzlaufwerk eintragen; jedes Backup wird dorthin kopiert (die letzten sieben bleiben). *Jetzt sichern* macht sofort ein Backup. Die Übersicht meldet, wenn Backups nur auf dem PC liegen oder die Kopie fehlschlug.

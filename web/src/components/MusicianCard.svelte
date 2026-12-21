@@ -59,7 +59,7 @@
   <div class="block">
     <h3>Stimmen</h3>
     {#if noParts}
-      <p class="note">Noch keine Stimme. Sie gilt dann für alle Geräte von {musician.name}.</p>
+      <p class="note">Noch keine Stimme.</p>
     {/if}
     <div class="chips">
       {#each musician.instruments as id (id)}
@@ -93,7 +93,7 @@
   <div class="block">
     <h3>Geräte</h3>
     {#if musician.devices.length === 0}
-      <p class="note">Noch kein Gerät. Neue Geräte oben zuordnen.</p>
+      <p class="note">Noch kein Gerät.</p>
     {:else}
       <ul class="devices">
         {#each musician.devices as d (d.id)}

@@ -48,7 +48,7 @@
       out.push({
         key: 'backup-copy',
         title: 'Backup-Kopie fehlgeschlagen',
-        detail: `${backup.copy.error}. USB-Stick eingesteckt, Netzlaufwerk verbunden?`,
+        detail: backup.copy.error,
         action: 'Sicherung ansehen',
         href: '#/einstellungen',
         primary: true,
@@ -58,7 +58,7 @@
       out.push({
         key: `dev-${d.id}`,
         title: `Neues Gerät: ${deviceLabel(d)}`,
-        detail: `${deviceSerial(d)}. Gehört noch zu keinem Musiker.`,
+        detail: deviceSerial(d),
         action: 'Musiker zuordnen',
         href: '#/musiker',
         primary: true,
@@ -104,8 +104,8 @@
         key: `app-${d.id}`,
         title: `${deviceLabel(d)} von ${d.musician_name} hat noch App ${d.app_version}`,
         detail: tablet
-          ? `Der Server hat ${serverVersion}. Die Tablet-App bietet das Update beim Öffnen an.`
-          : `Der Server hat ${serverVersion}. PocketBook per USB anschließen und unter Musiker neu installieren.`,
+          ? `Server hat ${serverVersion}. Das Tablet bietet das Update an.`
+          : `Server hat ${serverVersion}. Per USB aktualisieren.`,
         action: tablet ? 'Musiker ansehen' : 'Per USB aktualisieren',
         href: '#/musiker',
       });
@@ -114,7 +114,7 @@
       out.push({
         key: 'backup-only-here',
         title: 'Backups liegen nur auf diesem PC',
-        detail: 'Fällt die Festplatte aus, sind Noten und Backups weg.',
+        detail: 'Bei einem Festplattenschaden sind die Noten weg.',
         action: 'Zweiten Ort einstellen',
         href: '#/einstellungen',
       });
@@ -167,7 +167,7 @@
       <section class="todo" aria-labelledby="todo-h">
         <h1 id="todo-h">Zu erledigen</h1>
         {#if todos.length === 0}
-          <p class="done">Alles erledigt: Alle Musiker haben Stimmen, alle Märsche und Stücke haben Noten.</p>
+          <p class="done">Alles erledigt.</p>
         {:else}
           <ul>
             {#each todos as t (t.key)}

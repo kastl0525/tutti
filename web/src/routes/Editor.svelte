@@ -209,7 +209,7 @@
   {#if !info}
     <h1>Bearbeitung nicht mehr verfügbar</h1>
     <p class="muted" style="margin: var(--space-2) 0 var(--space-4)">
-      Diese Editor-Sitzung ist abgelaufen oder wurde in einem anderen Tab geöffnet. Die Datei erneut hochladen.
+      Sitzung abgelaufen. Datei erneut hochladen.
     </p>
     <a class="btn btn-primary" href="#/hochladen">Noten hochladen</a>
   {:else}

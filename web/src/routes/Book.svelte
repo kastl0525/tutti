@@ -298,7 +298,7 @@
     {#if marches.length === 0}
       <EmptyState
         title={`Noch keine ${t.pieces}`}
-        text={`Oben ${t.firstPiece} anlegen, danach die Noten je Stimme hochladen.`}
+        text={`Oben ${t.firstPiece} anlegen.`}
       />
     {:else}
       <div class="toolbar">
@@ -312,7 +312,7 @@
         <button type="button" class="btn" onclick={numberAll} disabled={!canSort}>Automatisch nummerieren</button>
       </div>
       {#if !canSort}
-        <p class="hint muted" role="status">Sortieren ist während der Suche ausgeschaltet.</p>
+        <p class="hint muted" role="status">Sortieren nur ohne Suche.</p>
       {/if}
       {#if shown.length === 0}
         <p class="muted">{t.noPiece} passt zu „{query}“.</p>
@@ -358,7 +358,7 @@
         {/if}
       </section>
     {:else if marches.length > 0}
-      <p class="detail detail-empty muted">Links {t.aPiece} wählen, um zu sehen, welche Stimmen schon Noten haben.</p>
+      <p class="detail detail-empty muted">Links {t.aPiece} wählen.</p>
     {/if}
     </div>
   {/if}

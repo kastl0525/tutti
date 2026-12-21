@@ -13,7 +13,7 @@ describe('PocketBookInstall', () => {
   it('explains how to connect when no PocketBook is attached', async () => {
     mockApi({ 'GET /api/pocketbook': { bundled: true, band_logo: false, devices: [] } });
     render(PocketBookInstall);
-    expect(await screen.findByText(/Kein PocketBook per USB angeschlossen/)).toBeInTheDocument();
+    expect(await screen.findByText(/Kein PocketBook gefunden/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Erneut suchen' })).toBeInTheDocument();
     await expectNoA11yViolations();
   });

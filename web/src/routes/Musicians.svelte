@@ -208,8 +208,7 @@
     <div>
       <h1>Musiker</h1>
       <p>
-        {plural(musicians.length, 'Musiker', 'Musiker')} mit {plural(deviceCount - unassigned.length, 'Gerät', 'Geräten')}.
-        Stimmen gelten für alle Geräte eines Musikers.
+        {plural(musicians.length, 'Musiker', 'Musiker')} mit {plural(deviceCount - unassigned.length, 'Gerät', 'Geräten')}
       </p>
     </div>
     <button type="button" class="btn btn-sm" onclick={load}>Aktualisieren</button>
@@ -223,7 +222,7 @@
     {#if unassigned.length}
       <section class="card new" aria-labelledby="new-devices-h">
         <h2 id="new-devices-h">Neue Geräte</h2>
-        <p class="muted">Diese Geräte haben sich angemeldet und gehören noch niemandem.</p>
+        <p class="muted">Noch keinem Musiker zugeordnet.</p>
         <ul>
           {#each unassigned as d (d.id)}
             <li>
@@ -302,7 +301,7 @@
     {#if musicians.length === 0 && unassigned.length === 0}
       <EmptyState
         title="Noch keine Musiker"
-        text="Oben Musiker anlegen und ihnen Stimmen zuweisen. Ein PocketBook oder Tablet erscheint hier unter „Neue Geräte“, sobald es zum ersten Mal synchronisiert (Gerät und PC im selben WLAN)."
+        text="Oben Musiker anlegen. Geräte erscheinen nach dem ersten Synchronisieren unter „Neue Geräte“."
       />
     {:else if filtering && shown.length === 0}
       <p class="muted">Kein Musiker passt zu Suche und Filter.</p>

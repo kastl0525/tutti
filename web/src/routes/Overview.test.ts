@@ -59,7 +59,7 @@ describe('Overview', () => {
     });
     render(Overview);
     expect(
-      await screen.findByText('Alles erledigt: Alle Musiker haben Stimmen, alle Märsche und Stücke haben Noten.'),
+      await screen.findByText('Alles erledigt.'),
     ).toBeInTheDocument();
   });
 });

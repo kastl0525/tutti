@@ -158,7 +158,7 @@
     {/if}
   </div>
   <div class="below">
-    <p id="crop-help" class="help muted">Rahmen ziehen; Pfeiltasten verschieben, Umschalt+Pfeile ändern die Größe.</p>
+    <p id="crop-help" class="help muted">Rahmen ziehen oder Pfeiltasten (mit Umschalt: Größe).</p>
     <button type="button" class="btn btn-sm" onclick={() => onchange(null)} disabled={!crop}>Zuschnitt zurücksetzen</button>
   </div>
 </div>
