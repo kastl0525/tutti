@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.7.0 (2026-12-21)
+
+- **Sicherung an einem zweiten Ort**: Im Web unter *Einstellungen* einen Ordner auf USB-Stick oder Netzlaufwerk eintragen; jedes Backup wird dorthin kopiert (die letzten sieben bleiben). *Jetzt sichern* macht sofort ein Backup. Die Übersicht meldet, wenn Backups nur auf dem PC liegen oder die Kopie fehlschlug.
+- **Wiederherstellen**: `tutti-server.exe restore <backup.zip>` prüft das Backup und spielt es zurück; die bisherigen Daten bleiben in `data.vor-wiederherstellung-<zeit>` (`docs/backup.md`).
+- **Autostart**: Im Web unter *Einstellungen* oder mit `tutti-server.exe autostart on|off`; Tutti startet nach der Windows-Anmeldung minimiert.
+- **App-Versionen**: Geräte melden ihre App-Version; das Web zeigt sie bei jedem Gerät, markiert veraltete mit „Update fällig“ und listet sie in der Übersicht. Datenbank-Schema v7 (vorher Kopie `data/tutti.vor-v7.db`).
+- **Tablet-Update über den Server**: Die exe bringt die Tablet-App mit; Tablets mit älterer App zeigen „Neue App-Version“ und installieren sie mit einem Tipp. Das PocketBook weist nach dem Synchronisieren auf eine neuere Version hin (Aktualisieren weiter per USB).
+- **Tablet**: Gesetzte Zeichen und Texte lassen sich verschieben; Tippen auf einen Text ändert oder löscht ihn.
+- `docs/architecture.md` auf den heutigen Stand gebracht (Musiker, Tablet, Konzertmappen); GitHub Actions auf aktuelle Versionen.
+
 ## 2.6.0 (2026-12-21)
 
 - Markierungen sind persönlich und bleiben nur auf dem Tablet. Die Sicherung auf dem Server aus 2.5.0 ist wieder entfernt: keine Geräte-API `/api/device/annotations` mehr, und beim ersten Start löscht der Server alle dort gesicherten Markierungen (Datenbank-Schema v6; vorher Kopie `data/tutti.vor-v6.db`). Markierungen auf den Tablets bleiben unverändert.
