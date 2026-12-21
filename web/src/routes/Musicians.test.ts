@@ -52,6 +52,15 @@ const base = (over: Record<string, unknown> = {}) => ({
 });
 
 describe('Musicians', () => {
+  it('zeigt die App-Version und ein fälliges Update', async () => {
+    const old = { ...pb, app_version: '2.6.0' };
+    mockApi(base({ 'GET /api/musicians': [{ ...florian, devices: [old] }], 'GET /api/devices': [old], 'GET /api/version': { version: '2.7.0', api: 2 } }));
+    render(Musicians);
+    expect(await screen.findByText(/App 2\.6\.0/)).toBeInTheDocument();
+    expect(screen.getByText('Update fällig')).toBeInTheDocument();
+  });
+
+
   it('shows musicians with parts and devices, and new devices on top', async () => {
     mockApi(base());
     render(Musicians);

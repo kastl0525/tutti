@@ -3,6 +3,7 @@
   import {
     listMusicians,
     listDevices,
+    getVersion,
     createMusician,
     renameMusician,
     setMusicianInstruments,
@@ -57,6 +58,7 @@
       /* ohne Speicher: nur für diesen Besuch */
     }
   }
+  let serverVersion = $state('');
   let query = $state('');
   let filter = $state<MusicianFilter>('alle');
   let register = $state('');
@@ -68,6 +70,9 @@
   async function load() {
     try {
       [musicians, devices] = await Promise.all([listMusicians(), listDevices()]);
+      serverVersion = await getVersion()
+        .then((v) => v.version)
+        .catch(() => '');
       loadError = '';
     } catch (e) {
       loadError = errorText(e, 'Musiker konnten nicht geladen werden');
@@ -317,6 +322,7 @@
             onrename={(n) => rename(m, n)}
             onunassign={(d) => assign(d, null)}
             ondelete={() => remove(m)}
+            {serverVersion}
           />
         {/each}
       </div>

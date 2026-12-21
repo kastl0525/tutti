@@ -63,3 +63,45 @@ describe('Overview', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('Overview: Sicherung und App-Versionen', () => {
+  it('meldet fehlende Kopie, fehlgeschlagene Kopie und alte Apps', async () => {
+    const backup = { last: null, last_size: 0, count: 0, keep: 7, dir: 'C:\\tutti\\backups', copy_dir: null, copy: null };
+    const old = [
+      { ...devices[1], app_version: '2.6.0', platform: 'android', model: 'SM-X200', last_seen: iso(1) },
+      { ...devices[2], app_version: '2.7.0' },
+    ];
+    mockApi({
+      'GET /api/books': [],
+      'GET /api/devices': old,
+      'GET /api/musicians': musicians.slice(0, 2),
+      'GET /api/backup': backup,
+      'GET /api/version': { version: '2.7.0', api: 2 },
+    });
+    render(Overview);
+    const todo = await screen.findByRole('region', { name: 'Zu erledigen' });
+    const items = await within(todo).findAllByRole('listitem');
+    expect(items.map((i) => i.querySelector('.t')?.textContent)).toEqual([
+      'Tablet SM-X200 von Florian hat noch App 2.6.0',
+      'Backups liegen nur auf diesem PC',
+    ]);
+    expect(within(items[1]).getByRole('link', { name: 'Zweiten Ort einstellen' })).toHaveAttribute('href', '#/einstellungen');
+  });
+
+  it('fehlgeschlagene Kopie steht oben', async () => {
+    const backup = {
+      last: null, last_size: 0, count: 1, keep: 7, dir: 'x', copy_dir: 'E:\\T',
+      copy: { at: '2026-12-21T03:00:00', ok: false, error: 'nicht erreichbar' },
+    };
+    mockApi({
+      'GET /api/books': [],
+      'GET /api/devices': [],
+      'GET /api/musicians': [],
+      'GET /api/backup': backup,
+      'GET /api/version': { version: '2.7.0', api: 2 },
+    });
+    render(Overview);
+    const items = await within(await screen.findByRole('region', { name: 'Zu erledigen' })).findAllByRole('listitem');
+    expect(items[0]).toHaveTextContent('Backup-Kopie fehlgeschlagen');
+  });
+});

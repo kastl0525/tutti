@@ -1,5 +1,5 @@
 // Hash-Router: #/login, #/uebersicht, #/buecher, #/buecher/:bookId, #/maersche/:marchId,
-// #/konzertmappen, #/hochladen, #/editor/:sid, #/musiker (alt: #/geraete), #/besetzungen. Optionaler Verlassen-Schutz (Editor).
+// #/konzertmappen, #/hochladen, #/editor/:sid, #/musiker (alt: #/geraete), #/besetzungen, #/einstellungen. Optionaler Verlassen-Schutz (Editor).
 import { writable, type Readable } from 'svelte/store';
 
 export type RouteName =
@@ -13,6 +13,7 @@ export type RouteName =
   | 'concerts'
   | 'musicians'
   | 'lineups'
+  | 'settings'
   | 'notfound';
 
 export interface Route {
@@ -56,6 +57,8 @@ export function parse(hash: string): Route {
         return r('musicians');
       case 'besetzungen':
         return r('lineups');
+      case 'einstellungen':
+        return r('settings');
     }
     return r('notfound');
   }

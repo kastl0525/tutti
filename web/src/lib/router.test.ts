@@ -21,6 +21,7 @@ describe('parse', () => {
     expect(parse('#/musiker')).toMatchObject({ name: 'musicians' });
     expect(parse('#/konzertmappen')).toMatchObject({ name: 'concerts' });
     expect(parse('#/besetzungen')).toMatchObject({ name: 'lineups' });
+    expect(parse('#/einstellungen')).toMatchObject({ name: 'settings' });
   });
   it('empty hash goes to books', () => {
     expect(parse('')).toMatchObject({ name: 'home' });
