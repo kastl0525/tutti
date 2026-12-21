@@ -10,6 +10,9 @@ plugins {
 val tuttiVersion: String = File(rootDir, "../VERSION").readText().trim()
 val versionParts = tuttiVersion.split(".").map { it.toIntOrNull() ?: 0 }
 
+// Fester Schlüssel für Releases (docs/release.md); ohne ihn signiert der Debug-Schlüssel (CI, lokale Builds).
+val releaseKeystore: String? = System.getenv("TUTTI_KEYSTORE")?.takeIf { it.isNotBlank() }
+
 android {
     namespace = "io.github.kastl0525.tutti"
     compileSdk = 34
@@ -22,11 +25,21 @@ android {
         versionName = tuttiVersion
     }
 
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = File(releaseKeystore)
+                storePassword = System.getenv("TUTTI_KEYSTORE_PASSWORD")
+                keyAlias = "tutti"
+                keyPassword = System.getenv("TUTTI_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Ohne eigenen Schlüssel signiert der Debug-Schlüssel (Installation per Datei, nicht über den Play Store).
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
         }
     }
     compileOptions {

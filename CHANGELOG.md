@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.4.4 (2026-12-21)
+
+- Tablet-App: Updates lassen sich über die vorhandene App installieren, Noten und Markierungen bleiben. Bisher war jedes Release anders signiert. **Fassungen bis 2.4.3 einmal deinstallieren**, dann 2.4.4 installieren.
+- Tablet-App: Markierungen einer gelöschten Seite tauchen nicht mehr auf einer neu hochgeladenen auf. Der Server vergibt Seiten-IDs nicht mehr doppelt (Datenbank-Schema v4; vor der Umstellung entsteht die Kopie `data/tutti.vor-v4.db`).
+- Tablet-App: Bei zwei Seiten nebeneinander blättert nur noch ein Tipp am Bildschirmrand, nicht mehr in der Mitte.
+- Tablet-App: Beim Drehen des Tablets bleibt die aufgeschlagene Seite sichtbar.
+
 ## 2.4.3 (2026-12-20)
 
 - Abstände der Weboberfläche einheitlich im 4-px-Raster: neue Tokens `--space-1` bis `--space-10` (je 4 px mehr), alle Abstände, Innenabstände und Ränder kommen daraus statt aus einzelnen Pixelwerten. Buttons sind so hoch wie Eingabefelder (42 px), damit Suchfeld, Auswahllisten und Buttons in einer Zeile bündig sind (z. B. Kacheln/Liste bei Musikern, „Automatisch nummerieren“). Editor und Seitenansicht passen weiterhin ohne Scrollen auf 1440 × 900.

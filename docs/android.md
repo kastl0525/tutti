@@ -4,7 +4,7 @@ Für Sitzkonzerte und Proben: zeigt Marschbücher und Konzertmappen der Stimmen 
 
 ## Installation
 
-`tutti-<version>-android.apk` aus dem Release auf das Tablet laden und öffnen. Android fragt einmal, ob Installationen aus dieser Quelle erlaubt sind. Die APK ist mit dem Debug-Schlüssel des Builds signiert (kein Play Store); ein Update wird einfach drüber installiert.
+`tutti-<version>-android.apk` aus dem Release auf das Tablet laden und öffnen. Android fragt einmal, ob Installationen aus dieser Quelle erlaubt sind. Ein Update wird einfach drüber installiert, Noten und Markierungen bleiben. Ausnahme: Fassungen bis 2.4.3 waren je Release anders signiert und müssen vor 2.4.4 einmal deinstalliert werden; dabei gehen die Markierungen verloren.
 
 ## Ablauf
 
@@ -15,7 +15,7 @@ Für Sitzkonzerte und Proben: zeigt Marschbücher und Konzertmappen der Stimmen 
 ## Bedienung
 
 - Reiter *Marschbücher* und *Konzertmappen*, darin Märsche bzw. Stücke mit Nummer.
-- Blättern: wischen, am linken/rechten Rand tippen oder per Pedal/Tastatur (Bild ↑/↓, Pfeiltasten, Leertaste). Am Ende eines Stücks geht es mit dem nächsten weiter. Tippen in der Mitte blendet die Kopfzeile aus.
+- Blättern: wischen, am linken/rechten Bildschirmrand tippen oder per Pedal/Tastatur (Bild ↑/↓, Pfeiltasten, Leertaste). Am Ende eines Stücks geht es mit dem nächsten weiter. Tippen in der Mitte blendet die Kopfzeile aus.
 - Konzertmappen quer: zwei A4-Seiten nebeneinander.
 - Markieren: Stift Rot, Blau, Grün oder Textmarker wählen, zeichnen, *Rückgängig*, *Fertig*. Markierungen bleiben auf dem Tablet (je Seite), auch nach einem Sync.
 

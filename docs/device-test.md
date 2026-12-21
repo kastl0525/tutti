@@ -49,7 +49,8 @@ APK aus dem Release (`tutti-<version>-android.apk`) oder dem CI-Artefakt `androi
 | T2 | Web › Musiker: Tablet unter „Neue Geräte“ dem Musiker zuordnen, der schon das PocketBook hat; am Tablet „Erneut synchronisieren“ | Dieselbe Stimme wie am PocketBook, Noten werden geladen, „Synchronisiert“ | [ ] |
 | T3 | Web: Konzertmappe mit zwei Stücken anlegen, A4-PDF für die Stimme hochladen; Tablet und PocketBook synchronisieren | Tablet: Reiter „Marschbücher“ und „Konzertmappen“, Stücke mit Nummer; PocketBook: Konzertmappe erscheint nicht | [ ] |
 | T4 | Stück öffnen, wischen, am rechten/linken Rand tippen, Bluetooth-Pedal oder Tastatur (Bild ↓, Pfeiltasten) | Blättert seitenweise, am Ende eines Stücks weiter zum nächsten; Kopfzeile zeigt Nummer, Name, Seite | [ ] |
-| T5 | Tablet quer halten (Konzertmappe) | Zwei A4-Seiten nebeneinander | [ ] |
+| T5 | Konzertmappe auf Seite 3 hochkant öffnen, Tablet quer drehen, in der Mitte tippen, wieder hochkant drehen | Quer liegen die Seiten 3 und 4 nebeneinander; der Tipp in der Mitte blendet nur die Kopfzeile aus bzw. ein; hochkant wieder Seite 3 | [ ] |
 | T6 | Stift Rot wählen, etwas markieren, Textmarker, Rückgängig, Fertig; App schließen und neu öffnen | Markierungen bleiben auf der Seite, auch nach Sync; Wischen ist beim Zeichnen gesperrt | [ ] |
 | T7 | WLAN aus, App öffnen | Noten bleiben lesbar; Sync meldet „Kein Tutti-Server im WLAN gefunden“ | [ ] |
 | T8 | Einstellungen › Server-Adresse von Hand eingeben, synchronisieren | Verbindung über die eingegebene Adresse | [ ] |
+| T9 | Ab der nächsten Version nach 2.4.4: neue APK über die vorhandene App installieren | Installation klappt ohne Deinstallieren; Noten und Markierungen sind noch da | [ ] |
