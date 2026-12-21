@@ -2,7 +2,7 @@ import sqlite3
 
 import pytest
 
-from tutti_server.db import ConflictError, NotFoundError, Repos, connect, init_db
+from tutti_server.db import SCHEMA_VERSION, ConflictError, NotFoundError, Repos, connect, init_db
 
 
 @pytest.fixture
@@ -21,7 +21,7 @@ def book(repos):
 def test_schema_version(tmp_path):
     conn = connect(tmp_path / "t.db")
     init_db(conn)
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == 4
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
     init_db(conn)  # idempotent
     assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
 
@@ -162,6 +162,6 @@ def test_migrates_v3_pages_without_losing_any(tmp_path):
     r.books.delete(march.book_id)  # Löschen läuft weiter bis zu den Seiten durch
     assert conn.execute("SELECT COUNT(*) FROM pages").fetchone()[0] == 0
     conn.close()
-    old = sqlite3.connect(tmp_path / "v3.vor-v4.db")
+    old = sqlite3.connect(tmp_path / "v3.vor-v5.db")
     assert old.execute("SELECT COUNT(*) FROM pages").fetchone()[0] == 2
     old.close()
