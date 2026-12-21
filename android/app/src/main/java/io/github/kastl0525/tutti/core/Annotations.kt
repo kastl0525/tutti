@@ -48,6 +48,23 @@ enum class Width(val value: Float, val label: String) {
     BREIT(0.007f, "Breit"),
 }
 
+/** Größen für Zeichen und Text (relativ zur Seitenbreite). */
+enum class MarkSize(val stamp: Float, val note: Float, val label: String) {
+    KLEIN(0.028f, 0.018f, "Klein"),
+    MITTEL(0.04f, 0.024f, "Mittel"),
+    GROSS(0.06f, 0.034f, "Groß"),
+    ;
+
+    companion object {
+        /** Nächstliegende Größe eines gesetzten Zeichens oder Texts. */
+        fun of(m: Mark): MarkSize = when (m) {
+            is Stamp -> entries.minBy { kotlin.math.abs(it.stamp - m.size) }
+            is Note -> entries.minBy { kotlin.math.abs(it.note - m.size) }
+            is Stroke -> MITTEL
+        }
+    }
+}
+
 object Annotations {
     /** Stiftfarben: Rot, Blau, Grün, Schwarz. */
     val COLORS = listOf(0xFFD32F2FL, 0xFF1565C0L, 0xFF2E7D32L, 0xFF1C1C1CL)
@@ -57,8 +74,8 @@ object Annotations {
     const val MARKER = 0x66FFD600L
     const val MARKER_WIDTH = 0.018f
 
-    const val STAMP_SIZE = 0.04f
-    const val NOTE_SIZE = 0.024f
+    val STAMP_SIZE = MarkSize.MITTEL.stamp
+    val NOTE_SIZE = MarkSize.MITTEL.note
     const val MAX_TEXT = 200
 
     fun isMarker(color: Long) = (color ushr 24) < 0xFF
@@ -149,6 +166,13 @@ object Annotations {
     fun moved(m: Mark, dx: Float, dy: Float): Mark = when (m) {
         is Stamp -> m.copy(x = (m.x + dx).coerceIn(0f, 1f), y = (m.y + dy).coerceIn(0f, 1f))
         is Note -> m.copy(x = (m.x + dx).coerceIn(0f, 1f), y = (m.y + dy).coerceIn(0f, 1f))
+        is Stroke -> m
+    }
+
+    /** Zeichen oder Text in einer anderen Größe; Linien bleiben, wie sie sind. */
+    fun resized(m: Mark, size: MarkSize): Mark = when (m) {
+        is Stamp -> m.copy(size = size.stamp)
+        is Note -> m.copy(size = size.note)
         is Stroke -> m
     }
 

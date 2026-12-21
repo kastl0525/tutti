@@ -108,4 +108,31 @@ class AnnotationsTest {
         val line = Stroke(red, 0.004f, listOf(0.1f to 0.5f))
         assertEquals(line, Annotations.moved(line, 0.1f, 0.1f))
     }
+
+    @Test
+    fun threeSizesForSymbolsAndText() {
+        assertTrue(MarkSize.KLEIN.stamp < MarkSize.MITTEL.stamp && MarkSize.MITTEL.stamp < MarkSize.GROSS.stamp)
+        assertTrue(MarkSize.KLEIN.note < MarkSize.MITTEL.note && MarkSize.MITTEL.note < MarkSize.GROSS.note)
+        assertEquals(Annotations.STAMP_SIZE, MarkSize.MITTEL.stamp, 1e-6f)
+        assertEquals(Annotations.NOTE_SIZE, MarkSize.MITTEL.note, 1e-6f)
+    }
+
+    @Test
+    fun resizingKeepsEverythingElse() {
+        val s = Annotations.resized(Stamp(Symbol.F, 0.4f, 0.5f, 0.04f, red), MarkSize.GROSS) as Stamp
+        assertEquals(MarkSize.GROSS.stamp, s.size, 1e-6f)
+        assertEquals(0.4f, s.x, 1e-6f)
+        val n = Annotations.resized(Note("pp", 0.1f, 0.1f, 0.024f, red), MarkSize.KLEIN) as Note
+        assertEquals(MarkSize.KLEIN.note, n.size, 1e-6f)
+        assertEquals("pp", n.text)
+        val line = Stroke(red, 0.004f, listOf(0.1f to 0.5f))
+        assertEquals(line, Annotations.resized(line, MarkSize.GROSS))
+    }
+
+    @Test
+    fun sizeOfExistingMarkIsRecognised() {
+        assertEquals(MarkSize.GROSS, MarkSize.of(Stamp(Symbol.P, 0f, 0f, MarkSize.GROSS.stamp, red)))
+        assertEquals(MarkSize.KLEIN, MarkSize.of(Note("x", 0f, 0f, MarkSize.KLEIN.note, red)))
+        assertEquals(MarkSize.MITTEL, MarkSize.of(Stamp(Symbol.P, 0f, 0f, 0.041f, red)))
+    }
 }
