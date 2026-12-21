@@ -130,7 +130,8 @@ private fun LibraryScreen(vm: AppViewModel) {
 @Composable
 private fun BookCard(b: Book, newCount: Int, onClick: () -> Unit) {
     Card(Modifier.fillMaxWidth().heightIn(min = 148.dp), onClick = onClick) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
+        // feste Höhe, damit Karten mit und ohne „neu“ gleich aussehen
+        Row(Modifier.heightIn(min = 28.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
             Text(kindName(b.kind), Modifier.weight(1f), style = Type.sm, color = T.colors.muted)
             if (newCount > 0) Chip("$newCount neu", brass = true)
         }
