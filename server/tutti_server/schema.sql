@@ -37,8 +37,9 @@ CREATE TABLE IF NOT EXISTS marches (
     UNIQUE (book_id, name COLLATE NOCASE)
 );
 
+-- IDs nie wiederverwenden: Markierungen auf dem Tablet hängen an der Seiten-ID
 CREATE TABLE IF NOT EXISTS pages (
-    id          INTEGER PRIMARY KEY,
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
     march_id    INTEGER NOT NULL REFERENCES marches(id) ON DELETE CASCADE,
     instrument  TEXT NOT NULL,
     number      INTEGER NOT NULL,
@@ -72,3 +73,15 @@ CREATE TABLE IF NOT EXISTS devices (
     musician_id INTEGER REFERENCES musicians(id) ON DELETE SET NULL,  -- NULL: neues Gerät, noch niemandem zugeordnet
     platform    TEXT NOT NULL DEFAULT 'pocketbook'                    -- 'pocketbook' | 'android'
 );
+
+-- Markierungen vom Tablet, je Musiker und Seite (alle Tablets eines Musikers teilen sie).
+-- rev wächst bei jeder Änderung; data NULL = gelöscht (damit andere Tablets es mitbekommen).
+CREATE TABLE IF NOT EXISTS annotations (
+    musician_id INTEGER NOT NULL REFERENCES musicians(id) ON DELETE CASCADE,
+    page_id     INTEGER NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+    rev         INTEGER NOT NULL,
+    data        TEXT,
+    updated_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (musician_id, page_id)
+);
+CREATE INDEX IF NOT EXISTS annotations_by_rev ON annotations(musician_id, rev);

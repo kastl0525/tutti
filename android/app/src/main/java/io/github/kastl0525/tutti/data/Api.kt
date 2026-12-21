@@ -1,5 +1,6 @@
 package io.github.kastl0525.tutti.data
 
+import io.github.kastl0525.tutti.core.MarkSync
 import io.github.kastl0525.tutti.core.Protocol
 import io.github.kastl0525.tutti.core.ServerAddress
 import org.json.JSONObject
@@ -77,5 +78,15 @@ class Api(private val server: ServerAddress, private val token: String?) {
     fun page(pageId: Int): ByteArray {
         require(pageId > 0)
         return call(open("/api/device/pages/$pageId")) { it.inputStream.use { s -> s.readBytes() } }
+    }
+
+    /** Markierungen des Musikers, geändert nach [since] (JSON, siehe MarkSync.parse). */
+    fun annotations(since: Long): String =
+        call(open("/api/device/annotations?since=${since.coerceAtLeast(0)}")) { it.inputStream.use { s -> s.readBytes().decodeToString() } }
+
+    /** Markierungen einer Seite sichern ([marksJson] null = löschen) → neue rev. */
+    fun putAnnotations(pageId: Int, marksJson: String?): Long {
+        require(pageId > 0)
+        return json(open("/api/device/annotations/$pageId", "PUT"), MarkSync.body(marksJson)).getLong("rev")
     }
 }

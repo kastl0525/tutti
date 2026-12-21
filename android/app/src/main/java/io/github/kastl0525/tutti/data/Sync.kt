@@ -1,13 +1,23 @@
 package io.github.kastl0525.tutti.data
 
+import io.github.kastl0525.tutti.core.Changes
 import io.github.kastl0525.tutti.core.Manifest
+import io.github.kastl0525.tutti.core.MarkSync
 import io.github.kastl0525.tutti.core.ServerAddress
 import io.github.kastl0525.tutti.core.SyncPlan
 import io.github.kastl0525.tutti.core.sha256Hex
 import java.io.File
 
 sealed interface SyncResult {
-    data class Done(val downloaded: Int, val unchanged: Int, val removed: Int) : SyncResult
+    /** [newPieces]: Stücke/Märsche mit neuen Noten; [marks]: Seiten mit Markierungen gesichert/übernommen; [marksFailed]: Markierungen nicht abgeglichen. */
+    data class Done(
+        val downloaded: Int,
+        val unchanged: Int,
+        val removed: Int,
+        val newPieces: Int = 0,
+        val marks: Int = 0,
+        val marksFailed: Boolean = false,
+    ) : SyncResult
     data class Waiting(val detail: String) : SyncResult
     data object PickInstrument : SyncResult
     data class Failed(val message: String, val detail: String = "") : SyncResult
@@ -50,6 +60,8 @@ class Sync(private val store: Store, private val discovery: Discovery) {
         found.firstOrNull { it.address == server }?.let { store.serverName = it.name }
         store.musician = me.musician
         store.assigned = me.labels
+        adoptMarks(me.musician)
+        store.removeOtherInstruments(me.instruments)
 
         if (me.instruments.isEmpty()) {
             return SyncResult.Waiting(
@@ -119,8 +131,73 @@ class Sync(private val store: Store, private val discovery: Discovery) {
             }
             progress(i + 1, plan.download.size)
         }
+        val previous = store.loadManifest(instrument)
         store.saveManifest(instrument, json)
         for (id in plan.remove) store.pageFile(instrument, id).delete()
-        return SyncResult.Done(plan.download.size, plan.unchanged, plan.remove.size)
+        val pieceIds = remote.books.flatMap { b -> b.pieces.map { it.id } }.toSet()
+        val fresh = Changes.newPieces(previous, remote)
+        store.setNewPieces(instrument, (store.newPieces(instrument) + fresh) intersect pieceIds)
+        store.lastSync = System.currentTimeMillis()
+        status("Markierungen werden abgeglichen …", "")
+        val marks = runCatching { syncMarks(api) }
+        return SyncResult.Done(
+            plan.download.size,
+            plan.unchanged,
+            plan.remove.size,
+            newPieces = fresh.size,
+            marks = marks.getOrDefault(0),
+            marksFailed = marks.isFailure,
+        )
+    }
+
+    /**
+     * Markierungen gehören dem Musiker. Erstes Mal (Version ≤ 2.4): alle vorhandenen zum Sichern vormerken.
+     * Anderer Musiker auf dem Tablet: die alten gelten nicht mehr.
+     */
+    private fun adoptMarks(musician: String) {
+        if (musician.isEmpty() || musician == store.marksOwner) return
+        if (store.marksOwner.isEmpty()) {
+            store.dirtyMarks = store.dirtyMarks + store.markedPages()
+        } else {
+            store.clearMarks()
+        }
+        store.marksOwner = musician
+    }
+
+    /**
+     * Erst geänderte Seiten hochladen, dann Änderungen anderer Tablets übernehmen.
+     * Gibt die Zahl der gesicherten und übernommenen Seiten zurück; Netzfehler werfen ApiException.
+     */
+    fun syncMarks(api: Api): Int {
+        if (store.musician.isEmpty() || store.marksOwner != store.musician) return 0
+        var count = 0
+        val pushed = HashMap<Int, Long>()
+        for (pageId in store.dirtyMarks.sorted()) {
+            val sent = store.marksJson(pageId)
+            try {
+                pushed[pageId] = api.putAnnotations(pageId, sent)
+                store.marksSaved(pageId, sent)
+                count++
+            } catch (e: ApiException) {
+                when {
+                    e.status == 0 || e.status >= 500 -> throw e
+                    e.status == 404 -> {
+                        // Seite gibt es nicht mehr
+                        store.applyRemoteMarks(pageId, null)
+                        store.dropDirty(pageId)
+                    }
+                    e.code == "no_musician" -> return count
+                    else -> store.dropDirty(pageId) // z. B. Stimme nicht mehr zugewiesen: bleibt nur lokal
+                }
+            }
+        }
+        val (rev, rows) = MarkSync.parse(api.annotations(store.marksRev))
+        for (row in MarkSync.toApply(rows, store.dirtyMarks)) {
+            if (pushed[row.pageId] == row.rev) continue
+            store.applyRemoteMarks(row.pageId, row.data)
+            count++
+        }
+        store.marksRev = rev
+        return count
     }
 }

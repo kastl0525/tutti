@@ -1,10 +1,12 @@
 package io.github.kastl0525.tutti.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,41 +15,51 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.kastl0525.tutti.BuildConfig
 import io.github.kastl0525.tutti.core.Book
 import io.github.kastl0525.tutti.core.BookKind
+import io.github.kastl0525.tutti.core.Piece
 import io.github.kastl0525.tutti.data.SyncResult
 
 @Composable
 fun TuttiApp(vm: AppViewModel) {
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    Surface(Modifier.fillMaxSize(), color = T.colors.bg) {
         when (val s = vm.screen) {
             Screen.Library -> LibraryScreen(vm)
             is Screen.BookView -> BookScreen(vm, s.bookId)
@@ -59,266 +71,344 @@ fun TuttiApp(vm: AppViewModel) {
     }
 }
 
-@Composable
-private fun Header(title: String, onBack: (() -> Unit)?, actions: @Composable () -> Unit = {}) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (onBack != null) TextButton(onClick = onBack) { Text("‹ Zurück", fontSize = 17.sp) }
-        Text(
-            title,
-            Modifier.weight(1f).padding(horizontal = 8.dp),
-            fontSize = 24.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        actions()
-    }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+private fun count(kind: BookKind, n: Int) = when (kind) {
+    BookKind.KONZERT -> if (n == 1) "1 Stück" else "$n Stücke"
+    BookKind.MARSCH -> if (n == 1) "1 Marsch" else "$n Märsche"
 }
 
-/** Messing-Plakette mit der Nummer, wie im Web und auf der Marschkarte. */
-@Composable
-fun Plaque(label: String, big: Boolean = false) {
-    val empty = label.isEmpty()
-    Box(
-        Modifier
-            .widthIn(min = if (big) 64.dp else 52.dp)
-            .height(if (big) 44.dp else 38.dp)
-            .background(if (empty) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.secondary, RoundedCornerShape(6.dp))
-            .padding(horizontal = 8.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            if (empty) "–" else label,
-            color = if (empty) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSecondary,
-            fontWeight = FontWeight.Bold,
-            fontSize = if (big) 22.sp else 18.sp,
-        )
-    }
-}
+private fun kindName(kind: BookKind) = if (kind == BookKind.KONZERT) "Konzertmappe" else "Marschbuch"
+
+// ---- Bibliothek ----
 
 @Composable
 private fun LibraryScreen(vm: AppViewModel) {
     val m = vm.manifest
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Header("Tutti", onBack = null) {
-            Text(
-                vm.store.label(vm.instrument),
-                Modifier.padding(end = 8.dp)
-                    .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(999.dp))
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                fontWeight = FontWeight.SemiBold,
-            )
-            OutlinedButton(onClick = vm::startSync) { Text("Synchronisieren") }
-            TextButton(onClick = { vm.open(Screen.Settings) }) { Text("Einstellungen") }
+        TopBar("Tutti", subtitle = vm.store.musician.ifEmpty { "Noten" }) {
+            if (vm.instrument != null) PartPill(vm.store.label(vm.instrument)) { vm.open(Screen.PickInstrument) }
+            SyncPill(vm.quiet, vm::startSync)
+            IconButton(onClick = { vm.open(Screen.Settings) }, Modifier.size(ControlH)) {
+                Icon(Icons.Filled.Settings, contentDescription = "Einstellungen", tint = T.colors.text)
+            }
         }
-        val kinds = m?.books?.map { it.kind }?.distinct() ?: emptyList()
+        if (vm.quiet == QuietSync.Offline) {
+            Notice("Server nicht erreichbar. Die Noten auf dem Tablet bleiben lesbar.", action = "Erneut versuchen", onAction = vm::startSync)
+        }
         if (m == null || m.books.isEmpty()) {
-            Empty(
-                if (vm.instrument == null) "Noch keine Stimme gewählt." else "Noch keine Noten auf dem Tablet.",
-                "Jetzt synchronisieren lädt die Noten vom Tutti-Server im WLAN.",
+            EmptyState(
+                if (vm.instrument == null) "Noch keine Stimme gewählt" else "Noch keine Noten auf dem Tablet",
+                "Synchronisieren lädt die Noten vom Server im WLAN.",
                 "Jetzt synchronisieren",
                 vm::startSync,
             )
             return@Column
         }
+        val kinds = m.books.map { it.kind }.distinct().sortedBy { it.ordinal }
         if (kinds.size > 1) {
-            TabRow(selectedTabIndex = if (vm.tab == BookKind.MARSCH) 0 else 1) {
-                Tab(selected = vm.tab == BookKind.MARSCH, onClick = { vm.tab = BookKind.MARSCH }, text = { Text("Marschbücher", fontSize = 17.sp) })
-                Tab(selected = vm.tab == BookKind.KONZERT, onClick = { vm.tab = BookKind.KONZERT }, text = { Text("Konzertmappen", fontSize = 17.sp) })
-            }
+            Segmented(
+                listOf(BookKind.MARSCH to "Marschbücher", BookKind.KONZERT to "Konzertmappen"),
+                vm.tab,
+                { vm.tab = it },
+                Modifier.padding(horizontal = Space.s6, vertical = Space.s2),
+            )
         }
         val books = m.books.filter { it.kind == vm.tab || kinds.size == 1 }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp)) {
-            items(books, key = { it.id }) { b -> BookRow(b) { vm.open(Screen.BookView(b.id)) } }
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(300.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = Space.s6, end = Space.s6, top = Space.s3, bottom = Space.s8),
+            horizontalArrangement = Arrangement.spacedBy(Space.s4),
+            verticalArrangement = Arrangement.spacedBy(Space.s4),
+        ) {
+            items(books, key = { it.id }) { b ->
+                BookCard(b, newCount = b.pieces.count { it.id in vm.newPieces }) { vm.open(Screen.BookView(b.id)) }
+            }
         }
     }
 }
 
 @Composable
-private fun BookRow(b: Book, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 24.dp, vertical = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(b.name, Modifier.weight(1f), fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-        val n = b.pieces.size
-        val word = if (b.kind == BookKind.KONZERT) (if (n == 1) "Stück" else "Stücke") else (if (n == 1) "Marsch" else "Märsche")
-        Text("$n $word", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 17.sp)
+private fun BookCard(b: Book, newCount: Int, onClick: () -> Unit) {
+    Card(Modifier.fillMaxWidth().heightIn(min = 148.dp), onClick = onClick) {
+        // feste Höhe, damit Karten mit und ohne „neu“ gleich aussehen
+        Row(Modifier.heightIn(min = 28.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
+            Text(kindName(b.kind), Modifier.weight(1f), style = Type.sm, color = T.colors.muted)
+            if (newCount > 0) Chip("$newCount neu", brass = true)
+        }
+        Text(b.name, style = Type.h2, color = T.colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.weight(1f, fill = false))
+        // Die ersten Nummern als kleine Plaketten: so erkennt man das Buch wie am Pult
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.s1), verticalAlignment = Alignment.CenterVertically) {
+            b.pieces.take(5).forEach { p -> MiniPlaque(p.label) }
+            Spacer(Modifier.weight(1f))
+            Text(count(b.kind, b.pieces.size), style = Type.ui, color = T.colors.muted)
+        }
     }
-    HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = MaterialTheme.colorScheme.outlineVariant)
 }
+
+@Composable
+private fun MiniPlaque(label: String) {
+    Box(
+        Modifier.heightIn(min = 24.dp).widthIn(min = 30.dp)
+            .background(if (label.isEmpty()) T.colors.surface2 else T.colors.brass, Radius.sm)
+            .padding(horizontal = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label.ifEmpty { "–" }, style = Type.sm, fontWeight = FontWeight.Bold, color = if (label.isEmpty()) T.colors.muted else T.colors.brassInk)
+    }
+}
+
+// ---- Marschbuch / Konzertmappe ----
 
 @Composable
 private fun BookScreen(vm: AppViewModel, bookId: Int) {
     val b = vm.book(bookId)
+    var query by rememberSaveable(bookId) { mutableStateOf("") }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Header(b?.name ?: "Nicht gefunden", onBack = vm::back)
+        TopBar(b?.name ?: "Nicht gefunden", onBack = vm::back, subtitle = b?.let { "${kindName(it.kind)} · ${count(it.kind, it.pieces.size)}" } ?: "") {
+            if (b != null && b.pieces.size > 8) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.widthIn(min = 220.dp, max = 320.dp),
+                    singleLine = true,
+                    placeholder = { Text("Nummer oder Name", style = Type.ui) },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    textStyle = Type.body,
+                    shape = Radius.md,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        unfocusedContainerColor = T.colors.surface,
+                        focusedContainerColor = T.colors.surface,
+                        unfocusedBorderColor = T.colors.borderStrong,
+                    ),
+                )
+            }
+        }
         if (b == null) return@Column
-        LazyColumn(Modifier.fillMaxSize()) {
-            items(b.pieces, key = { it.id }) { p ->
-                Row(
-                    Modifier.fillMaxWidth()
-                        .clickable(role = Role.Button) { vm.open(Screen.Score(b.id, p.id)) }
-                        .padding(horizontal = 24.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Plaque(p.label)
-                    Text(p.name, Modifier.weight(1f), fontSize = 21.sp)
-                    Text("${p.pages.size} S.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        val q = query.trim()
+        val pieces = if (q.isEmpty()) b.pieces else b.pieces.filter { it.label.equals(q, true) || it.label.startsWith(q, true) || it.name.contains(q, true) }
+        if (pieces.isEmpty()) {
+            EmptyState("Nichts gefunden", "Keine Nummer und kein Name passt zu „$q“.", "Suche leeren") { query = "" }
+            return@Column
+        }
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(440.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = Space.s6, end = Space.s6, top = Space.s2, bottom = Space.s8),
+            horizontalArrangement = Arrangement.spacedBy(Space.s3),
+            verticalArrangement = Arrangement.spacedBy(Space.s2),
+        ) {
+            items(pieces, key = { it.id }) { p ->
+                PieceRow(
+                    p,
+                    isNew = p.id in vm.newPieces,
+                    marked = p.pages.any { it.id in vm.markedPages },
+                ) { vm.open(Screen.Score(b.id, p.id)) }
             }
         }
     }
 }
 
 @Composable
-private fun Empty(title: String, text: String, action: String, onAction: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().padding(32.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
+private fun PieceRow(p: Piece, isNew: Boolean, marked: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 68.dp)
+            .background(T.colors.surface, Radius.md)
+            .border(1.dp, T.colors.border, Radius.md)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = Space.s3, vertical = Space.s2),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.s3),
     ) {
-        Text(title, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(8.dp))
-        Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 17.sp)
-        Spacer(Modifier.height(20.dp))
-        Button(onClick = onAction) { Text(action, fontSize = 17.sp) }
+        Plaque(p.label)
+        Column(Modifier.weight(1f)) {
+            Text(p.name, style = Type.h3, color = T.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val pages = if (p.pages.size == 1) "1 Seite" else "${p.pages.size} Seiten"
+            Text(if (marked) "$pages · markiert" else pages, style = Type.sm, color = T.colors.muted)
+        }
+        if (isNew) Chip("neu", brass = true)
     }
 }
+
+// ---- Synchronisieren ----
 
 @Composable
 private fun SyncScreen(vm: AppViewModel) {
     val s = vm.syncUi
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Header("Synchronisieren", onBack = if (s.running) null else vm::closeSync)
-        Column(Modifier.fillMaxWidth().padding(32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            when (val r = s.result) {
-                null -> {
-                    Text(s.title, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-                    if (s.detail.isNotEmpty()) Text(s.detail, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (s.total > 0) {
-                        LinearProgressIndicator(progress = { s.done.toFloat() / s.total }, Modifier.fillMaxWidth().height(8.dp))
-                        Text("${s.done} / ${s.total} Seiten")
-                    } else {
-                        LinearProgressIndicator(Modifier.fillMaxWidth().height(8.dp))
+        TopBar("Synchronisieren", onBack = if (s.running) null else vm::closeSync)
+        Box(Modifier.fillMaxSize().padding(Space.s6), contentAlignment = Alignment.TopCenter) {
+            Card(Modifier.widthIn(max = 640.dp).fillMaxWidth(), padding = Space.s8) {
+                when (val r = s.result) {
+                    null -> {
+                        Text(s.title, style = Type.h2, color = T.colors.text)
+                        if (s.detail.isNotEmpty()) Text(s.detail, style = Type.body, color = T.colors.muted)
+                        Spacer(Modifier.height(Space.s2))
+                        if (s.total > 0) {
+                            LinearProgressIndicator(
+                                progress = { s.done.toFloat() / s.total },
+                                Modifier.fillMaxWidth().height(8.dp),
+                                color = T.colors.accent,
+                                trackColor = T.colors.accentSoft,
+                            )
+                            Text("${s.done} von ${s.total} Seiten", style = Type.ui, color = T.colors.muted)
+                        } else {
+                            LinearProgressIndicator(Modifier.fillMaxWidth().height(8.dp), color = T.colors.accent, trackColor = T.colors.accentSoft)
+                        }
                     }
-                }
-                is SyncResult.Done -> {
-                    Text("Synchronisiert", fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-                    Text("${r.downloaded} neu, ${r.unchanged} unverändert, ${r.removed} entfernt")
-                    Button(onClick = vm::closeSync) { Text("Fertig") }
-                }
-                is SyncResult.Waiting -> {
-                    Text("Wartet auf Stimmen", fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-                    Text(r.detail, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Button(onClick = vm::startSync) { Text("Erneut synchronisieren") }
-                }
-                is SyncResult.Failed -> {
-                    Text(r.message, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.error)
-                    if (r.detail.isNotEmpty()) Text(r.detail, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Button(onClick = vm::startSync) { Text("Erneut versuchen") }
-                        OutlinedButton(onClick = { vm.closeSync(); vm.open(Screen.Settings) }) { Text("Adresse eingeben") }
+                    is SyncResult.Done -> {
+                        Text("Synchronisiert", style = Type.h2, color = T.colors.text)
+                        Text(doneText(r), style = Type.body, color = T.colors.muted)
+                        if (r.marksFailed) Text("Markierungen konnten nicht gesichert werden. Beim nächsten Synchronisieren wird es erneut versucht.", style = Type.ui, color = T.colors.danger)
+                        Spacer(Modifier.height(Space.s3))
+                        PrimaryButton("Fertig", vm::closeSync)
                     }
+                    is SyncResult.Waiting -> {
+                        Text("Wartet auf Stimmen", style = Type.h2, color = T.colors.text)
+                        Text(r.detail, style = Type.body, color = T.colors.muted)
+                        Spacer(Modifier.height(Space.s3))
+                        PrimaryButton("Erneut synchronisieren", vm::startSync)
+                    }
+                    is SyncResult.Failed -> {
+                        Text(r.message, style = Type.h2, color = T.colors.danger)
+                        if (r.detail.isNotEmpty()) Text(r.detail, style = Type.body, color = T.colors.muted)
+                        Spacer(Modifier.height(Space.s3))
+                        Row(horizontalArrangement = Arrangement.spacedBy(Space.s3)) {
+                            PrimaryButton("Erneut versuchen", vm::startSync)
+                            SecondaryButton("Adresse eingeben", { vm.closeSync(); vm.open(Screen.Settings) })
+                        }
+                    }
+                    SyncResult.PickInstrument -> Text("Stimme wählen …", style = Type.h2)
                 }
-                SyncResult.PickInstrument -> Text("Stimme wählen …")
             }
         }
     }
 }
+
+private fun doneText(r: SyncResult.Done): String {
+    val parts = mutableListOf<String>()
+    parts += when (r.downloaded) {
+        0 -> "Alle Noten aktuell"
+        1 -> "1 Seite geladen"
+        else -> "${r.downloaded} Seiten geladen"
+    }
+    if (r.newPieces > 0) parts += if (r.newPieces == 1) "1 Stück mit neuen Noten" else "${r.newPieces} Stücke mit neuen Noten"
+    if (r.removed > 0) parts += if (r.removed == 1) "1 Seite entfernt" else "${r.removed} Seiten entfernt"
+    if (r.marks > 0) parts += if (r.marks == 1) "Markierungen auf 1 Seite abgeglichen" else "Markierungen auf ${r.marks} Seiten abgeglichen"
+    return parts.joinToString(" · ")
+}
+
+// ---- Stimme ----
 
 @Composable
 private fun PickInstrumentScreen(vm: AppViewModel) {
     val online = vm.store.server != null
     val ids = vm.store.assigned.keys.toList()
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Header("Stimme wählen", onBack = vm::back)
-        if (vm.store.musician.isNotEmpty()) {
-            Text("Stimmen von ${vm.store.musician}", Modifier.padding(24.dp, 16.dp, 24.dp, 0.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        TopBar("Stimme wählen", onBack = vm::back, subtitle = vm.store.musician)
         if (ids.isEmpty()) {
-            Empty("Keine Stimmen zugewiesen.", "Im Web unter „Musiker“ eine Stimme zuweisen.", "Jetzt synchronisieren", vm::startSync)
+            EmptyState("Keine Stimmen zugewiesen", "Im Web unter „Musiker“ diesem Tablet einen Musiker zuordnen und ihm Stimmen zuweisen.", "Jetzt synchronisieren", vm::startSync)
             return@Column
         }
-        LazyColumn {
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(220.dp),
+            contentPadding = PaddingValues(Space.s6),
+            horizontalArrangement = Arrangement.spacedBy(Space.s3),
+            verticalArrangement = Arrangement.spacedBy(Space.s3),
+        ) {
             items(ids) { id ->
+                val on = id == vm.instrument
                 Row(
-                    Modifier.fillMaxWidth().clickable(role = Role.Button) { vm.pickInstrument(id) }.padding(24.dp, 18.dp),
+                    Modifier.fillMaxWidth().heightIn(min = 72.dp)
+                        .background(if (on) T.colors.accent else T.colors.surface, Radius.lg)
+                        .border(1.dp, if (on) T.colors.accent else T.colors.border, Radius.lg)
+                        .clickable(role = Role.RadioButton) { vm.pickInstrument(id) }
+                        .semantics { contentDescription = vm.store.label(id) + if (on) ", gewählt" else "" }
+                        .padding(horizontal = Space.s5),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(vm.store.label(id), Modifier.weight(1f), fontSize = 21.sp, fontWeight = if (id == vm.instrument) FontWeight.Bold else FontWeight.Normal)
-                    if (id == vm.instrument) Text("gewählt", color = MaterialTheme.colorScheme.primary)
+                    Text(vm.store.label(id), Modifier.weight(1f), style = Type.h3, color = if (on) T.colors.accentText else T.colors.text)
+                    if (on) Box(Modifier.size(10.dp).background(T.colors.brass, CircleShape))
                 }
-                HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            }
+            if (!online) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Text("Offline: Stand vom letzten Synchronisieren", style = Type.ui, color = T.colors.muted)
+                }
             }
         }
-        if (!online) Text("Offline: Stand vom letzten Synchronisieren", Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
+
+// ---- Einstellungen ----
 
 @Composable
 private fun SettingsScreen(vm: AppViewModel) {
     var address by remember { mutableStateOf(vm.store.server?.toString() ?: "") }
     var error by remember { mutableStateOf("") }
     var saved by remember { mutableStateOf(false) }
+    val usage = remember { vm.usageText() }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Header("Einstellungen", onBack = vm::back)
-        Column(Modifier.padding(24.dp).widthIn(max = 640.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            Section("Stimme") {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(vm.store.label(vm.instrument), Modifier.weight(1f), fontSize = 19.sp)
-                    OutlinedButton(onClick = { vm.open(Screen.PickInstrument) }) { Text("Ändern") }
-                }
-            }
-            Section("Server") {
-                OutlinedTextField(
-                    value = address,
-                    onValueChange = { address = it; error = ""; saved = false },
-                    label = { Text("Server-Adresse (z. B. 192.168.1.20:5000)") },
-                    singleLine = true,
-                    isError = error.isNotEmpty(),
-                    supportingText = {
-                        Text(
-                            when {
-                                error.isNotEmpty() -> error
-                                saved -> "Gespeichert"
-                                else -> "Leer lassen: wird beim Synchronisieren gesucht"
-                            },
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Button(onClick = {
-                    if (address.isBlank()) {
-                        vm.store.server = null; saved = true
-                    } else if (vm.setServer(address)) {
-                        saved = true
-                    } else {
-                        error = "Ungültige Adresse. Beispiel: 192.168.1.20 oder 192.168.1.20:5000"
+        TopBar("Einstellungen", onBack = vm::back)
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.s6, vertical = Space.s3),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(Modifier.widthIn(max = 720.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s6)) {
+                Section("Stimme") {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(vm.store.label(vm.instrument), style = Type.h3, color = T.colors.text)
+                            if (vm.store.musician.isNotEmpty()) Text("Musiker: ${vm.store.musician}", style = Type.ui, color = T.colors.muted)
+                        }
+                        SecondaryButton("Ändern", { vm.open(Screen.PickInstrument) })
                     }
-                }) { Text("Speichern") }
+                }
+                Section("Server") {
+                    OutlinedTextField(
+                        value = address,
+                        onValueChange = { address = it; error = ""; saved = false },
+                        label = { Text("Server-Adresse (z. B. 192.168.1.20:5000)") },
+                        singleLine = true,
+                        isError = error.isNotEmpty(),
+                        textStyle = Type.body,
+                        shape = Radius.md,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                        supportingText = {
+                            Text(
+                                when {
+                                    error.isNotEmpty() -> error
+                                    saved -> "Gespeichert"
+                                    else -> "Leer lassen: wird beim Synchronisieren gesucht"
+                                },
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.s3)) {
+                        SecondaryButton(if (saved) "Gespeichert" else "Speichern", {
+                            if (address.isBlank()) {
+                                vm.store.server = null; saved = true
+                            } else if (vm.setServer(address)) {
+                                saved = true
+                            } else {
+                                error = "Ungültige Adresse. Beispiel: 192.168.1.20 oder 192.168.1.20:5000"
+                            }
+                        })
+                    }
+                }
+                Section("Speicher") {
+                    Text(usage, style = Type.body, color = T.colors.text)
+                    Text("Noten nicht mehr zugewiesener Stimmen werden beim Synchronisieren gelöscht. Markierungen werden auf dem Server gesichert.", style = Type.ui, color = T.colors.muted)
+                }
+                Section("Gerät") {
+                    Text("Seriennummer ${vm.store.serial}", style = Type.ui, color = T.colors.muted)
+                    Text("${vm.store.model} · Tutti ${BuildConfig.VERSION_NAME}", style = Type.ui, color = T.colors.muted)
+                }
+                PrimaryButton("Jetzt synchronisieren", vm::startSync, Modifier.fillMaxWidth())
+                Spacer(Modifier.height(Space.s6))
             }
-            Section("Gerät") {
-                Text("Seriennummer ${vm.store.serial}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (vm.store.musician.isNotEmpty()) Text("Musiker: ${vm.store.musician}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("${vm.store.model}, Tutti ${BuildConfig.VERSION_NAME}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Button(onClick = vm::startSync, Modifier.fillMaxWidth().height(52.dp)) { Text("Jetzt synchronisieren", fontSize = 18.sp) }
         }
-    }
-}
-
-@Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        content()
     }
 }

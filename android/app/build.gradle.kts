@@ -10,6 +10,9 @@ plugins {
 val tuttiVersion: String = File(rootDir, "../VERSION").readText().trim()
 val versionParts = tuttiVersion.split(".").map { it.toIntOrNull() ?: 0 }
 
+// Fester Schlüssel für Releases (docs/release.md); ohne ihn signiert der Debug-Schlüssel (CI, lokale Builds).
+val releaseKeystore: String? = System.getenv("TUTTI_KEYSTORE")?.takeIf { it.isNotBlank() }
+
 android {
     namespace = "io.github.kastl0525.tutti"
     compileSdk = 34
@@ -22,11 +25,21 @@ android {
         versionName = tuttiVersion
     }
 
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = File(releaseKeystore)
+                storePassword = System.getenv("TUTTI_KEYSTORE_PASSWORD")
+                keyAlias = "tutti"
+                keyPassword = System.getenv("TUTTI_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Ohne eigenen Schlüssel signiert der Debug-Schlüssel (Installation per Datei, nicht über den Play Store).
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
         }
     }
     compileOptions {
@@ -42,6 +55,17 @@ android {
     }
     testOptions {
         unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all { test ->
+            // Bildschirmfotos (ScreenshotTest, Robolectric) nur auf Wunsch: gradle … -PtuttiScreens=<ordner>
+            val dir = project.findProperty("tuttiScreens") as String?
+            if (dir == null) {
+                test.exclude("**/ScreenshotTest*")
+            } else {
+                test.systemProperty("tutti.screens", dir)
+                test.maxHeapSize = "2g"
+            }
+        }
     }
 }
 
@@ -55,8 +79,13 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-core")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
+    testImplementation("org.robolectric:robolectric:4.13")
+    testImplementation("androidx.test:core:1.6.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

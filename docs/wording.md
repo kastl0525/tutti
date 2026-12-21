@@ -1,6 +1,6 @@
 # Wording – Texte in Tutti
 
-Gilt für die Weboberfläche, die PocketBook-App und Fehlermeldungen des Servers, die dort angezeigt werden.
+Gilt für die Weboberfläche, die PocketBook-App, die Tablet-App und Fehlermeldungen des Servers, die dort angezeigt werden.
 
 ## Ton
 
@@ -22,6 +22,7 @@ Gilt für die Weboberfläche, die PocketBook-App und Fehlermeldungen des Servers
 | Konzertmappe | Konzertbuch, Mappe | Sammlung für Konzerte und Proben, nummeriert wie Marschbücher, nur auf dem Tablet |
 | Stück | Titel, Werk | In der Konzertmappe |
 | Musiker | Person, Benutzer | Hat Stimmen und Geräte; Stimmen gelten für alle seine Geräte |
+| Markierung | Notiz, Annotation, Anmerkung | Was am Tablet in die Noten geschrieben wird: Linien, Textmarker, Zeichen, Text |
 | Nummer | Anzeigenummer | Die Zahl auf der Messing-Plakette |
 | Besetzung | Lineup | Auswahl von Stimmen für ein Marschbuch |
 | Gerät | E-Reader | PocketBook oder Tablet eines Musikers; „PocketBook“/„Tablet“, wo die Art zählt |

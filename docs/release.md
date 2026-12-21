@@ -43,3 +43,19 @@ Testablauf am echten Gerät: `docs/device-test.md`.
    und Notizen aus den Conventional Commits seit dem letzten Tag. Versionen mit `-rcN` werden als Pre-Release markiert. Gibt es das Release schon, macht der Workflow nichts.
 
 Die App-Toolchain (PocketBook SDK_481, `arm-obreey-linux-gnueabi-gcc` 4.8.1) lädt `app/scripts/fetch_sdk.sh` als Sparse-Clone von `github.com/blchinezu/pocketbook-sdk` (gepinnter Commit); lokal: `app/scripts/fetch_sdk.sh && make -C app`.
+
+### Schlüssel der Tablet-App
+
+Android installiert ein Update nur, wenn es mit demselben Schlüssel signiert ist wie die vorhandene App. Der Release-Workflow liest ihn aus zwei Secrets (GitHub › *Settings › Secrets and variables › Actions*) und bricht ohne sie ab:
+
+- `ANDROID_KEYSTORE_BASE64`: die Schlüsseldatei als Base64
+- `ANDROID_KEYSTORE_PASSWORD`: ihr Passwort
+
+Einmalig erzeugen (JDK nötig, Alias muss `tutti` heißen):
+
+```sh
+keytool -genkeypair -keystore tutti.keystore -storetype PKCS12 -alias tutti -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Tutti"
+base64 -w0 tutti.keystore > tutti.keystore.base64
+```
+
+Datei und Passwort sicher aufbewahren und nie ins Repo legen. Geht der Schlüssel verloren, müssen alle Tablets die App einmal neu installieren.

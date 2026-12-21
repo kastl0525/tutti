@@ -1,6 +1,8 @@
+import sqlite3
+
 import pytest
 
-from tutti_server.db import ConflictError, NotFoundError, Repos, connect, init_db
+from tutti_server.db import SCHEMA_VERSION, ConflictError, NotFoundError, Repos, connect, init_db
 
 
 @pytest.fixture
@@ -19,7 +21,7 @@ def book(repos):
 def test_schema_version(tmp_path):
     conn = connect(tmp_path / "t.db")
     init_db(conn)
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == 3
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
     init_db(conn)  # idempotent
     assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
 
@@ -129,3 +131,37 @@ def test_devices(repos):
     assert repos.devices.by_token_hash("tokhash").id == d.id
     repos.devices.delete(d.id)
     assert repos.devices.list() == []
+
+
+def test_migrates_v3_pages_without_losing_any(tmp_path):
+    path = tmp_path / "v3.db"
+    conn = connect(path)
+    init_db(conn)
+    r = Repos(conn)
+    march = r.marches.create(r.books.create("B").id, "M")
+    # pages wie in v3: ohne AUTOINCREMENT
+    conn.executescript(
+        """DROP TABLE pages;
+           CREATE TABLE pages (id INTEGER PRIMARY KEY,
+                               march_id INTEGER NOT NULL REFERENCES marches(id) ON DELETE CASCADE,
+                               instrument TEXT NOT NULL, number INTEGER NOT NULL, hash TEXT NOT NULL,
+                               updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+                               UNIQUE (march_id, instrument, number));
+           CREATE INDEX pages_by_instrument ON pages(instrument);
+           PRAGMA user_version = 3;"""
+    )
+    r.pages.insert(march.id, "Horn_1", 1, "a")
+    conn.execute("INSERT INTO pages(id, march_id, instrument, number, hash) VALUES (7, ?, 'Horn_1', 2, 'b')",
+                 (march.id,))
+    before = [tuple(x) for x in conn.execute("SELECT * FROM pages ORDER BY id")]
+    init_db(conn)
+    assert [tuple(x) for x in conn.execute("SELECT * FROM pages ORDER BY id")] == before
+    r.pages.delete(7)
+    assert r.pages.insert(march.id, "Horn_1", 2, "c").id == 8
+    assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
+    r.books.delete(march.book_id)  # Löschen läuft weiter bis zu den Seiten durch
+    assert conn.execute("SELECT COUNT(*) FROM pages").fetchone()[0] == 0
+    conn.close()
+    old = sqlite3.connect(tmp_path / "v3.vor-v5.db")
+    assert old.execute("SELECT COUNT(*) FROM pages").fetchone()[0] == 2
+    old.close()
