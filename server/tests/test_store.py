@@ -134,3 +134,11 @@ def test_concurrent_replace_keeps_hash_and_file_in_step(env, store):
     assert errors == []
     assert repos.pages.get(first.id).hash == sha256_file(store.path(first.id))
     assert not list(store.pages_dir.glob("*.tmp"))
+
+
+def test_page_ids_are_never_reused(env):
+    """Markierungen auf dem Tablet hängen an der Seiten-ID: eine gelöschte ID darf nie wiederkommen."""
+    repos, svc, m = env
+    old = svc.add(m.id, "Horn_1", PNG_A)
+    svc.remove(old.id)
+    assert svc.add(m.id, "Horn_1", PNG_B).id > old.id

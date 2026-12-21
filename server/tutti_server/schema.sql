@@ -37,8 +37,9 @@ CREATE TABLE IF NOT EXISTS marches (
     UNIQUE (book_id, name COLLATE NOCASE)
 );
 
+-- IDs nie wiederverwenden: Markierungen auf dem Tablet hängen an der Seiten-ID
 CREATE TABLE IF NOT EXISTS pages (
-    id          INTEGER PRIMARY KEY,
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
     march_id    INTEGER NOT NULL REFERENCES marches(id) ON DELETE CASCADE,
     instrument  TEXT NOT NULL,
     number      INTEGER NOT NULL,

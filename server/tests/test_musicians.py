@@ -126,7 +126,7 @@ def test_migrates_v2_device_assignments_to_musicians(tmp_path):
     _v2_db(path)
     conn = connect(path)
     init_db(conn)
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION == 3
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION == 4
     r = Repos(conn)
     assert r.books.list()[0].kind == "marsch"
     # Jedes Gerät mit Stimmen wird ein Musiker mit diesen Stimmen; ohne Stimmen bleibt es frei.
@@ -138,7 +138,7 @@ def test_migrates_v2_device_assignments_to_musicians(tmp_path):
     assert all(d.platform == "pocketbook" for d in devs.values())
     assert len(r.musicians.list()) == 3
     # vor der Umstellung bleibt eine Kopie der alten Datenbank liegen
-    old = sqlite3.connect(tmp_path / "v2.vor-v3.db")
+    old = sqlite3.connect(tmp_path / "v2.vor-v4.db")
     assert old.execute("PRAGMA user_version").fetchone()[0] == 2
     assert old.execute("SELECT COUNT(*) FROM device_instruments").fetchone()[0] == 4
     old.close()

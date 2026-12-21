@@ -10,7 +10,7 @@ from pathlib import Path
 from .catalog import instrument_ids
 from .resources import resource
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 BOOK_KINDS = ("marsch", "konzert")
 PLATFORMS = ("pocketbook", "android")
 CUSTOM_PREFIX = "Eigen_"
@@ -66,8 +66,29 @@ def _musicians_from_devices(conn: sqlite3.Connection) -> None:
     conn.execute("DROP TABLE device_instruments")
 
 
+def _never_reuse_page_ids(conn: sqlite3.Connection) -> None:
+    """v3 → v4: pages.id mit AUTOINCREMENT (geht in SQLite nur über eine neue Tabelle)."""
+    ddl = conn.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'pages'").fetchone()[0]
+    if "AUTOINCREMENT" in ddl.upper():
+        return
+    cols = "id, march_id, instrument, number, hash, updated_at"
+    conn.execute(
+        """CREATE TABLE pages_new (
+               id          INTEGER PRIMARY KEY AUTOINCREMENT,
+               march_id    INTEGER NOT NULL REFERENCES marches(id) ON DELETE CASCADE,
+               instrument  TEXT NOT NULL,
+               number      INTEGER NOT NULL,
+               hash        TEXT NOT NULL,
+               updated_at  TEXT NOT NULL DEFAULT (datetime('now')),
+               UNIQUE (march_id, instrument, number))""")
+    conn.execute(f"INSERT INTO pages_new({cols}) SELECT {cols} FROM pages")
+    conn.execute("DROP TABLE pages")
+    conn.execute("ALTER TABLE pages_new RENAME TO pages")
+    conn.execute("CREATE INDEX pages_by_instrument ON pages(instrument)")
+
+
 def _keep_copy(conn: sqlite3.Connection) -> None:
-    """Vor einer Umstellung: Kopie der alten Datenbank neben der Datei (z. B. tutti.vor-v3.db), einmalig."""
+    """Vor einer Umstellung: Kopie der alten Datenbank neben der Datei (z. B. tutti.vor-v4.db), einmalig."""
     row = next((r for r in conn.execute("PRAGMA database_list") if r[1] == "main"), None)
     if not row or not row[2]:
         return
@@ -98,6 +119,7 @@ def init_db(conn: sqlite3.Connection) -> None:
         _add_column(conn, "devices", "musician_id", "INTEGER REFERENCES musicians(id) ON DELETE SET NULL")
         _add_column(conn, "devices", "platform", "TEXT NOT NULL DEFAULT 'pocketbook'")
         _musicians_from_devices(conn)
+        _never_reuse_page_ids(conn)
     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
 
