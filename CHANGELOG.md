@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.8.2 (2026-12-22)
+
+- **Tablet: Noten gehen nicht mehr verloren**, wenn der Server das Tablet nicht mehr kennt (Gerät gelöscht, Backup zurückgespielt, fremder Tutti-Server im WLAN). Sie bleiben lesbar, bis dem Tablet wieder eine Stimme zugewiesen ist. Im Hintergrund meldet sich das Tablet nicht mehr von selbst neu an.
+- Tablet: Schnell hintereinander gesetzte Markierungen werden immer in der richtigen Reihenfolge gespeichert.
+- Wiederherstellen: Neue Seiten bekommen nie eine ID, die es nach dem Backup schon gab. Alte Markierungen können so nicht mehr auf falschen Noten landen.
+- Seite ersetzen: Ist die Datei unter Windows gerade offen, wartet der Server kurz; klappt es nicht, bleibt die alte Seite gültig und das Synchronisieren läuft weiter.
+- Backup: Es bleiben die letzten sieben Tage mit Backup (je Tag das neueste) und zusätzlich die letzten sieben Backups. Mehrere Starts am selben Tag machen nur noch ein Backup.
+- Autostart funktioniert auch, wenn der Pfad Umlaute oder `%` enthält. Vorhandene Einträge erneuert der nächste Start.
+- Große PDFs brauchen beim Hochladen viel weniger Arbeitsspeicher.
+
 ## 2.8.1 (2026-12-21)
 
 - Tablet: Die vergrößerte Seite ragt nicht mehr über die Kopfzeile.

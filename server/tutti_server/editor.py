@@ -7,11 +7,12 @@ import shutil
 import threading
 import time
 import uuid
+from collections.abc import Iterable
 from pathlib import Path
 
 from PIL import Image
 
-from .images import PAGE_SIZES, EditOps, apply_ops, fit_canonical, load_upload, to_png
+from .images import PAGE_SIZES, EditOps, apply_ops, fit_canonical, iter_upload, to_png
 
 
 def _valid_sid(sid: str) -> str:
@@ -38,28 +39,32 @@ class EditorSessions:
     def _meta(self, sid: str) -> dict:
         return json.loads((self._dir(sid) / "meta.json").read_text(encoding="utf-8"))
 
-    def _new(self, images: list[Image.Image], source: dict | None) -> str:
+    def _new(self, images: Iterable[Image.Image], source: dict | None) -> tuple[str, int]:
         sid = str(uuid.uuid4())
         d = self.root / sid
         d.mkdir()
-        for i, img in enumerate(images):
-            img.save(d / f"original_{i}.png", format="PNG")
-        meta = {"pages": len(images), "source": source}
-        (d / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
-        return sid
+        try:
+            n = 0
+            for img in images:
+                img.save(d / f"original_{n}.png", format="PNG")
+                n += 1
+            if not n:
+                raise ValueError("Datei enthält keine Seiten")
+            (d / "meta.json").write_text(json.dumps({"pages": n, "source": source}), encoding="utf-8")
+        except BaseException:
+            shutil.rmtree(d, ignore_errors=True)
+            raise
+        return sid, n
 
     def create(self, filename: str, data: bytes) -> tuple[str, int]:
-        images = load_upload(filename, data)
-        if not images:
-            raise ValueError("Datei enthält keine Seiten")
-        return self._new(images, None), len(images)
+        return self._new(iter_upload(filename, data), None)
 
     def from_page(self, page, store) -> str:
         with Image.open(store.path(page.id)) as img:
             img.load()
             copy = img.convert("L")
         source = {"march_id": page.march_id, "instrument": page.instrument, "number": page.number}
-        return self._new([copy], source)
+        return self._new([copy], source)[0]
 
     def source(self, sid: str) -> dict | None:
         return self._meta(sid)["source"]

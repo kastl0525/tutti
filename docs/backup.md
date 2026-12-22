@@ -2,7 +2,7 @@
 
 ## Tägliches Backup
 
-Der Server sichert einmal am Tag (und beim Start) Datenbank und Notenseiten als Zip in `backups\tutti-<datum>-<zeit>.zip` neben der exe. Die letzten sieben bleiben. Anmeldung (`data\auth.json`) ist nicht im Backup.
+Der Server sichert einmal am Tag (beim ersten Start des Tages, im Dauerbetrieb kurz nach Mitternacht) Datenbank und Notenseiten als Zip in `backups\tutti-<datum>-<zeit>.zip` neben der exe. Es bleiben die letzten sieben Tage mit Backup (je Tag das neueste) und zusätzlich die letzten sieben Backups. Anmeldung (`data\auth.json`) ist nicht im Backup.
 
 Im Web unter **Einstellungen › Sicherung** stehen das letzte Backup und die Anzahl; *Jetzt sichern* macht sofort eines (z. B. vor einem größeren Umbau).
 
@@ -10,7 +10,7 @@ Im Web unter **Einstellungen › Sicherung** stehen das letzte Backup und die An
 
 Liegen die Backups nur auf der Festplatte des PCs, sind bei einem Plattenschaden Noten und Backups weg. Deshalb unter **Einstellungen › Sicherung › Zweiter Ort** einen Ordner auf einem USB-Stick oder Netzlaufwerk eintragen, z. B. `E:\Tutti-Backup` oder `\\NAS\tutti`. Der Ordner muss schon existieren und beschreibbar sein.
 
-Nach jedem Backup kopiert der Server das Zip dorthin; dort bleiben ebenfalls die letzten sieben. Ist der Ort gerade nicht erreichbar (Stick abgezogen), bleibt das Backup auf dem PC, und die Übersicht zeigt „Backup-Kopie fehlgeschlagen“, bis die nächste Kopie klappt.
+Nach jedem Backup kopiert der Server das Zip dorthin; dort bleiben ebenso viele. Ist der Ort gerade nicht erreichbar (Stick abgezogen), bleibt das Backup auf dem PC, und die Übersicht zeigt „Backup-Kopie fehlgeschlagen“, bis die nächste Kopie klappt.
 
 ## Wiederherstellen
 
@@ -21,7 +21,7 @@ Nach jedem Backup kopiert der Server das Zip dorthin; dort bleiben ebenfalls die
 
 Der Befehl prüft das Zip (nur `tutti.db`, Seitenbilder und Kapellen-Logo, Datenbank unbeschädigt) und verschiebt die bisherigen Daten nach `data.vor-wiederherstellung-<zeit>`; nichts wird gelöscht. Anmeldung und Einstellung des zweiten Orts bleiben wie sie waren. Läuft der Server noch, bricht der Befehl ab, ohne etwas zu ändern.
 
-Nach dem Wiederherstellen synchronisieren die Geräte ganz normal; Seiten, die es im älteren Stand nicht gibt, verschwinden dort.
+Nach dem Wiederherstellen synchronisieren die Geräte ganz normal; Seiten, die es im älteren Stand nicht gibt, verschwinden dort. Geräte, die erst nach dem Backup dazukamen, melden sich neu an und müssen im Web wieder zugeordnet werden; ihre Noten bleiben bis dahin lesbar. Seiten-IDs springen nach dem Wiederherstellen um 100 000 weiter, damit keine alte ID wiederkommt (daran hängen die Markierungen auf den Tablets).
 
 ## Autostart
 

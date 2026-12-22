@@ -75,7 +75,7 @@ Datenablage des Servers: `TUTTI_HOME` bzw. Ordner der exe bzw. aktuelles Verzeic
 - Musiker (`musicians`): Stimmen hängen am Musiker und gelten für alle seine Geräte; Gerät ohne Musiker = „Neues Gerät“, ohne Stimmen. Ein PocketBook bekommt nur Marschbücher, ein Tablet (`platform` `android`) auch Konzertmappen.
 - Besetzungsvarianten (`lineups`): ein Buch ist mit höchstens einer verknüpft (NULL = alle Stimmen); sie begrenzt Raster, Hochladen und Geräte-Sync. Noten außerhalb bleiben gespeichert, nur ausgeblendet.
 - Gerätedaten unter `/mnt/ext1/tutti/`, App heißt `tutti.app`. Tablet: App-interner Speicher `files/tutti/<stimme>/…`, nur Stimmen- und Seiten-IDs in Pfaden.
-- Seiten-IDs werden nie wiederverwendet (`AUTOINCREMENT`): Markierungen auf dem Tablet hängen an ihnen.
+- Seiten-IDs werden nie wiederverwendet (`AUTOINCREMENT`; `restore` setzt den Zähler weiter): Markierungen auf dem Tablet hängen an ihnen.
 - Markierungen sind persönlich und bleiben **nur auf dem Tablet**; der Server speichert und überträgt keine.
 - Tablet-APK im Release immer mit demselben Schlüssel (Secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`; `docs/release.md`), sonst lassen sich Updates nicht installieren.
 - Schema-Umstellung legt vorher einmalig `data/tutti.vor-v<N>.db` an.
@@ -96,7 +96,7 @@ Datenablage des Servers: `TUTTI_HOME` bzw. Ordner der exe bzw. aktuelles Verzeic
 1. Sync ohne Token → App sucht den Server (Discovery, sonst gespeicherte Adresse) und registriert sich; Gerät erscheint im Web unter „Musiker › Neue Geräte“.
 2. Admin ordnet das Gerät einem Musiker zu und weist dem Musiker Stimmen zu (auch eigene). Nächster Sync: `GET /api/device/me` → Auswahl nur aus diesen Stimmen (eine → automatisch); eigene Stimmen stehen in der PocketBook-App unter „Eigene Stimmen“.
 3. Sync: `GET /api/device/manifest/<instrument>` → fehlende/geänderte Seiten laden (`*.part`, nach Prüfung des Hashes umbenennen), Manifest atomar ersetzen, dann veraltete Seiten löschen. Abbruch mittendrin: altes Manifest bleibt gültig.
-4. `403 instrument_not_assigned` → zurück zur Instrumentauswahl (lokale Noten bleiben lesbar). `401 device_unknown` (Gerät im Web gelöscht) → Token verwerfen, neu registrieren, „Wartet auf Stimmen“.
+4. `403 instrument_not_assigned` → zurück zur Instrumentauswahl (lokale Noten bleiben lesbar). `401 device_unknown` (Gerät im Web gelöscht) → Token verwerfen, neu registrieren, „Wartet auf Stimmen“ (lokale Noten bleiben lesbar; das Tablet registriert sich im Hintergrund nie neu).
 
 ## PocketBook Era (U700)
 

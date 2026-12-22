@@ -1,5 +1,7 @@
 """Tägliches Backup: Zip aus Datenbank-Schnappschuss und Seitenbildern.
 
+Aufbewahrt werden die letzten sieben Tage mit Backup (je Tag das neueste) und die letzten sieben Backups.
+
 Optional zusätzlich eine Kopie an einem zweiten Ort (USB-Stick, Netzlaufwerk), eingestellt im Web
 unter *Einstellungen* und gespeichert in data/backup.json. Wiederherstellen: `tutti-server restore <zip>`.
 """
@@ -15,8 +17,11 @@ import sqlite3
 import tempfile
 import threading
 import zipfile
-from datetime import datetime
+from contextlib import closing
+from datetime import date, datetime
 from pathlib import Path
+
+from .db import connect, init_db
 
 log = logging.getLogger("tutti.backup")
 
@@ -141,6 +146,33 @@ def _copy_to_second_place(settings, source: Path, keep: int) -> None:
         cfg.record_copy(False, str(e.strerror or e) if isinstance(e, OSError) and e.strerror else str(e))
 
 
+# Seiten- und Stimmen-IDs dürfen nie wiederkommen (Markierungen auf den Tablets hängen an der Seiten-ID).
+# Zusätzlicher Abstand, weil die Datenbank vor dem Wiederherstellen fehlen kann (neuer PC).
+_ID_GAP = {"pages": 100_000, "custom_instruments": 1_000}
+
+
+def _last_ids(db: Path) -> dict[str, int]:
+    """Höchste je vergebene IDs; leer, wenn die Datenbank fehlt oder unlesbar ist."""
+    if not db.is_file():
+        return {}
+    try:
+        with closing(sqlite3.connect(db, timeout=10)) as conn:
+            return {name: seq for name, seq in conn.execute("SELECT name, seq FROM sqlite_sequence")}
+    except sqlite3.Error as e:
+        log.warning("Bisherige Datenbank nicht lesbar: %s", e)
+        return {}
+
+
+def _skip_used_ids(db: Path, used: dict[str, int]) -> None:
+    with closing(connect(db)) as conn:
+        init_db(conn)  # ältere Backups erst umstellen, sonst fehlt der Zähler
+        for table, gap in _ID_GAP.items():
+            row = conn.execute("SELECT seq FROM sqlite_sequence WHERE name = ?", (table,)).fetchone()
+            seq = max(row[0] if row else 0, used.get(table, 0)) + gap
+            conn.execute("DELETE FROM sqlite_sequence WHERE name = ?", (table,))
+            conn.execute("INSERT INTO sqlite_sequence(name, seq) VALUES (?, ?)", (table, seq))
+
+
 _PAGE_NAME = re.compile(r"pages/[1-9][0-9]{0,9}\.png")
 
 
@@ -177,6 +209,7 @@ def restore(settings, archive: Path, port_free) -> Path:
                     raise ValueError("Die Datenbank im Backup ist beschädigt")
             finally:
                 check.close()
+            _skip_used_ids(staging / "tutti.db", _last_ids(settings.db_path))
         except BaseException:
             shutil.rmtree(staging, ignore_errors=True)
             raise
@@ -192,13 +225,27 @@ def restore(settings, archive: Path, port_free) -> Path:
 
 
 def prune(directory: Path, keep: int) -> None:
-    backups = sorted(Path(directory).glob("tutti-*.zip"), key=lambda p: (p.stat().st_mtime, p.name))
-    for old in backups[: max(0, len(backups) - keep)]:
-        old.unlink(missing_ok=True)
+    """Behält die letzten [keep] Backups und je Tag das neueste der letzten [keep] Tage mit Backup."""
+    newest_first = sorted(
+        Path(directory).glob("tutti-*.zip"), key=lambda p: (p.stat().st_mtime, p.name), reverse=True
+    )
+    per_day: dict[date, Path] = {}
+    for p in newest_first:
+        per_day.setdefault(_day(p), p)
+    kept = {*newest_first[:keep], *list(per_day.values())[:keep]}
+    for p in newest_first:
+        if p not in kept:
+            p.unlink(missing_ok=True)
+
+
+def _day(backup: Path) -> date:
+    return datetime.fromtimestamp(backup.stat().st_mtime).date()
 
 
 class BackupScheduler:
-    def __init__(self, settings, interval_s: float = 24 * 3600):
+    """Ein Backup am Tag: beim ersten Start des Tages, im Dauerbetrieb kurz nach Mitternacht."""
+
+    def __init__(self, settings, interval_s: float = 3600):
         self.settings = settings
         self.interval_s = interval_s
         self._stop = threading.Event()
@@ -211,11 +258,15 @@ class BackupScheduler:
         self._stop.set()
         self._thread.join(timeout=30)
 
+    def due(self) -> bool:
+        today = date.today()
+        return all(_day(p) != today for p in self.settings.backup_dir.glob("tutti-*.zip"))
+
     def _run(self) -> None:
         while not self._stop.is_set():
             try:
-                path = run_backup(self.settings)
-                log.info("Backup erstellt: %s", path)
+                if self.due():
+                    log.info("Backup erstellt: %s", run_backup(self.settings))
             except Exception:  # noqa: BLE001
                 log.exception("Backup fehlgeschlagen")
             self._stop.wait(self.interval_s)

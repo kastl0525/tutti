@@ -393,11 +393,16 @@ def run_window(settings, start_hidden: bool = False) -> int:
         # läuft vermutlich schon (z. B. versteckt neben der Uhr): Weboberfläche öffnen statt zweitem Server
         webbrowser.open(f"http://localhost:{settings.http_port}/")
         return 0
+    autostart = default_autostart()
+    try:
+        autostart.refresh()
+    except OSError as e:
+        log.warning("Autostart nicht erneuert: %s", e)
     runner = ServerRunner(settings)
     runner.start()
     log.info("Tutti %s gestartet, Daten in %s", get_version(), settings.data_dir)
     try:
-        window = ServerWindow(settings, runner, default_autostart(), log_file, start_hidden=start_hidden)
+        window = ServerWindow(settings, runner, autostart, log_file, start_hidden=start_hidden)
     except Exception:  # noqa: BLE001 - Server soll auch ohne Fenster weiterlaufen
         log.exception("Fenster startet nicht")
         _message_box(f"Das Tutti-Fenster startet nicht. Der Server läuft trotzdem.\n\nProtokoll: {log_file}")
