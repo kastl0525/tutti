@@ -65,7 +65,7 @@ class SyncTest {
     @After
     fun stop() = socket.close()
 
-    private fun sync() = Sync(store, Discovery(context))
+    private fun sync() = Sync(store, { Discovery(context).search(it) })
 
     private fun me(instruments: String) = 200 to """{"musician": null, "instruments": $instruments, "labels": {}}"""
 
@@ -111,5 +111,34 @@ class SyncTest {
         val r = sync().run({ _, _ -> }, { _, _ -> })
         assertTrue("$r", r is SyncResult.Done)
         assertTrue(!store.pageFile("Horn_1", 1).exists())
+    }
+
+    /** Zu Hause nicht erreichbar, im WLAN antwortet eine andere Kapelle. */
+    @Test
+    fun foreignServerNeverReplacesRegistration() {
+        val home = ServerAddress("127.0.0.1", 1)
+        val foreign = store.server!!
+        answers = mapOf(
+            "GET /api/device/me" to (401 to """{"error": {"code": "device_unknown", "message": "x"}}"""),
+            "POST /api/device/register" to (200 to """{"device_id": 1, "token": "fremd"}"""),
+        )
+        store.server = home
+        val r = Sync(store) { listOf(Discovery.Found(foreign, "Andere Kapelle")) }.run({ _, _ -> }, { _, _ -> })
+        assertTrue("$r", r is SyncResult.Failed)
+        assertEquals("alt", store.token)
+        assertEquals(home, store.server)
+        assertTrue(requests.none { it.startsWith("POST") })
+    }
+
+    /** Neue Adresse des eigenen Servers (Router getauscht): Die Anmeldung gilt weiter. */
+    @Test
+    fun ownServerAtNewAddressIsFound() {
+        val now = store.server!!
+        answers = mapOf("GET /api/device/me" to me("[]"))
+        store.server = ServerAddress("127.0.0.1", 1)
+        val r = Sync(store) { listOf(Discovery.Found(now, "Zu Hause")) }.run({ _, _ -> }, { _, _ -> })
+        assertTrue("$r", r is SyncResult.Waiting)
+        assertEquals(now, store.server)
+        assertEquals("alt", store.token)
     }
 }

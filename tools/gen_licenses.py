@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import fnmatch
 import json
+import struct
 import sys
 import zipfile
 from pathlib import Path
@@ -59,7 +60,7 @@ def outputs() -> dict[Path, str]:
 
 
 def missing(names, kind: str) -> list[str]:
-    """Namen, die zu keinem Bestandteil gehören. kind: modules, binaries, npm oder apk (Präfixe)."""
+    """Namen, die zu keinem Bestandteil gehören. kind: modules, binaries, npm, vendor oder apk (Präfixe)."""
     known = [k for c in COMPONENTS for k in c.get(kind, [])]
 
     def covered(name: str) -> bool:
@@ -72,6 +73,23 @@ def missing(names, kind: str) -> list[str]:
     return sorted(n for n in names if not covered(n))
 
 
+def exe_parts(files, modules) -> tuple[set[str], set[str]]:
+    """Fremde Python-Pakete und DLLs aus den Dateien und PYZ-Modulen einer exe."""
+    found = {m.split(".")[0] for m in modules}
+    dlls = set()
+    for f in files:
+        folder, _, name = f.rpartition("/")
+        if not f.lower().endswith((".dll", ".pyd")):
+            continue
+        if folder:
+            found.add(folder.split("/")[0])  # gehört zum Paket, z. B. PIL/_imaging.pyd
+        elif f.lower().endswith(".pyd"):
+            found.add(name.split(".")[0])
+        else:
+            dlls.add(name)
+    return found - set(sys.stdlib_module_names) - {"tutti_server"}, dlls
+
+
 def check_exe(path: str) -> list[str]:
     from PyInstaller.archive.readers import CArchiveReader
 
@@ -79,20 +97,36 @@ def check_exe(path: str) -> list[str]:
     files = [n.replace("\\", "/") for n in exe.toc]
     if "THIRD_PARTY_LICENSES.txt" not in files:
         return ["THIRD_PARTY_LICENSES.txt fehlt in der exe"]
-    modules = {m.split(".")[0] for n in exe.toc if n.lower().endswith(".pyz") for m in exe.open_embedded_archive(n).toc}
-    modules -= set(sys.stdlib_module_names) | {"tutti_server"}
-    # DLLs in Paketordnern gehören zum jeweiligen Paket (PIL, pypdfium2_raw …)
-    dlls = {n for n in files if n.lower().endswith(".dll") and "/" not in n}
-    return missing(modules, "modules") + missing(dlls, "binaries")
+    modules = [m for n in exe.toc if n.lower().endswith(".pyz") for m in exe.open_embedded_archive(n).toc]
+    packages, dlls = exe_parts(files, modules)
+    return missing(packages, "modules") + missing(dlls, "binaries")
+
+
+def dex_classes(dex: bytes) -> list[str]:
+    """Namen aller in einer dex-Datei enthaltenen Klassen, z. B. androidx/core/app/ActivityCompat."""
+    strings, _, types = struct.unpack_from("<3I", dex, 0x3C)
+    count, defs = struct.unpack_from("<2I", dex, 0x60)
+    names = []
+    for i in range(count):
+        (type_idx,) = struct.unpack_from("<I", dex, defs + 32 * i)
+        (string_idx,) = struct.unpack_from("<I", dex, types + 4 * type_idx)
+        (pos,) = struct.unpack_from("<I", dex, strings + 4 * string_idx)
+        while dex[pos] & 0x80:  # Länge (uleb128) überspringen
+            pos += 1
+        names.append(dex[pos + 1 : dex.index(0, pos + 1)].decode("utf-8", "replace")[1:-1])
+    return names
 
 
 def check_apk(path: str) -> list[str]:
     with zipfile.ZipFile(path) as z:
         names = z.namelist()
+        classes = [c for n in names if n.endswith(".dex") for c in dex_classes(z.read(n))]
     if "assets/licenses.txt" not in names:
         return ["assets/licenses.txt fehlt in der APK"]
-    libs = {Path(n).stem for n in names if n.startswith("META-INF/") and n.endswith(".version")}
-    return missing(libs, "apk")
+    if not classes:
+        return ["keine Klassen in der APK gefunden"]
+    unknown = missing({c for c in classes if not c.startswith("io/github/kastl0525/tutti/")}, "apk")
+    return sorted({"/".join(c.split("/")[:3]) for c in unknown})
 
 
 def main() -> int:

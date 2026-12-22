@@ -63,8 +63,24 @@ static void test_after_sync(void) {
     TEST_ASSERT_EQUAL_INT(STEP_ERROR, flow_after_sync(API_UNREACHABLE));
 }
 
+static void test_pick_server(void) {
+    const ApiResult home_only[] = {API_OK};
+    const ApiResult foreign_first[] = {API_UNREACHABLE, API_UNAUTHORIZED, API_OK};
+    const ApiResult home_deleted[] = {API_UNAUTHORIZED, API_UNAUTHORIZED};
+    const ApiResult foreign_only[] = {API_UNREACHABLE, API_UNAUTHORIZED};
+    const ApiResult none[] = {API_UNREACHABLE, API_UNREACHABLE};
+    TEST_ASSERT_EQUAL_INT(0, flow_pick_server(home_only, 1, 1, 1));
+    TEST_ASSERT_EQUAL_INT(2, flow_pick_server(foreign_first, 3, 1, 1)); /* home has a new address */
+    TEST_ASSERT_EQUAL_INT(0, flow_pick_server(home_deleted, 2, 1, 1));
+    TEST_ASSERT_EQUAL_INT(SERVER_FOREIGN, flow_pick_server(foreign_only, 2, 1, 1));
+    TEST_ASSERT_EQUAL_INT(1, flow_pick_server(foreign_only, 2, 0, 1)); /* never registered */
+    TEST_ASSERT_EQUAL_INT(1, flow_pick_server(foreign_only, 2, 1, 0)); /* address cleared on purpose */
+    TEST_ASSERT_EQUAL_INT(SERVER_NONE, flow_pick_server(none, 2, 1, 1));
+}
+
 int main(void) {
     UNITY_BEGIN();
+    RUN_TEST(test_pick_server);
     RUN_TEST(test_no_token_registers);
     RUN_TEST(test_unauthorized_registers_again);
     RUN_TEST(test_no_instruments_waits);

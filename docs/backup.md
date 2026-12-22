@@ -10,7 +10,7 @@ Im Web unter **Einstellungen › Sicherung** stehen das letzte Backup und die An
 
 Liegen die Backups nur auf der Festplatte des PCs, sind bei einem Plattenschaden Noten und Backups weg. Deshalb unter **Einstellungen › Sicherung › Zweiter Ort** einen Ordner auf einem USB-Stick oder Netzlaufwerk eintragen, z. B. `E:\Tutti-Backup` oder `\\NAS\tutti`. Der Ordner muss schon existieren und beschreibbar sein.
 
-Nach jedem Backup kopiert der Server das Zip dorthin; dort bleiben ebenso viele. Ist der Ort gerade nicht erreichbar (Stick abgezogen), bleibt das Backup auf dem PC, und die Übersicht zeigt „Backup-Kopie fehlgeschlagen“, bis die nächste Kopie klappt.
+Nach jedem Backup kopiert der Server das Zip dorthin; dort bleiben ebenso viele. Ist der Ort gerade nicht erreichbar (Stick abgezogen), bleibt das Backup auf dem PC, und die Übersicht zeigt „Kopie fehlgeschlagen“. Sobald der Ort wieder da ist, holt der laufende Server die Kopie des neuesten Backups innerhalb von zehn Minuten nach; das gilt auch für einen neu eingetragenen Ort.
 
 ## Wiederherstellen
 

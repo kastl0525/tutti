@@ -3,13 +3,17 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 import os
+import shutil
 import threading
 import time
 import uuid
 from pathlib import Path
 
 from .db import ConflictError, Page, Repos, transaction
+
+log = logging.getLogger("tutti.store")
 
 # Windows tauscht keine Datei, die gerade offen ist (Auslieferung, Virenscanner): so lange wird gewartet.
 SWAP_WAIT_S = 2.0
@@ -68,8 +72,22 @@ class PageStore:
         self.commit(page_id, self.stage(page_id, png))
         return sha256_bytes(png)
 
+    def keep_old(self, page_id: int) -> Path:
+        """Kopie der jetzigen Datei, bis der Tausch in der Datenbank steht (cleanup() nach einem Absturz)."""
+        old = self.path(page_id).with_name(f"{page_id}.png.{uuid.uuid4().hex}.old")
+        shutil.copyfile(self.path(page_id), old)
+        return old
+
     def delete(self, page_id: int) -> None:
-        self.path(page_id).unlink(missing_ok=True)
+        self._unlink(self.path(page_id))
+
+    @staticmethod
+    def _unlink(path: Path) -> None:
+        try:
+            path.unlink(missing_ok=True)
+        except PermissionError:
+            # Windows löscht keine offene Datei; cleanup() holt es beim nächsten Start nach
+            log.info("%s ist gerade offen und wird später gelöscht", path.name)
 
     def exists(self, page_id: int) -> bool:
         return self.path(page_id).is_file()
@@ -104,13 +122,11 @@ class PageService:
         existing = pages.find(march_id, instrument, number) if number is not None else None
         if existing is not None:
             # Ersetzen: neue Bytes bereitstellen, dann Hash und Datei zusammen tauschen. Scheitert der
-            # Dateitausch, wird der Hash zurückgerollt und die alte Seite bleibt gültig.
+            # Dateitausch oder das Speichern in der Datenbank, bleibt die alte Seite gültig.
             tmp = self.store.stage(existing.id, png)
             try:
                 with self.store.lock:
-                    with transaction(self.repos.conn):
-                        pages.set_hash(existing.id, hash_)
-                        self.store.commit(existing.id, tmp)
+                    self._replace(existing.id, hash_, tmp)
             except BaseException:
                 self.store.discard(tmp)
                 raise
@@ -131,6 +147,23 @@ class PageService:
             raise
         return pages.get(page_id)
 
+    def _replace(self, page_id: int, hash_: str, tmp: Path) -> None:
+        old = self.store.keep_old(page_id) if self.store.exists(page_id) else None
+        swapped = False
+        try:
+            with transaction(self.repos.conn):
+                self.repos.pages.set_hash(page_id, hash_)
+                self.store.commit(page_id, tmp)
+                swapped = True
+        except BaseException:
+            if swapped and old is not None:
+                self.store.commit(page_id, old)
+            elif old is not None:
+                self.store._unlink(old)
+            raise
+        if old is not None:
+            self.store._unlink(old)
+
     def remove(self, page_id: int) -> None:
         page = self.repos.pages.get(page_id)
         with transaction(self.repos.conn):
@@ -146,12 +179,29 @@ class PageService:
         for pid in ids:
             self.store.delete(pid)
 
-    def purge_orphans(self) -> int:
-        """Entfernt Dateien ohne DB-Zeile (z. B. nach Absturz oder Löschen ganzer Märsche)."""
-        known = {r[0] for r in self.repos.conn.execute("SELECT id FROM pages")}
-        orphans = self.store.ids() - known
-        for pid in orphans:
-            self.store.delete(pid)
-        for tmp in self.store.pages_dir.glob("*.tmp"):
-            tmp.unlink(missing_ok=True)
+    def cleanup(self) -> int:
+        """
+        Beim Serverstart: unterbrochenes Ersetzen reparieren, Reste und Dateien ohne DB-Zeile entfernen.
+        Die Transaktion hält andere Schreiber fern, damit keine Seite verschwindet, die gerade entsteht.
+        """
+        store = self.store
+        with store.lock, transaction(self.repos.conn) as conn:
+            hashes = {r[0]: r[1] for r in conn.execute("SELECT id, hash FROM pages")}
+            for old in store.pages_dir.glob("*.png.*.old"):
+                head = old.name.split(".", 1)[0]
+                wanted = hashes.get(int(head)) if head.isdigit() else None
+                if wanted and sha256_file(old) == wanted:
+                    page = store.path(int(head))
+                    if not page.is_file() or sha256_file(page) != wanted:
+                        log.warning("Seite %s: unterbrochenes Ersetzen zurückgenommen", head)
+                        store.commit(int(head), old)
+                        continue
+                store._unlink(old)
+            for tmp in store.pages_dir.glob("*.tmp"):
+                if time.time() - tmp.stat().st_mtime > 3600:  # jüngere gehören evtl. zu laufendem Speichern
+                    store._unlink(tmp)
+            # Leere Datenbank (gelöscht, verwechselt): die Notenbilder sind dann das Einzige, was noch da ist
+            orphans = store.ids() - hashes.keys() if hashes else set()
+            for pid in orphans:
+                store.delete(pid)
         return len(orphans)

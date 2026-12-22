@@ -32,7 +32,9 @@ class Autostart:
         if not self.supported or entry is None or not entry.is_file():
             return False
         try:
-            return f'"{self._quoted(self.exe)}"' in entry.read_text(encoding="utf-8")
+            text = entry.read_text(encoding="utf-8")
+            # bis 2.8.1 stand ein % im Pfad einfach da; refresh() erneuert solche Einträge
+            return any(f'"{p}"' in text for p in (self._quoted(self.exe), str(self.exe)))
         except (OSError, ValueError):
             return False
 

@@ -183,7 +183,9 @@ void app_start_sync(int want_pick) {
     sync_status("Server wird gesucht \xe2\x80\xa6", NULL);
     {
         ServerCandidate cand[DISCOVERY_MAX_CANDIDATES];
-        int i, found = 0;
+        ApiResult answers[DISCOVERY_MAX_CANDIDATES];
+        const AppConfig home = g_app.cfg;
+        int i, pick, found = 0;
         int n = resolve_candidates(&g_app.cfg, discover, DISCOVERY_TIMEOUT_MS, cand, DISCOVERY_MAX_CANDIDATES, &found);
         if (n == 0) {
             if (want_pick && offline_pick()) goto out;
@@ -198,22 +200,33 @@ void app_start_sync(int want_pick) {
             sync_status("Verbindung zum Server \xe2\x80\xa6", NULL);
         }
         api_global_init();
-        /* A PC with several adapters answers under several addresses; take the first that responds. */
+        /* A PC with several adapters answers under several addresses; take the first that knows us. */
         for (i = 0; i < n; i++) {
             str_copy(g_app.cfg.server, sizeof g_app.cfg.server, cand[i].ip);
             g_app.cfg.port = cand[i].port;
             str_copy(g_app.cfg.server_name, sizeof g_app.cfg.server_name, cand[i].name);
-            r = api_me(&g_app.cfg, &g_app.info);
-            if (r != API_UNREACHABLE) break;
+            answers[i] = r = api_me(&g_app.cfg, &g_app.info);
+            if (r != API_UNREACHABLE && (r != API_UNAUTHORIZED || !home.token[0])) { i++; break; }
         }
-        if (i == n) {
+        pick = flow_pick_server(answers, i, home.token[0] != '\0', home.server[0] != '\0');
+        if (pick == SERVER_FOREIGN) {
+            g_app.cfg = home;
+            if (want_pick && offline_pick()) goto out;
+            sync_error(API_UNAUTHORIZED, "Anderer Tutti-Server im WLAN. Zum Wechseln seine Adresse in den Einstellungen eingeben.");
+            goto out;
+        }
+        if (pick == SERVER_NONE) {
             char detail[160];
+            g_app.cfg = home;
             if (want_pick && offline_pick()) goto out;
             snprintf(detail, sizeof detail, "%sVersucht: %s%s. Firewall am PC pr\xc3\xbc" "fen (Port %d) oder Adresse in den Einstellungen eingeben.",
                      found == 0 ? "Suche ohne Treffer. " : "", cand[0].ip, n > 1 ? " und weitere" : "", cand[0].port);
             sync_error(API_UNREACHABLE, detail);
             goto out;
         }
+        str_copy(g_app.cfg.server, sizeof g_app.cfg.server, cand[pick].ip);
+        g_app.cfg.port = cand[pick].port;
+        str_copy(g_app.cfg.server_name, sizeof g_app.cfg.server_name, cand[pick].name);
     }
     app_save_config();
 

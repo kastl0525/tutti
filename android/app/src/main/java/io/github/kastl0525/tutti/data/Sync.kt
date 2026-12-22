@@ -22,13 +22,13 @@ sealed interface SyncResult {
 }
 
 /** Ablauf wie in der PocketBook-App (CLAUDE.md „Geräteablauf“), nur ohne Querformat-Zwang. */
-class Sync(private val store: Store, private val discovery: Discovery) {
+class Sync(private val store: Store, private val search: (ServerAddress?) -> List<Discovery.Found>) {
 
     /** [background]: von selbst gestartet; meldet das Tablet dann nicht neu an. */
     fun run(status: (String, String) -> Unit, progress: (Int, Int) -> Unit, background: Boolean = false): SyncResult {
         status("Server wird gesucht …", "")
         val saved = store.server
-        val found = runCatching { discovery.search(saved) }.getOrDefault(emptyList())
+        val found = runCatching { search(saved) }.getOrDefault(emptyList())
         val candidates = (listOfNotNull(saved) + found.map { it.address }).distinct()
         if (candidates.isEmpty()) {
             return SyncResult.Failed(
@@ -58,6 +58,14 @@ class Sync(private val store: Store, private val discovery: Discovery) {
         // Neu anmelden löst die Zuordnung zum Musiker: nie von selbst im Hintergrund.
         if (me == null && background && (refusedBy != null || token == null)) {
             return SyncResult.Waiting("Tablet ist am Server nicht angemeldet.")
+        }
+        // Auch von Hand nur dort, wo das Tablet hingehört: Ein fremder Tutti im selben WLAN
+        // darf die Anmeldung zu Hause nicht ersetzen. Ohne gespeicherte Adresse gilt der gefundene Server.
+        if (me == null && refusedBy != null && saved != null && refusedBy != saved) {
+            return SyncResult.Failed(
+                "Anderer Tutti-Server im WLAN",
+                "Das Tablet ist an diesem Server nicht angemeldet. Zum Wechseln $refusedBy in den Einstellungen als Server-Adresse eingeben.",
+            )
         }
         if (me == null) {
             for (c in if (token == null) candidates else listOfNotNull(refusedBy)) {
