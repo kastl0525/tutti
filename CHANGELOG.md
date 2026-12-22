@@ -1,6 +1,6 @@
 # Changelog
 
-## Unveröffentlicht
+## 2.8.3 (2026-12-22)
 
 - **Lizenzübersicht**: Alle fremden Bestandteile mit ihren Lizenztexten stecken jetzt in jedem Download: im Web unter *Einstellungen › Lizenzen*, auf dem Tablet unter *Einstellungen › Gerät › Lizenzen*, im PocketBook-Zip als `THIRD_PARTY_LICENSES.txt`. Dieselbe Datei liegt auch einzeln beim Release.
 
