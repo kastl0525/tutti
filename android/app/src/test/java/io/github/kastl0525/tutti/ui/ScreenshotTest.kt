@@ -16,6 +16,7 @@ import io.github.kastl0525.tutti.core.Stamp
 import io.github.kastl0525.tutti.core.Stroke
 import io.github.kastl0525.tutti.core.Symbol
 import io.github.kastl0525.tutti.data.Store
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -175,6 +176,27 @@ class ScreenshotTest {
         shot("06-markieren")
         rule.onNodeWithText("Zeichen").performClick()
         shot("07-zeichen")
+    }
+
+    /** Das Stück beginnt quer auf der rechten Seite: die Kopfzeile nennt es, nicht das vorige. */
+    @Test
+    fun titleOfPieceOnTheRight() {
+        val vm = start()
+        rule.runOnUiThread { vm.open(Screen.Score(2, 101)) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Feuerwerksmusik").assertExists()
+        rule.onNodeWithText("Seite 1 von 2").assertExists()
+    }
+
+    /** Zurück während des Synchronisierens führt nicht in Noten, die sich gerade ändern. */
+    @Test
+    fun backWaitsForTheSync() {
+        val vm = start()
+        rule.runOnUiThread {
+            vm.startSync()
+            vm.back()
+            assertEquals(Screen.SyncView, vm.screen)
+        }
     }
 
     @Test

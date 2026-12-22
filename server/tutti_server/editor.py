@@ -77,25 +77,26 @@ class EditorSessions:
             raise KeyError("Seite nicht gefunden")
         return self._dir(sid) / f"original_{i}.png"
 
-    def preview_path(self, sid: str, i: int) -> Path:
+    def last_preview(self, sid: str, i: int) -> bytes:
         self.original_path(sid, i)
         p = self._dir(sid) / f"preview_{i}.png"
-        if not p.is_file():
-            raise KeyError("Noch keine Vorschau")
-        return p
+        with self._lock:
+            if not p.is_file():
+                raise KeyError("Noch keine Vorschau")
+            return p.read_bytes()
 
     def render(self, sid: str, i: int, ops: EditOps, kind: str = "marsch") -> bytes:
         with Image.open(self.original_path(sid, i)) as img:
             img.load()
             return to_png(fit_canonical(apply_ops(img, ops), PAGE_SIZES[kind]))
 
-    def preview(self, sid: str, i: int, ops: EditOps, kind: str = "marsch") -> Path:
+    def preview(self, sid: str, i: int, ops: EditOps, kind: str = "marsch") -> bytes:
+        """Gerechnet wird gleichzeitig, abgelegt nacheinander; zurück kommt immer das eigene Bild."""
         data = self.render(sid, i, ops, kind)
         p = self._dir(sid) / f"preview_{i}.png"
-        tmp = p.with_suffix(".tmp")
-        tmp.write_bytes(data)
-        tmp.replace(p)
-        return p
+        with self._lock:
+            p.write_bytes(data)
+        return data
 
     def close(self, sid: str) -> None:
         shutil.rmtree(self._dir(sid), ignore_errors=True)

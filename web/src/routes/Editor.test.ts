@@ -165,14 +165,13 @@ describe('Editor', () => {
     await waitFor(() => expect(window.location.hash).toBe('#/editor/' + SID));
   });
 
-  it('Ctrl+S and arrows work outside inputs only', async () => {
+  it('Strg+S speichert auch nach Stimmenwahl und Regler, Pfeile blättern nur außerhalb', async () => {
     const api = mockApi(routes());
     render(Editor, { props: { sid: SID } });
     await ready();
     await userEvent.click(screen.getByRole('radio', { name: 'Horn' }));
     const slider = screen.getByLabelText('Helligkeit');
     slider.focus();
-    await userEvent.keyboard('{Control>}s{/Control}');
     await userEvent.keyboard('{ArrowRight}');
     expect(api.calls.some((c) => c.url.endsWith('/save'))).toBe(false);
     expect(screen.getByRole('button', { name: /Seite 1/ })).toHaveAttribute('aria-current', 'true');
@@ -181,6 +180,16 @@ describe('Editor', () => {
     expect(screen.getByRole('button', { name: /Seite 2/ })).toHaveAttribute('aria-current', 'true');
     await userEvent.keyboard('{Control>}s{/Control}');
     await waitFor(() => expect(api.calls.some((c) => c.url.endsWith('/pages/1/save'))).toBe(true));
+  });
+
+  it.each(['Regler', 'Stimme'])('Strg+S speichert mit dem Fokus auf: %s', async (where) => {
+    const api = mockApi(routes());
+    render(Editor, { props: { sid: SID } });
+    await ready();
+    await userEvent.click(screen.getByRole('radio', { name: 'Horn' }));
+    if (where === 'Regler') screen.getByLabelText('Helligkeit').focus();
+    await userEvent.keyboard('{Control>}s{/Control}');
+    await waitFor(() => expect(api.calls.some((c) => c.url.endsWith('/pages/0/save'))).toBe(true));
   });
 
   it('from-page session replaces the source page', async () => {

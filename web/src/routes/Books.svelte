@@ -140,10 +140,12 @@
 <style>
   .create {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
   }
   .create input {
     width: 260px;
+    max-width: 100%;
   }
   .notice {
     margin-bottom: var(--space-4);

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.8.6 (2026-12-22)
+
+- **Web: Die Kopfzeile passt in jede Fensterbreite.** „Einstellungen“ und „Abmelden“ ragen auf kleinen Laptops, Tablets und Handys nicht mehr hinaus.
+- **Web, Bildeditor: Strg+S speichert immer**, auch gleich nach der Wahl einer Stimme oder an einem Regler.
+- Tablet: Beginnt ein Konzertstück im Querformat auf der rechten Seite, zeigt die Kopfzeile seinen Namen.
+- Tablet: *Zurück* wartet, bis das Synchronisieren fertig ist.
+- PocketBook: Das Nummernfeld zeigt zusätzliche Tasten, wenn Nummern im Marschbuch andere Buchstaben als a, b, c enthalten (z. B. „31d“).
+- Web: Mehrere Vorschauen zur selben Zeit stören einander nicht mehr. Bei Konzertstücken steht beim Löschen „Stück“. Knöpfe in der Notenansicht heißen für Vorlesehilfen wie auf dem Bildschirm.
+
 ## 2.8.5 (2026-12-22)
 
 - **Server stürzt nicht mehr ab, wenn zwei PDFs gleichzeitig hochgeladen werden.**

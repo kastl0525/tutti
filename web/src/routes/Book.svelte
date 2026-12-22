@@ -485,6 +485,7 @@
   }
   .create {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
   }
   .create input {

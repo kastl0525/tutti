@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import io
+
 from flask import Blueprint, current_app, request, send_file
 
 from ..errors import ApiError
@@ -16,7 +18,8 @@ def sessions():
 
 
 def _png(data_or_path):
-    resp = send_file(data_or_path, mimetype="image/png", max_age=0)
+    source = io.BytesIO(data_or_path) if isinstance(data_or_path, bytes) else data_or_path
+    resp = send_file(source, mimetype="image/png", max_age=0)
     resp.headers["Cache-Control"] = "no-store"
     return resp
 
@@ -26,6 +29,9 @@ def _guard(fn, *args):
         return fn(*args)
     except KeyError as e:
         raise ApiError(404, "not_found", e.args[0] if e.args else "Nicht gefunden") from e
+    except FileNotFoundError as e:  # Sitzung währenddessen geschlossen
+        message = "Bearbeitung nicht mehr verfügbar – Datei bitte neu hochladen"
+        raise ApiError(404, "not_found", message) from e
 
 
 def _ops(body: dict) -> EditOps:
@@ -56,7 +62,7 @@ def original(sid: str, i: int):
 
 @bp.get("/<sid>/pages/<int:i>/preview")
 def get_preview(sid: str, i: int):
-    return _png(_guard(sessions().preview_path, sid, i))
+    return _png(_guard(sessions().last_preview, sid, i))
 
 
 @bp.post("/<sid>/pages/<int:i>/preview")

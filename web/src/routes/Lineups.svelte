@@ -386,7 +386,7 @@
   .checks {
     clear: both;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr));
     gap: var(--space-1) var(--space-4);
   }
   .check {
@@ -412,7 +412,7 @@
   .lineups {
     list-style: none;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
     gap: var(--space-4);
   }
   .lineup {

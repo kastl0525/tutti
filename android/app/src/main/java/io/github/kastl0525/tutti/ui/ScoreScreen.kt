@@ -210,7 +210,8 @@ fun ScoreScreen(vm: AppViewModel, bookId: Int, pieceId: Int) {
 
     LaunchedEffect(Unit) { focus.requestFocus() }
 
-    val current = spreads.getOrNull(pager.currentPage)?.first() ?: sheets[0]
+    // Kopfzeile: das gemerkte Blatt, sonst hieße ein Stück, das rechts beginnt, wie das vorige daneben
+    val current = sheets.getOrNull(Spread.sheetAfter(sheet, pager.currentPage, perSpread)) ?: sheets[0]
     Column(
         Modifier.fillMaxSize()
             .background(Paper)
