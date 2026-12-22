@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import threading
 from collections.abc import Iterator
 from dataclasses import dataclass, fields
 
@@ -13,6 +14,7 @@ KONZERT_SIZE = (1654, 2339)  # Konzertmappe: A4 hoch, 200 dpi
 PAGE_SIZES = {"marsch": CANONICAL_SIZE, "konzert": KONZERT_SIZE}
 MAX_PAGES = 200
 PDF_DPI = 200
+MAX_SIDE = 6000  # längste Seite beim PDF-Import in Pixeln (A3 hat bei 200 dpi 3308)
 Image.MAX_IMAGE_PIXELS = 120_000_000  # schützt vor Dekompressionsbomben
 
 
@@ -120,23 +122,62 @@ def to_png(img: Image.Image) -> bytes:
     return buf.getvalue()
 
 
+def to_grey(img: Image.Image) -> Image.Image:
+    """Graustufen; Durchsichtiges wird weiß (sonst schwarz), 16-Bit-Scans behalten ihre Abstufungen."""
+    if img.mode.startswith("I"):
+        wide = img.convert("I")
+        if wide.getextrema()[1] > 255:
+            wide = wide.point(lambda v: v * (1 / 256) + 0)
+        return wide.convert("L")
+    if "transparency" in img.info or img.mode in ("RGBA", "LA", "PA", "RGBa", "La"):
+        rgba = img.convert("RGBA")
+        paper = Image.new("RGBA", rgba.size, "white")
+        return Image.alpha_composite(paper, rgba).convert("L")
+    return img.convert("L")
+
+
+# PDFium verträgt keine gleichzeitigen Aufrufe, auch nicht für verschiedene Dokumente: Der Server stürzt sonst
+# ab. Jeder Aufruf läuft einzeln; zwischen zwei Seiten kommen andere Uploads dran.
+_pdfium = threading.Lock()
+
+
 def _iter_pdf(data: bytes) -> Iterator[Image.Image]:
     import pypdfium2 as pdfium
 
+    unreadable = "PDF kann nicht gelesen werden"
+    with _pdfium:
+        try:
+            pdf = pdfium.PdfDocument(data)
+        except pdfium.PdfiumError as e:
+            raise ValueError(unreadable) from e
+        count = len(pdf)
     try:
-        pdf = pdfium.PdfDocument(data)
-    except pdfium.PdfiumError as e:
-        raise ValueError("PDF kann nicht gelesen werden") from e
-    try:
-        if len(pdf) > MAX_PAGES:
+        if count > MAX_PAGES:
             raise ValueError(f"PDF hat mehr als {MAX_PAGES} Seiten")
-        for page in pdf:
-            bitmap = page.render(scale=PDF_DPI / 72, grayscale=True)
-            image = bitmap.to_pil().convert("L")
-            page.close()
+        for i in range(count):
+            with _pdfium:
+                try:
+                    image = _render(pdf, i)
+                except pdfium.PdfiumError as e:
+                    raise ValueError(unreadable) from e
             yield image
     finally:
-        pdf.close()
+        with _pdfium:
+            pdf.close()
+
+
+def _render(pdf, index: int) -> Image.Image:
+    """Eine Seite als eigenständiges Bild; nur mit _pdfium aufrufen (auch zum Freigeben)."""
+    page = pdf[index]
+    try:
+        scale = min(PDF_DPI / 72, MAX_SIDE / max(page.get_size()))
+        bitmap = page.render(scale=scale, grayscale=True)
+        try:
+            return bitmap.to_pil().convert("L").copy()
+        finally:
+            bitmap.close()
+    finally:
+        page.close()
 
 
 def iter_upload(filename: str, data: bytes) -> Iterator[Image.Image]:
@@ -144,17 +185,22 @@ def iter_upload(filename: str, data: bytes) -> Iterator[Image.Image]:
     if filename.lower().endswith(".pdf") or data[:5] == b"%PDF-":
         yield from _iter_pdf(data)
         return
+    unreadable = "Datei ist kein lesbares Bild oder PDF"
     try:
         img = Image.open(io.BytesIO(data))
         img.load()
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as e:
-        raise ValueError("Datei ist kein lesbares Bild oder PDF") from e
+        raise ValueError(unreadable) from e
     frames = getattr(img, "n_frames", 1)
     if frames > MAX_PAGES:
         raise ValueError(f"Datei hat mehr als {MAX_PAGES} Seiten")
     for i in range(frames):  # mehrseitige TIFFs
-        img.seek(i)
-        yield ImageOps.exif_transpose(img).convert("L")
+        try:
+            img.seek(i)
+            page = to_grey(ImageOps.exif_transpose(img))
+        except (OSError, EOFError, SyntaxError, Image.DecompressionBombError) as e:
+            raise ValueError(unreadable) from e
+        yield page
 
 
 def load_upload(filename: str, data: bytes) -> list[Image.Image]:

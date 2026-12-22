@@ -132,19 +132,29 @@
   async function save() {
     if (saving || !page || !canSave(marchId, page.instrument)) return;
     const i = current;
+    // Stand beim Absenden: während des Speicherns lässt sich weiter bearbeiten
+    const sent = $state.snapshot(page) as PageState;
+    const target = marchId!;
     saving = true;
     try {
       const res = await saveEditorPage(sid, i, {
-        ops: opsForApi($state.snapshot(page.ops) as FullOps),
-        march_id: marchId!,
-        instrument: page.instrument!,
+        ops: opsForApi(sent.ops),
+        march_id: target,
+        instrument: sent.instrument!,
         ...(replaceNumber !== undefined ? { number: replaceNumber } : {}),
       });
+      const unchanged =
+        pages[i].instrument === sent.instrument &&
+        JSON.stringify(opsForApi(pages[i].ops)) === JSON.stringify(opsForApi(sent.ops));
       pages[i] = {
         ...pages[i],
-        saved: true,
-        savedAs: { march_id: marchId!, instrument: pages[i].instrument!, number: res?.number ?? replaceNumber ?? 0 },
+        saved: unchanged,
+        savedAs: { march_id: target, instrument: sent.instrument!, number: res?.number ?? replaceNumber ?? 0 },
       };
+      if (!unchanged) {
+        toast(`Seite ${i + 1} ohne die letzte Änderung gespeichert. Erneut speichern.`, 'error');
+        return;
+      }
       toast(`Seite ${i + 1} gespeichert`);
       const next = pages.findIndex((p, n) => n > i && !p.saved);
       if (next >= 0) goto(next);

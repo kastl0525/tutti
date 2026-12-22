@@ -14,6 +14,14 @@ ApiResult api_result_from_status(long s) {
     return API_SERVER_ERROR;
 }
 
+int api_is_tutti_error(const char *body) {
+    cJSON *o = body ? cJSON_Parse(body) : NULL;
+    const cJSON *e = cJSON_GetObjectItemCaseSensitive(o, "error");
+    int ok = cJSON_IsString(cJSON_GetObjectItemCaseSensitive(e, "code"));
+    cJSON_Delete(o);
+    return ok;
+}
+
 const char *api_result_text(ApiResult r) {
     switch (r) {
     case API_OK:           return "Synchronisiert";

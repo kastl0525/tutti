@@ -18,14 +18,25 @@ sealed interface SyncResult {
     ) : SyncResult
     data class Waiting(val detail: String) : SyncResult
     data object PickInstrument : SyncResult
+
+    /** Noten sind gerade aufgeschlagen: geladen, aber noch nicht übernommen (nächster Sync holt es nach). */
+    data object Held : SyncResult
     data class Failed(val message: String, val detail: String = "") : SyncResult
 }
 
 /** Ablauf wie in der PocketBook-App (CLAUDE.md „Geräteablauf“), nur ohne Querformat-Zwang. */
 class Sync(private val store: Store, private val search: (ServerAddress?) -> List<Discovery.Found>) {
 
-    /** [background]: von selbst gestartet; meldet das Tablet dann nicht neu an. */
-    fun run(status: (String, String) -> Unit, progress: (Int, Int) -> Unit, background: Boolean = false): SyncResult {
+    /**
+     * [background]: von selbst gestartet; meldet das Tablet dann nicht neu an.
+     * [hold]: true, solange der neue Stand nicht übernommen werden darf.
+     */
+    fun run(
+        status: (String, String) -> Unit,
+        progress: (Int, Int) -> Unit,
+        background: Boolean = false,
+        hold: () -> Boolean = { false },
+    ): SyncResult {
         status("Server wird gesucht …", "")
         val saved = store.server
         val found = runCatching { search(saved) }.getOrDefault(emptyList())
@@ -50,8 +61,9 @@ class Sync(private val store: Store, private val search: (ServerAddress?) -> Lis
                     server = c
                     break
                 } catch (e: ApiException) {
+                    if (!e.fromTutti) continue // nicht erreichbar oder kein Tutti: nächste Adresse
                     if (e.status == 401) refusedBy = refusedBy ?: c
-                    else if (e.status != 0) return SyncResult.Failed(e.message ?: "Fehler vom Server")
+                    else return SyncResult.Failed(e.message ?: "Fehler vom Server")
                 }
             }
         }
@@ -76,7 +88,7 @@ class Sync(private val store: Store, private val search: (ServerAddress?) -> Lis
                     server = c
                     break
                 } catch (e: ApiException) {
-                    if (e.status != 0) return SyncResult.Failed(e.message ?: "Fehler vom Server")
+                    if (e.fromTutti) return SyncResult.Failed(e.message ?: "Fehler vom Server")
                 }
             }
         }
@@ -109,10 +121,16 @@ class Sync(private val store: Store, private val search: (ServerAddress?) -> Lis
                 return SyncResult.PickInstrument
             }
         }
-        return syncInstrument(Api(server, store.token), instrument, status, progress)
+        return syncInstrument(Api(server, store.token), instrument, status, progress, hold)
     }
 
-    fun syncInstrument(api: Api, instrument: String, status: (String, String) -> Unit, progress: (Int, Int) -> Unit): SyncResult {
+    fun syncInstrument(
+        api: Api,
+        instrument: String,
+        status: (String, String) -> Unit,
+        progress: (Int, Int) -> Unit,
+        hold: () -> Boolean = { false },
+    ): SyncResult {
         status("Noten werden geladen …", store.label(instrument))
         val json = try {
             api.manifest(instrument)
@@ -149,6 +167,7 @@ class Sync(private val store: Store, private val search: (ServerAddress?) -> Lis
             progress(i + 1, plan.download.size)
         }
         val previous = store.loadManifest(instrument)
+        if (hold() && previous?.books != remote.books) return SyncResult.Held
         store.saveManifest(instrument, json)
         for (id in plan.remove) store.pageFile(instrument, id).delete()
         val pieceIds = remote.books.flatMap { b -> b.pieces.map { it.id } }.toSet()

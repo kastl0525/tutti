@@ -15,7 +15,7 @@ static ApiResult finish(SyncReport *r, ApiResult res) {
 
 ApiResult sync_run_with(const SyncTransport *t, const char *base, const char *instrument,
                         SyncProgressFn progress, void *progress_ctx, SyncReport *r) {
-    char dir[256], mpath[256], path[320], hash[65];
+    char dir[256], mpath[256], path[320], part[332], hash[65];
     char *json = NULL;
     Manifest *m;
     SyncPlan plan;
@@ -50,14 +50,17 @@ ApiResult sync_run_with(const SyncTransport *t, const char *base, const char *in
     for (i = 0; i < plan.n_download && res == API_OK; i++) {
         int id = plan.download[i];
         if (page_path_in(dir, id, path, sizeof path) != 0) { res = API_SERVER_ERROR; break; }
-        res = t->fetch_page(t->ctx, id, path);
+        if (snprintf(part, sizeof part, "%s.part", path) >= (int)sizeof part) { res = API_SERVER_ERROR; break; }
+        res = t->fetch_page(t->ctx, id, part);
         if (res != API_OK) break;
-        if (sha256_file_hex(path, hash) != 0 || strcmp(hash, manifest_hash_of(m, id)) != 0) {
-            remove(path);
+        /* only a verified page may replace the one already here */
+        if (sha256_file_hex(part, hash) != 0 || strcmp(hash, manifest_hash_of(m, id)) != 0) {
+            remove(part);
             r->bad_hash++;
             res = API_SERVER_ERROR;
             break;
         }
+        if (rename(part, path) != 0) { remove(part); res = API_SERVER_ERROR; break; }
         r->downloaded++;
         if (progress) progress(progress_ctx, i + 1, r->total);
     }

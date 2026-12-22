@@ -28,6 +28,9 @@ typedef struct {
 } DeviceInfo;
 
 ApiResult api_result_from_status(long http_status);
+
+/* 1 if body is an error of a Tutti server ({"error": {"code": ...}}), 0 for NULL or anything else. */
+int api_is_tutti_error(const char *body);
 /* Short German message for the sync screen. */
 const char *api_result_text(ApiResult r);
 

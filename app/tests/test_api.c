@@ -100,8 +100,17 @@ static void test_parse_me_update(void) {
     TEST_ASSERT_EQUAL_STRING("", d.update_version);
 }
 
+static void test_only_tutti_errors_count(void) {
+    TEST_ASSERT_TRUE(api_is_tutti_error("{\"error\": {\"code\": \"device_unknown\", \"message\": \"x\"}}"));
+    TEST_ASSERT_FALSE(api_is_tutti_error("<html>403 Forbidden</html>"));
+    TEST_ASSERT_FALSE(api_is_tutti_error("{\"error\": \"no\"}"));
+    TEST_ASSERT_FALSE(api_is_tutti_error(""));
+    TEST_ASSERT_FALSE(api_is_tutti_error(NULL));
+}
+
 int main(void) {
     UNITY_BEGIN();
+    RUN_TEST(test_only_tutti_errors_count);
     RUN_TEST(test_status_mapping);
     RUN_TEST(test_every_result_has_german_text);
     RUN_TEST(test_parse_register);

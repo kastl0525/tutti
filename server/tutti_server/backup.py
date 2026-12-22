@@ -16,6 +16,7 @@ import shutil
 import sqlite3
 import tempfile
 import threading
+import time
 import zipfile
 from contextlib import closing
 from datetime import date, datetime
@@ -242,6 +243,22 @@ def _skip_used_ids(db: Path, used: dict[str, int]) -> None:
             conn.execute("INSERT INTO sqlite_sequence(name, seq) VALUES (?, ?)", (table, seq))
 
 
+# Windows verschiebt keinen Ordner, in dem gerade eine Datei offen ist (Virenscanner): so lange wird gewartet.
+MOVE_WAIT_S = 5.0
+
+
+def _move(src: Path, dst: Path) -> None:
+    deadline = time.monotonic() + MOVE_WAIT_S
+    while True:
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.05)
+
+
 _PAGE_NAME = re.compile(r"pages/[1-9][0-9]{0,9}\.png")
 
 
@@ -284,8 +301,16 @@ def restore(settings, archive: Path, port_free) -> Path:
             raise
     (staging / "pages").mkdir(exist_ok=True)
     kept = settings.home / f"data.vor-wiederherstellung-{datetime.now():%Y%m%d-%H%M%S}"
-    os.replace(settings.data_dir, kept)
-    os.replace(staging, settings.data_dir)
+    try:
+        _move(settings.data_dir, kept)
+        try:
+            _move(staging, settings.data_dir)
+        except OSError:
+            _move(kept, settings.data_dir)  # nie ohne data/ zurücklassen
+            raise
+    except OSError:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
     # Anmeldung und Backup-Einstellungen gehören zum Rechner, nicht zum Backup-Stand
     for keep_file in ("auth.json", "backup.json"):
         if (kept / keep_file).exists():

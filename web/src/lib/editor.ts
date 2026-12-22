@@ -55,6 +55,22 @@ export function normalizeRotation(deg: number): Rotation {
   return ((((q % 4) + 4) % 4) * 90) as Rotation;
 }
 
+/** Zuschnitt mit dem Bild drehen (im Uhrzeigersinn, Vielfache von 90°), damit er dieselben Noten trifft. */
+export function rotateCrop(c: Crop | null, deg: number): Crop | null {
+  if (!c) return null;
+  const [l, t, r, b] = c;
+  switch (normalizeRotation(deg)) {
+    case 90:
+      return clampCrop([1 - b, l, 1 - t, r]);
+    case 180:
+      return clampCrop([1 - r, 1 - b, 1 - l, 1 - t]);
+    case 270:
+      return clampCrop([t, 1 - r, b, 1 - l]);
+    default:
+      return c;
+  }
+}
+
 /** Nur die vom Server erwarteten Schlüssel (unbekannte → 400). */
 export function opsForApi(o: FullOps): EditOps {
   return {

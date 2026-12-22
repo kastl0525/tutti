@@ -57,6 +57,32 @@ describe('March', () => {
     await expectNoA11yViolations();
   });
 
+  it('zeigt nie Seiten einer anderen Stimme, auch wenn deren Antwort später kommt', async () => {
+    let release = () => {};
+    const slow = new Promise<void>((r) => (release = r));
+    mockApi(
+      routes({
+        'GET /api/marches/10/parts/Horn_1': async () => {
+          await slow;
+          return json(pages);
+        },
+      }),
+    );
+    render(March, { props: { marchId: 10, bookHint: 3 } });
+    await userEvent.click(await screen.findByRole('button', { name: /Horn 1/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Trompete 1/ }));
+    expect(await screen.findByRole('img', { name: 'Trompete 1, Seite 1 von 1' })).toBeInTheDocument();
+    release();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.getByRole('img', { name: 'Trompete 1, Seite 1 von 1' })).toBeInTheDocument();
+  });
+
+  it('zählt die Stimmen der Besetzung', async () => {
+    mockApi(routes({ 'GET /api/books/3': { ...books[1], instruments: ['Horn_1', 'Trompete_1', 'Eigen_1'] } }));
+    render(March, { props: { marchId: 10, bookHint: 3 } });
+    expect(await screen.findByText('2 von 3 Stimmen mit Noten')).toBeInTheDocument();
+  });
+
   it('viewer pages with arrow keys and buttons', async () => {
     mockApi(routes());
     render(March, { props: { marchId: 10, bookHint: 3 } });

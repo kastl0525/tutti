@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import {
+    getBook,
     listBooks,
     listMarches,
     listParts,
@@ -18,6 +19,7 @@
   import { confirm } from '../lib/stores/dialog';
   import { toast } from '../lib/stores/toasts';
   import { errorText } from '../lib/errors';
+  import { plural } from '../lib/format';
   import { navigate } from '../lib/router';
   import { rememberEditorSession } from '../lib/editorSessions';
   import Breadcrumb from '../components/Breadcrumb.svelte';
@@ -32,6 +34,8 @@
   let bookName = $state('');
   let t = $state<Terms>(TERMS.marsch);
   let parts = $state<Part[]>([]);
+  /** Stimmen der Besetzung des Buchs; null, solange unbekannt */
+  let total = $state<number | null>(null);
   let selected = $state<string | null>(null);
   let pages = $state<Page[]>([]);
   let phase = $state<'loading' | 'ok' | 'notfound' | 'error'>('loading');
@@ -69,7 +73,8 @@
       bookName = found.b.name;
       t = TERMS[found.b.kind ?? 'marsch'];
       setTitle(found.m.name);
-      await loadParts();
+      const [detail] = await Promise.all([getBook(bookId).catch(() => null), loadParts()]);
+      total = detail?.instruments?.length ?? null;
       phase = 'ok';
     } catch (e) {
       loadError = errorText(e, 'Konnte nicht geladen werden');
@@ -83,11 +88,14 @@
   });
 
   async function select(instrument: string) {
+    if (instrument !== selected) pages = [];
     selected = instrument;
     try {
-      pages = await listPages(marchId, instrument);
+      const loaded = await listPages(marchId, instrument);
+      // Inzwischen eine andere Stimme gewählt: deren Seiten nicht überschreiben (Löschen träfe die falschen)
+      if (selected === instrument) pages = loaded;
     } catch (e) {
-      toast(errorText(e), 'error');
+      if (selected === instrument) toast(errorText(e), 'error');
     }
   }
 
@@ -161,7 +169,7 @@
           {#if march.label}<span class="plaque big" title="Nummer">{march.label}</span>{/if}
           <h1>{march.name}</h1>
         </div>
-        <p>{parts.length} von 30 Stimmen mit Noten</p>
+        <p>{total === null ? plural(parts.length, 'Stimme', 'Stimmen') : `${parts.length} von ${plural(total, 'Stimme', 'Stimmen')}`} mit Noten</p>
       </div>
       <a class="btn btn-primary" href={`#/hochladen?buch=${bookId}&marsch=${marchId}`}>Noten hochladen</a>
     </div>

@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { FullOps } from '../lib/editor';
-  import { normalizeRotation } from '../lib/editor';
+  import { normalizeRotation, rotateCrop } from '../lib/editor';
 
   let {
     ops,
@@ -8,7 +8,7 @@
     onreset,
   }: { ops: FullOps; onchange: (patch: Partial<FullOps>) => void; onreset?: () => void } = $props();
 
-  const rot = (d: number) => onchange({ rotate: normalizeRotation(ops.rotate + d) });
+  const rot = (d: number) => onchange({ rotate: normalizeRotation(ops.rotate + d), crop: rotateCrop(ops.crop, d) });
 </script>
 
 <!-- Kompakt: Beschriftung links, je Einstellung eine Zeile, damit die Stimmenauswahl darunter ohne Scrollen Platz hat -->

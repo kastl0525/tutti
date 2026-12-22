@@ -9,6 +9,7 @@ import {
   clampCrop,
   isTypingTarget,
   propagateInstrument,
+  rotateCrop,
 } from './editor';
 
 describe('canSave', () => {
@@ -119,5 +120,17 @@ describe('isTypingTarget', () => {
     }
     expect(isTypingTarget(document.createElement('button'))).toBe(false);
     expect(isTypingTarget(null)).toBe(false);
+  });
+});
+
+describe('rotateCrop', () => {
+  it('dreht den Rahmen mit dem Bild', () => {
+    const c: [number, number, number, number] = [0.1, 0.2, 0.4, 0.9];
+    const close = (a: number[] | null, b: number[]) => a!.forEach((v, i) => expect(v).toBeCloseTo(b[i], 4));
+    close(rotateCrop(c, 90), [0.1, 0.1, 0.8, 0.4]);
+    close(rotateCrop(c, 180), [0.6, 0.1, 0.9, 0.8]);
+    close(rotateCrop(c, -90), [0.2, 0.6, 0.9, 0.9]);
+    close(rotateCrop(rotateCrop(c, 90), -90), c);
+    expect(rotateCrop(null, 90)).toBeNull();
   });
 });

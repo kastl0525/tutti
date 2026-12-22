@@ -297,6 +297,7 @@ private fun SyncScreen(vm: AppViewModel) {
                         }
                     }
                     SyncResult.PickInstrument -> Text("Stimme wählen …", style = Type.h2)
+                    SyncResult.Held -> Unit // nur im Hintergrund, ohne eigene Ansicht
                 }
             }
         }

@@ -9,8 +9,8 @@
 typedef struct {
     /* GET manifest; on API_OK *json is a malloc'ed NUL-terminated string. */
     ApiResult (*fetch_manifest)(void *ctx, const char *instrument, char **json);
-    /* GET page; must create dest atomically (via dest.part + rename) or leave
-     * dest untouched. */
+    /* GET page into dest (a ".part" file; may stay behind on failure). The
+     * caller verifies the hash before it replaces the page. */
     ApiResult (*fetch_page)(void *ctx, int page_id, const char *dest);
     void *ctx;
 } SyncTransport;

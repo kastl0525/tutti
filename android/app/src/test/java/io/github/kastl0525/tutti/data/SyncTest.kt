@@ -141,4 +141,47 @@ class SyncTest {
         assertEquals(now, store.server)
         assertEquals("alt", store.token)
     }
+
+    /** Unter der alten Adresse antwortet jetzt ein anderes Gerät: weitersuchen statt abbrechen. */
+    @Test
+    fun otherDeviceAtOldAddressIsSkipped() {
+        for (body in listOf(403 to "<html>Forbidden</html>", 401 to "", 200 to "<html>Router</html>")) {
+            val other = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
+            thread(isDaemon = true) {
+                while (!other.isClosed) {
+                    val s = runCatching { other.accept() }.getOrNull() ?: break
+                    s.use {
+                        val input = it.getInputStream().bufferedReader()
+                        while (true) if (input.readLine().isNullOrEmpty()) break
+                        it.getOutputStream().write("HTTP/1.1 ${body.first} X\r\nContent-Length: ${body.second.length}\r\nConnection: close\r\n\r\n${body.second}".toByteArray())
+                    }
+                }
+            }
+            val own = ServerAddress("127.0.0.1", socket.localPort)
+            store.server = ServerAddress("127.0.0.1", other.localPort)
+            answers = mapOf("GET /api/device/me" to me("[]"))
+            val r = Sync(store) { listOf(Discovery.Found(own, "Zu Hause")) }.run({ _, _ -> }, { _, _ -> })
+            assertTrue("$body: $r", r is SyncResult.Waiting)
+            assertEquals(own, store.server)
+            other.close()
+        }
+    }
+
+    /** Noten sind aufgeschlagen: Manifest und Seiten bleiben, bis sie geschlossen sind. */
+    @Test
+    fun openNotesHoldNewState() {
+        val old = """{"books": [{"id": 1, "name": "B", "marches": []}]}"""
+        store.saveManifest("Horn_1", old)
+        answers = mapOf(
+            "GET /api/device/me" to me("""["Horn_1"]"""),
+            "GET /api/device/manifest/Horn_1" to (200 to """{"books": []}"""),
+        )
+        val held = sync().run({ _, _ -> }, { _, _ -> }, background = true, hold = { true })
+        assertTrue("$held", held is SyncResult.Held)
+        assertEquals(1, store.loadManifest("Horn_1")!!.books.size)
+        assertTrue(store.pageFile("Horn_1", 1).exists())
+        val done = sync().run({ _, _ -> }, { _, _ -> }, background = true, hold = { false })
+        assertTrue("$done", done is SyncResult.Done)
+        assertTrue(!store.pageFile("Horn_1", 1).exists())
+    }
 }

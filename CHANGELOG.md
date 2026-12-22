@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.8.5 (2026-12-22)
+
+- **Server stürzt nicht mehr ab, wenn zwei PDFs gleichzeitig hochgeladen werden.**
+- **Bilder mit durchsichtigem Hintergrund** (PNG aus Notenprogrammen) werden weiß statt schwarz. 16-Bit-Scans behalten ihre Graustufen.
+- **PocketBook: Kommt eine ersetzte Seite beschädigt an, bleibt die alte lesbar.**
+- PocketBook und Tablet: Antwortet unter der alten Adresse des Servers ein anderes Gerät, wird weitergesucht statt abgebrochen.
+- PocketBook: Bei mehr als zehn Registern oder Stimmen blättern die Tasten in der Auswahl.
+- Tablet: Neue Noten werden erst übernommen, wenn die aufgeschlagenen Noten geschlossen sind. Die Seite springt nicht mehr.
+- Wiederherstellen: Ist der Datenordner unter Windows kurz gesperrt, wartet Tutti; klappt es nicht, bleiben die bisherigen Daten an ihrem Platz.
+- Web, *Seiten verwalten*: Beim schnellen Wechsel der Stimme stehen nie die Seiten einer anderen Stimme da. Die Zahl der Stimmen richtet sich nach der Besetzung.
+- Web, Bildeditor: Änderungen während des Speicherns bleiben als „nicht gespeichert“ sichtbar. Beim Drehen dreht sich der Zuschnitt mit.
+- Sehr große PDF-Seiten (Plakate) werden beim Hochladen verkleinert.
+
 ## 2.8.4 (2026-12-22)
 
 - **Zweiter Ort für Backups**: War der USB-Stick beim täglichen Backup nicht eingesteckt, holt Tutti die Kopie nach, sobald er wieder da ist. Ein neu eingetragener Ort bekommt das neueste Backup innerhalb von zehn Minuten.
