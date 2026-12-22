@@ -9,6 +9,7 @@
 - Backup: Es bleiben die letzten sieben Tage mit Backup (je Tag das neueste) und zusätzlich die letzten sieben Backups. Mehrere Starts am selben Tag machen nur noch ein Backup.
 - Autostart funktioniert auch, wenn der Pfad Umlaute oder `%` enthält. Vorhandene Einträge erneuert der nächste Start.
 - Große PDFs brauchen beim Hochladen viel weniger Arbeitsspeicher.
+- Web: Unter *Besetzungen* ragen die Knöpfe bei langen Namen nicht mehr aus der Karte.
 
 ## 2.8.1 (2026-12-21)
 

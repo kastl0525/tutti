@@ -421,8 +421,14 @@
     gap: var(--space-2);
     height: 100%;
   }
+  /* Lange Namen: Knöpfe rutschen in die nächste Zeile, statt aus der Karte zu ragen. */
+  .lu-head h2 {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
   .lu-head {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
     gap: var(--space-3);
