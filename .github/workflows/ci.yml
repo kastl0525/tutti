@@ -45,6 +45,10 @@ jobs:
             mkdir -p web/dist && echo '<!doctype html><title>Tutti</title>' > web/dist/index.html
           fi
       - run: pip install ./server pyinstaller
+      - name: Tests, die nur Windows zeigt (Autostart, gesperrte Dateien)
+        run: |
+          pip install pytest
+          pytest server/tests/test_windows.py -q
       - run: pyinstaller --noconfirm tutti-server.spec
         working-directory: server
       - name: Selbsttest der exe

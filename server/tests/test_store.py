@@ -2,7 +2,7 @@ import hashlib
 
 import pytest
 
-from tutti_server.db import Repos, connect, init_db
+from tutti_server.db import ConflictError, Repos, connect, init_db
 from tutti_server.store import PageService, PageStore, sha256_file
 
 PNG_A = b"\x89PNG-a"
@@ -142,3 +142,39 @@ def test_page_ids_are_never_reused(env):
     old = svc.add(m.id, "Horn_1", PNG_A)
     svc.remove(old.id)
     assert svc.add(m.id, "Horn_1", PNG_B).id > old.id
+
+
+def test_failed_file_swap_keeps_old_page_valid(env, store, monkeypatch):
+    """Scheitert der Dateitausch, bleibt die alte Seite samt Hash gültig (sonst bricht der Sync ab)."""
+    repos, svc, m = env
+    page = svc.add(m.id, "Horn_1", PNG_A)
+
+    def locked(*_a):
+        raise PermissionError(13, "Zugriff verweigert")
+
+    monkeypatch.setattr("tutti_server.store.os.replace", locked)
+    monkeypatch.setattr("tutti_server.store.SWAP_WAIT_S", 0)
+    with pytest.raises(ConflictError):
+        svc.add(m.id, "Horn_1", PNG_B, number=1)
+    assert repos.pages.get(page.id).hash == sha256_file(store.path(page.id)) == page.hash
+    assert not list(store.pages_dir.glob("*.tmp"))
+
+
+def test_file_swap_waits_for_short_lock(env, store, monkeypatch):
+    """Windows: Datei wird gerade ausgeliefert – kurz warten statt scheitern."""
+    import os
+
+    repos, svc, m = env
+    page = svc.add(m.id, "Horn_1", PNG_A)
+    real, calls = os.replace, []
+
+    def locked_twice(src, dst):
+        calls.append(1)
+        if len(calls) <= 2:
+            raise PermissionError(13, "Zugriff verweigert")
+        real(src, dst)
+
+    monkeypatch.setattr("tutti_server.store.os.replace", locked_twice)
+    svc.add(m.id, "Horn_1", PNG_B, number=1)
+    assert store.path(page.id).read_bytes() == PNG_B
+    assert repos.pages.get(page.id).hash == sha256_file(store.path(page.id))

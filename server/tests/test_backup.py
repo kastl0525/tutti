@@ -191,3 +191,100 @@ def test_restore_refuses_foreign_zip(settings, tmp_path):
     with pytest.raises(ValueError):
         restore(settings, bad, port_free=lambda: True)
     assert (settings.pages_dir / "1.png").exists()  # nichts angefasst
+
+
+# ---- Seiten-IDs nach dem Wiederherstellen ----
+
+
+def _pages(settings):
+    from tutti_server.store import PageService, PageStore
+
+    repos = Repos(connect(settings.db_path))
+    return repos, PageService(repos, PageStore(settings.data_dir))
+
+
+def _march(repos):
+    return repos.marches.create(repos.books.create("Marschbuch").id, "Marsch").id
+
+
+def test_restore_never_reuses_page_ids(settings):
+    """Markierungen auf den Tablets hängen an der Seiten-ID, auch für Seiten nach dem Backup."""
+    setup_data(settings).close()
+    repos, svc = _pages(settings)
+    march = _march(repos)
+    svc.add(march, "Horn_1", b"a")
+    path = run_backup(settings)
+    later = [svc.add(march, "Horn_1", bytes([i])).id for i in range(3)]
+    repos.conn.close()
+    restore(settings, path, port_free=lambda: True)
+    repos, svc = _pages(settings)
+    assert svc.add(march, "Horn_1", b"neu").id > max(later)
+    repos.conn.close()
+
+
+def test_restore_on_new_pc_leaves_gap_in_page_ids(settings, tmp_path):
+    """Neuer PC ohne alte Datenbank: Wie viele Seiten es nach dem Backup gab, ist unbekannt."""
+    from tutti_server.config import load_settings
+
+    setup_data(settings).close()
+    repos, svc = _pages(settings)
+    march = _march(repos)
+    svc.add(march, "Horn_1", b"a")
+    path = run_backup(settings)
+    later = [svc.add(march, "Horn_1", bytes([i])).id for i in range(3)]
+    repos.conn.close()
+    new_pc = load_settings(tmp_path / "neu")
+    ensure_dirs(new_pc)
+    restore(new_pc, path, port_free=lambda: True)
+    repos, svc = _pages(new_pc)
+    assert svc.add(march, "Horn_1", b"neu").id > max(later)
+    repos.conn.close()
+
+
+def test_restore_never_reuses_custom_instrument_ids(settings):
+    conn = setup_data(settings)
+    path = run_backup(settings)
+    later = Repos(conn).instruments.create("Akkordeon", "sonstige").id
+    conn.close()
+    restore(settings, path, port_free=lambda: True)
+    conn = connect(settings.db_path)
+    assert Repos(conn).instruments.create("Harfe", "sonstige").id != later
+    conn.close()
+
+
+# ---- Aufbewahrung: die letzten sieben Tage ----
+
+DAY = 24 * 3600
+
+
+def _zip(folder, name, when):
+    p = folder / f"tutti-{name}.zip"
+    p.write_bytes(b"x")
+    os.utime(p, (when, when))
+    return p
+
+
+def test_many_backups_today_do_not_push_out_older_days(tmp_path):
+    noon = time.mktime((2026, 12, 22, 12, 0, 0, 0, 0, -1))
+    days = [_zip(tmp_path, f"tag{d}", noon - d * DAY) for d in range(1, 10)]
+    today = [_zip(tmp_path, f"heute{i:02}", noon + i) for i in range(20)]
+    prune(tmp_path, keep=7)
+    assert [p.exists() for p in days] == [True] * 6 + [False] * 3  # heute + 6 Tage davor
+    assert [p.exists() for p in today] == [False] * 13 + [True] * 7
+
+
+def test_scheduler_makes_only_one_backup_a_day(settings):
+    setup_data(settings).close()
+    run_backup(settings)
+    s = BackupScheduler(settings, interval_s=0.02)
+    s.start()
+    time.sleep(0.3)
+    s.stop()
+    assert len(list(settings.backup_dir.glob("*.zip"))) == 1
+
+
+def test_scheduler_backs_up_when_last_is_from_yesterday(settings):
+    setup_data(settings).close()
+    old = run_backup(settings)
+    os.utime(old, (time.time() - DAY,) * 2)
+    assert BackupScheduler(settings).due()
