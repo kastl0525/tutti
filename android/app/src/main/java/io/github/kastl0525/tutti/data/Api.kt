@@ -3,13 +3,17 @@ package io.github.kastl0525.tutti.data
 import io.github.kastl0525.tutti.BuildConfig
 import io.github.kastl0525.tutti.core.Protocol
 import io.github.kastl0525.tutti.core.ServerAddress
+import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
 /** Fehler vom Server ({"error": {"code", "message"}}) oder Netz (status 0). */
-class ApiException(val status: Int, val code: String, message: String) : Exception(message)
+class ApiException(val status: Int, val code: String, message: String) : Exception(message) {
+    /** Fehler eines Tutti-Servers; sonst Netz oder ein anderes Gerät unter dieser Adresse (Router, Fernseher). */
+    val fromTutti: Boolean get() = status != 0 && !code.startsWith("http_")
+}
 
 /** [updateVersion]/[updateUrl]: App-Version, die der Server anbietet (URL nur, wenn er die APK mitbringt). */
 data class Me(
@@ -63,7 +67,14 @@ class Api(private val server: ServerAddress, private val token: String?) {
     }
 
     private fun json(c: HttpURLConnection, body: String? = null): JSONObject =
-        call(c, body) { JSONObject(it.inputStream.use { s -> s.readBytes().decodeToString() }) }
+        call(c, body) {
+            val text = it.inputStream.use { s -> s.readBytes().decodeToString() }
+            try {
+                JSONObject(text)
+            } catch (e: JSONException) {
+                throw ApiException(it.responseCode, "http_${it.responseCode}", "Antwort nicht von einem Tutti-Server")
+            }
+        }
 
     fun register(serial: String, model: String): String {
         val body = JSONObject().put("serial", serial).put("model", model).put("platform", "android").toString()

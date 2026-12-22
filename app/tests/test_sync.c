@@ -31,17 +31,15 @@ static ApiResult fake_manifest(void *ctx, const char *instr, char **json) {
 
 static ApiResult fake_page(void *ctx, int id, const char *dest) {
     Fake *f = ctx;
-    char part[256], data[64];
+    char data[64];
     f->page_calls++;
-    snprintf(part, sizeof part, "%s.part", dest);
     if (id == f->fail_on_id) {
-        th_write(part, "png-by"); /* connection dropped */
+        th_write(dest, "png-by"); /* connection dropped */
         return API_UNREACHABLE;
     }
     if (id == f->corrupt_id) snprintf(data, sizeof data, "garbage");
     else content_for(id, data, sizeof data);
-    th_write(part, data);
-    rename(part, dest);
+    th_write(dest, data);
     return API_OK;
 }
 
@@ -221,8 +219,28 @@ static void test_unknown_instrument_is_rejected(void) {
     TEST_ASSERT_EQUAL_INT(0, g_fake.page_calls);
 }
 
+/* A replaced page that arrives damaged must not cost the musician the old one. */
+static void test_damaged_download_keeps_old_page(void) {
+    int ids[] = { 1 };
+    char path[160], *left;
+    SyncReport r;
+    TEST_ASSERT_EQUAL_INT(0, mkdirs(g_pages));
+    th_path(path, sizeof path, g_pages, "1.png");
+    th_write(path, "old page");
+    set_manifest(ids, 1);
+    g_fake.corrupt_id = 1;
+    TEST_ASSERT_EQUAL_INT(API_SERVER_ERROR, run(&r));
+    TEST_ASSERT_EQUAL_INT(1, r.bad_hash);
+    left = read_file(path, 100, NULL);
+    TEST_ASSERT_NOT_NULL(left);
+    TEST_ASSERT_EQUAL_STRING("old page", left);
+    free(left);
+    TEST_ASSERT_FALSE(page_exists(1, ".part"));
+}
+
 int main(void) {
     UNITY_BEGIN();
+    RUN_TEST(test_damaged_download_keeps_old_page);
     RUN_TEST(test_fresh_sync_downloads_and_saves_manifest);
     RUN_TEST(test_second_sync_downloads_nothing);
     RUN_TEST(test_pages_no_longer_listed_are_removed);

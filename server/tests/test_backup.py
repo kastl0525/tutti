@@ -410,3 +410,41 @@ def test_page_deleted_during_backup_is_left_out(settings, monkeypatch):
     assert [p.number for p in left] == [1]
     assert all(svc.store.exists(p.id) for p in left)
     repos.conn.close()
+
+
+def _locked_moves(monkeypatch, settings, times):
+    """Windows sperrt data/ (Virenscanner): die ersten [times] Versuche mit dem neuen data/ scheitern."""
+    import tutti_server.backup as backup
+
+    real, left = os.replace, [times]
+
+    def replace(src, dst):
+        new_data = str(dst) == str(settings.data_dir) and "data.wiederherstellung-" in str(src)
+        if new_data and left[0]:
+            left[0] -= 1
+            raise PermissionError(13, "gesperrt")
+        return real(src, dst)
+
+    monkeypatch.setattr(backup.os, "replace", replace)
+
+
+def test_restore_puts_old_data_back_when_swap_fails(settings, monkeypatch):
+    import tutti_server.backup as backup
+
+    setup_data(settings).close()
+    path = run_backup(settings)
+    (settings.data_dir / "jetzt.txt").write_text("da")
+    monkeypatch.setattr(backup, "MOVE_WAIT_S", 0.1)
+    _locked_moves(monkeypatch, settings, 10_000)
+    with pytest.raises(OSError):
+        restore(settings, path, port_free=lambda: True)
+    assert (settings.data_dir / "jetzt.txt").exists()
+    assert not list(settings.home.glob("data.*"))
+
+
+def test_restore_waits_for_short_lock(settings, monkeypatch):
+    setup_data(settings).close()
+    path = run_backup(settings)
+    _locked_moves(monkeypatch, settings, 2)
+    restore(settings, path, port_free=lambda: True)
+    assert settings.db_path.is_file()

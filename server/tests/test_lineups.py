@@ -168,3 +168,13 @@ def test_march_counts_only_parts_in_lineup(repos):
     repos.pages.insert(march.id, "Horn_2", 1, "b")  # außerhalb: bleibt, aber ausgeblendet
     m = repos.marches.get(march.id)
     assert (m.part_count, m.page_count, m.hidden_part_count) == (1, 1, 1)
+
+
+@pytest.mark.parametrize("tail", ["01", "\u0661", "\u00b2", "9" * 30, "", "-1"])
+def test_only_canonical_custom_ids_are_known(admin, tail):
+    """„Eigen_01“ wäre sonst eine zweite Schreibweise derselben Stimme."""
+    r = admin.post("/api/instruments", json={"name": "Akkordeon", "group": "sonstige"})
+    assert r.json["id"] == "Eigen_1"
+    mid = admin.post("/api/musicians", json={"name": "Anna"}).json["id"]
+    r = admin.put(f"/api/musicians/{mid}/instruments", json={"instruments": [f"Eigen_{tail}"]})
+    assert r.status_code == 400 and r.json["error"]["code"] == "unknown_instrument"

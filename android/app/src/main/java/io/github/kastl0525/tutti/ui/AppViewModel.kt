@@ -75,6 +75,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val sync = Sync(store, { Discovery(app).search(it) })
     private val syncLock = Mutex()
 
+    /** Neuer Stand wartet, bis die Noten geschlossen sind (sonst springt die aufgeschlagene Seite). */
+    private var syncHeld = false
+
     /** Markierungen konnten nicht gespeichert werden (Speicher voll); sie sind nur noch im Arbeitsspeicher. */
     var marksUnsaved by mutableStateOf(false)
         private set
@@ -146,6 +149,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun back() {
         if (stack.size > 1) stack.removeAt(stack.lastIndex)
+        if (syncHeld && screen !is Screen.Score) autoSync()
     }
 
     private fun home() {
@@ -187,9 +191,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             if (!syncLock.tryLock()) return@launch
             try {
+                syncHeld = false
                 quiet = QuietSync.Running
                 val result = withContext(Dispatchers.IO) {
-                    runCatching { sync.run(status = { _, _ -> }, progress = { _, _ -> }, background = true) }
+                    runCatching { sync.run(status = { _, _ -> }, progress = { _, _ -> }, background = true, hold = { screen is Screen.Score }) }
                         .getOrElse { SyncResult.Failed("Synchronisieren fehlgeschlagen") }
                 }
                 if (result is SyncResult.Done) {
@@ -199,12 +204,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 quiet = when (result) {
                     is SyncResult.Done -> QuietSync.Ok(lastSyncLabel() ?: "Synchronisiert")
                     is SyncResult.Failed -> QuietSync.Offline
+                    is SyncResult.Held -> lastSyncLabel()?.let { QuietSync.Ok(it) } ?: QuietSync.Idle
                     else -> QuietSync.Idle
                 }
+                syncHeld = result is SyncResult.Held
                 if (result is SyncResult.PickInstrument && screen == Screen.Library) open(Screen.PickInstrument)
             } finally {
                 syncLock.unlock()
             }
+            if (syncHeld && screen !is Screen.Score) autoSync() // Noten wurden inzwischen schon geschlossen
         }
     }
 

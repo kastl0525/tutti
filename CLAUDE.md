@@ -85,6 +85,8 @@ Datenablage des Servers: `TUTTI_HOME` bzw. Ordner der exe bzw. aktuelles Verzeic
 - Texte in Web und App nach `docs/wording.md`: ohne Anrede, kurz, immer dieselben Begriffe (Stimme, Marschbuch, Gerät, synchronisieren).
 - Geräte senden `X-Tutti-Version`; die Release-exe bringt PocketBook-App und Tablet-APK mit (`android-dist/` beim Bauen).
 - Neue Bibliothek in exe, Web, PocketBook- oder Tablet-App: in `licenses/components.json` samt Originaltext eintragen und `python tools/gen_licenses.py` ausführen (CI prüft exe und APK).
+- PDFium (`images.py`) verträgt keine gleichzeitigen Aufrufe: nur unter der Sperre `_pdfium` verwenden, auch zum Freigeben.
+- Pakete der Windows-exe haben feste Versionen in `server/constraints.txt`.
 - Kein TLS, nur Heimnetz (bewusst).
 - Fehler der API immer `{"error": {"code", "message"}}` (`docs/api.md`).
 

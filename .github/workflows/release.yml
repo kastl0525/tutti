@@ -72,7 +72,7 @@ jobs:
         with:
           name: android
           path: android-dist
-      - run: pip install ./server pyinstaller
+      - run: pip install -c server/constraints.txt ./server pyinstaller
       - run: pyinstaller --noconfirm tutti-server.spec
         working-directory: server
         env:

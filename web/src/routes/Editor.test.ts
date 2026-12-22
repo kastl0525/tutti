@@ -99,6 +99,30 @@ describe('Editor', () => {
     expect(screen.getByRole('radio', { name: 'Horn 1' })).toBeChecked();
   });
 
+  it('eine Änderung während des Speicherns bleibt als nicht gespeichert sichtbar', async () => {
+    let release = () => {};
+    const slow = new Promise<void>((r) => (release = r));
+    mockApi(
+      routes({
+        [`POST /api/editor/sessions/${SID}/pages/0/save`]: async () => {
+          await slow;
+          return json({ page_id: 501, number: 1, hash: 'h' }, 201);
+        },
+      }),
+    );
+    render(Editor, { props: { sid: SID } });
+    const save = await ready();
+    await userEvent.click(screen.getByRole('radio', { name: 'Horn' }));
+    await userEvent.click(save);
+    await fireEvent.input(screen.getByLabelText('Helligkeit'), { target: { value: '130' } });
+    release();
+    await waitFor(() => expect(save).toBeEnabled());
+    expect(screen.getByText(/3 noch nicht gespeichert/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Seite 1' })).toHaveAttribute('aria-current', 'true');
+    // erneut speichern ersetzt dieselbe Seite
+    expect(screen.getByText(/Speichern ersetzt Seite 1/)).toBeInTheDocument();
+  });
+
   it('preview is debounced (one call per 300 ms burst)', async () => {
     const api = mockApi(routes());
     render(Editor, { props: { sid: SID } });

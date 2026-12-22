@@ -1,4 +1,6 @@
 import io
+import subprocess
+import sys
 
 import pytest
 from PIL import Image
@@ -118,3 +120,109 @@ def test_too_many_pdf_pages(monkeypatch):
     monkeypatch.setattr(images, "MAX_PAGES", 2)
     with pytest.raises(ValueError):
         load_upload("a.pdf", pdf_bytes(3))
+
+
+def _bytes(image, fmt="PNG", **kw):
+    buf = io.BytesIO()
+    image.save(buf, format=fmt, **kw)
+    return buf.getvalue()
+
+
+def _line(mode, background, ink):
+    """Notenlinie auf [background], wie sie Notenprogramme exportieren."""
+    image = Image.new(mode, (40, 30), background)
+    if mode == "P":
+        image.putpalette([0, 0, 0] * 2)  # zwei Farbplätze, beide schwarz
+    for y in range(10, 14):
+        for x in range(40):
+            image.putpixel((x, y), ink)
+    return image
+
+
+@pytest.mark.parametrize(
+    "image, kw",
+    [
+        (_line("RGBA", (0, 0, 0, 0), (0, 0, 0, 255)), {}),
+        (_line("LA", (0, 0), (0, 255)), {}),
+        (_line("P", 1, 0), {"transparency": 1}),
+        (_line("L", 7, 0), {"transparency": 7}),
+    ],
+)
+def test_transparent_background_becomes_white(image, kw):
+    page = load_upload("noten.png", _bytes(image, **kw))[0]
+    assert page.mode == "L"
+    assert page.getpixel((5, 5)) == 255 and page.getpixel((5, 12)) == 0
+
+
+def test_16_bit_scan_keeps_grey_levels():
+    page = load_upload("scan.png", _bytes(_line("I;16", 65535, 30000)))[0]
+    assert page.getpixel((5, 5)) == 255 and 110 <= page.getpixel((5, 12)) <= 125
+
+
+def test_broken_second_tiff_page_is_rejected():
+    data = _bytes(img(), "TIFF", save_all=True, append_images=[img(500, 300, 3)])
+    with pytest.raises(ValueError):
+        load_upload("x.tif", data[: len(data) - 200])
+
+
+def _text_pdf(seed, pages=12):
+    """PDF mit Schrift: Schriften teilt PDFium zwischen Dokumenten."""
+    names = [b"Helvetica", b"Times-Roman", b"Courier", b"Helvetica-Bold", b"Symbol", b"Times-Italic"]
+    objs = [b"<</Type/Catalog/Pages 2 0 R>>", b""]
+    objs += [b"<</Type/Font/Subtype/Type1/BaseFont/%s>>" % n for n in names]
+    fonts = b"".join(b"/F%d %d 0 R" % (i, i + 3) for i in range(6))
+    kids = []
+    for k in range(pages):
+        text = "BT " + " ".join(
+            f"/F{j % 6} {8 + (j * 7 + seed + k) % 30} Tf 1 0 0 1 20 {820 - j * 13} Tm (Marsch {seed} {j}) Tj"
+            for j in range(60)
+        ) + " ET"
+        objs.append(b"<</Length %d>>stream\n%s\nendstream" % (len(text), text.encode()))
+        objs.append(
+            b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents %d 0 R/Resources<</Font<<%s>>>>>>"
+            % (len(objs), fonts)
+        )
+        kids.append(b"%d 0 R" % len(objs))
+    objs[1] = b"<</Type/Pages/Count %d/Kids[%s]>>" % (pages, b" ".join(kids))
+    out, offsets = b"%PDF-1.4\n", []
+    for i, body in enumerate(objs, start=1):
+        offsets.append(len(out))
+        out += b"%d 0 obj%sendobj\n" % (i, body + b"\n")
+    xref = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1)
+    out += b"".join(b"%010d 00000 n \n" % o for o in offsets)
+    return out + b"trailer<</Size %d/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF" % (len(objs) + 1, xref)
+
+
+_PARALLEL = """
+import sys, threading
+from pathlib import Path
+from tutti_server.images import iter_upload
+docs = [Path(p).read_bytes() for p in sys.argv[1:]]
+def pages(d): return [i.tobytes() for i in iter_upload("x.pdf", d)]
+want, bad = [pages(d) for d in docs], []
+def run(k):
+    try:
+        for _ in range(4):
+            if pages(docs[k]) != want[k]: bad.append(k)
+    except BaseException as e: bad.append(e)
+threads = [threading.Thread(target=run, args=(k,)) for k in range(len(docs))]
+[t.start() for t in threads]; [t.join() for t in threads]
+sys.exit(1 if bad else 0)
+"""
+
+
+def test_parallel_pdf_uploads_do_not_crash(tmp_path):
+    """PDFium verträgt keine gleichzeitigen Aufrufe. Eigener Prozess, weil ein Fehler den ganzen beendet."""
+    files = []
+    for k in range(4):
+        files.append(tmp_path / f"{k}.pdf")
+        files[-1].write_bytes(_text_pdf(k))
+    cmd = [sys.executable, "-c", _PARALLEL, *map(str, files)]
+    done = subprocess.run(cmd, timeout=120, capture_output=True)
+    assert done.returncode == 0, done.stderr.decode()[-500:]
+
+
+def test_huge_pdf_page_is_scaled_down():
+    data = _text_pdf(0, pages=1).replace(b"[0 0 595 842]", b"[0 0 14400 14400]")
+    assert max(load_upload("plakat.pdf", data)[0].size) <= 6000

@@ -1,6 +1,7 @@
 """SQLite schema, connection and repositories. The database is the single source of truth."""
 from __future__ import annotations
 
+import re
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -523,7 +524,8 @@ class Instruments(_Repo):
         if not instrument_id.startswith(CUSTOM_PREFIX):
             return None
         tail = instrument_id[len(CUSTOM_PREFIX):]
-        return int(tail) if tail.isdigit() else None
+        # nur die eine Schreibweise, wie in den Apps (instrument_id_valid)
+        return int(tail) if re.fullmatch(r"[1-9][0-9]{0,8}", tail) else None
 
     def list(self) -> list[CustomInstrument]:
         rows = self.conn.execute("SELECT num, name, grp FROM custom_instruments ORDER BY num")

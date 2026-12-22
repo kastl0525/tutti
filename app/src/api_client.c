@@ -112,6 +112,8 @@ static ApiResult request_json(const AppConfig *cfg, const char *path, int auth,
     curl_easy_setopt(c, CURLOPT_WRITEFUNCTION, buf_write);
     curl_easy_setopt(c, CURLOPT_WRITEDATA, &b);
     r = perform(c, hdrs);
+    /* another device or program under this address (router, media player): not our server */
+    if (r != API_OK && !b.overflow && !api_is_tutti_error(b.data)) r = API_UNREACHABLE;
     if (b.overflow) r = API_SERVER_ERROR;
     if (r == API_OK && !b.data) r = API_SERVER_ERROR;
     if (r != API_OK) { free(b.data); return r; }
@@ -140,7 +142,7 @@ ApiResult api_me(const AppConfig *cfg, DeviceInfo *info) {
     ApiResult r;
     if (!cfg->token[0]) return API_UNAUTHORIZED;
     r = request_json(cfg, "/api/device/me", 1, NULL, &resp);
-    if (r == API_OK && api_parse_me(resp, info) != 0) r = API_SERVER_ERROR;
+    if (r == API_OK && api_parse_me(resp, info) != 0) r = API_UNREACHABLE; /* some other web server */
     free(resp);
     return r;
 }
@@ -154,17 +156,17 @@ ApiResult api_manifest(const AppConfig *cfg, const char *instr, char **json) {
 }
 
 ApiResult api_page(const AppConfig *cfg, int id, const char *dest) {
-    char path[64], part[600];
+    char path[64];
     struct curl_slist *hdrs;
     FILE *f;
     ApiResult r;
     CURL *c;
     int ok;
-    if (id <= 0 || snprintf(part, sizeof part, "%s.part", dest) >= (int)sizeof part) return API_SERVER_ERROR;
+    if (id <= 0) return API_SERVER_ERROR;
     snprintf(path, sizeof path, "/api/device/pages/%d", id);
     c = open_handle(cfg, path, 1, &hdrs, 120L);
     if (!c) { curl_slist_free_all(hdrs); return API_UNREACHABLE; }
-    f = fopen(part, "wb");
+    f = fopen(dest, "wb");
     if (!f) { curl_slist_free_all(hdrs); curl_easy_cleanup(c); return API_SERVER_ERROR; }
     curl_easy_setopt(c, CURLOPT_WRITEFUNCTION, file_write);
     curl_easy_setopt(c, CURLOPT_WRITEDATA, f);
@@ -173,11 +175,8 @@ ApiResult api_page(const AppConfig *cfg, int id, const char *dest) {
     ok = fsync(fileno(f)) == 0 && ok;
     ok = fclose(f) == 0 && ok;
     if (r == API_OK && !ok) r = API_SERVER_ERROR;
-    if (r != API_OK || rename(part, dest) != 0) {
-        remove(part);
-        return r != API_OK ? r : API_SERVER_ERROR;
-    }
-    return API_OK;
+    if (r != API_OK) remove(dest);
+    return r;
 }
 
 static ApiResult t_manifest(void *ctx, const char *instr, char **json) {
