@@ -16,3 +16,14 @@ SyncStep flow_after_sync(ApiResult r) {
     default:               return STEP_ERROR;
     }
 }
+
+int flow_pick_server(const ApiResult *results, int n_tried, int has_token, int knows_home) {
+    int i, refused = SERVER_NONE;
+    for (i = 0; i < n_tried; i++) {
+        if (results[i] == API_UNREACHABLE) continue;
+        if (results[i] != API_UNAUTHORIZED) return i;
+        if (refused == SERVER_NONE) refused = i;
+    }
+    if (refused > 0 && has_token && knows_home) return SERVER_FOREIGN;
+    return refused;
+}

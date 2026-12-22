@@ -1,4 +1,5 @@
 import hashlib
+import sqlite3
 
 import pytest
 
@@ -91,11 +92,11 @@ def test_db_failure_leaves_no_orphan_file(env, store, monkeypatch):
     assert repos.pages.list(m.id, "Horn_1") == []
 
 
-def test_purge_orphans(env, store):
+def test_cleanup_removes_files_without_page(env, store):
     repos, svc, m = env
     keep = svc.add(m.id, "Horn_1", PNG_A)
     store.write(999, PNG_B)
-    assert svc.purge_orphans() == 1
+    assert svc.cleanup() == 1
     assert store.exists(keep.id) and not store.exists(999)
 
 
@@ -178,3 +179,67 @@ def test_file_swap_waits_for_short_lock(env, store, monkeypatch):
     svc.add(m.id, "Horn_1", PNG_B, number=1)
     assert store.path(page.id).read_bytes() == PNG_B
     assert repos.pages.get(page.id).hash == sha256_file(store.path(page.id))
+
+
+class _FailingCommit:
+    """Verbindung, bei der COMMIT einmal scheitert (Festplatte voll)."""
+
+    def __init__(self, conn):
+        self._conn = conn
+
+    def execute(self, sql, *a):
+        if sql == "COMMIT":
+            raise sqlite3.OperationalError("database or disk is full")
+        return self._conn.execute(sql, *a)
+
+    def __getattr__(self, name):
+        return getattr(self._conn, name)
+
+
+def test_failed_commit_puts_old_file_back(env, store, monkeypatch):
+    repos, svc, m = env
+    old = svc.add(m.id, "Horn_1", PNG_A)
+    conn = repos.conn
+    monkeypatch.setattr(repos, "conn", _FailingCommit(conn))
+    with pytest.raises(sqlite3.OperationalError):
+        svc.add(m.id, "Horn_1", PNG_B, number=1)
+    monkeypatch.setattr(repos, "conn", conn)
+    assert not conn.in_transaction
+    assert store.path(old.id).read_bytes() == PNG_A
+    assert repos.pages.get(old.id).hash == sha256_file(store.path(old.id))
+    assert [p.name for p in store.pages_dir.iterdir()] == [f"{old.id}.png"]
+
+
+def test_cleanup_repairs_replace_interrupted_by_crash(env, store):
+    """Absturz zwischen Dateitausch und COMMIT: Der Hash gilt noch für die alte Datei."""
+    _, svc, m = env
+    page = svc.add(m.id, "Horn_1", PNG_A)
+    store.path(page.id).with_name(f"{page.id}.png.abc.old").write_bytes(PNG_A)
+    store.path(page.id).write_bytes(PNG_B)
+    svc.cleanup()
+    assert store.path(page.id).read_bytes() == PNG_A
+    assert [p.name for p in store.pages_dir.iterdir()] == [f"{page.id}.png"]
+
+
+def test_delete_of_open_file_is_made_up_later(env, store, monkeypatch):
+    _, svc, m = env
+    keep = svc.add(m.id, "Horn_1", PNG_A)
+    page = svc.add(m.id, "Horn_1", PNG_B)
+
+    def locked(self, missing_ok=False):
+        raise PermissionError(13, "wird verwendet")
+
+    with monkeypatch.context() as mp:
+        mp.setattr("pathlib.Path.unlink", locked)
+        svc.remove(page.id)
+    assert store.exists(page.id)
+    svc.cleanup()
+    assert store.ids() == {keep.id}
+
+
+def test_cleanup_keeps_files_when_database_is_empty(env, store):
+    """Leere Datenbank (gelöscht, verwechselt): Notenbilder nie wegräumen."""
+    _, svc, _ = env
+    store.write(5, PNG_A)
+    svc.cleanup()
+    assert store.exists(5)

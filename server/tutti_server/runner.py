@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import threading
+from contextlib import closing
 
 log = logging.getLogger("tutti")
 
@@ -32,6 +33,7 @@ class ServerRunner:
 
         self.error = None
         app = create_app(self.settings)
+        self._cleanup(app.extensions["tutti_store"])
         if self.backups:
             from .backup import BackupScheduler
 
@@ -54,6 +56,16 @@ class ServerRunner:
             if self.error or self._server.ready:
                 break
             self._ready.wait(0.05)
+
+    def _cleanup(self, store) -> None:
+        from .db import Repos, connect
+        from .store import PageService
+
+        try:
+            with closing(connect(self.settings.db_path)) as conn:
+                PageService(Repos(conn), store).cleanup()
+        except Exception:  # noqa: BLE001 - Aufräumen darf den Start nicht verhindern
+            log.exception("Aufräumen der Notenseiten fehlgeschlagen")
 
     def _serve(self) -> None:
         try:

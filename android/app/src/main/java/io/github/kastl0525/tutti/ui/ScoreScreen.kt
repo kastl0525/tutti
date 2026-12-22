@@ -259,6 +259,9 @@ fun ScoreScreen(vm: AppViewModel, bookId: Int, pieceId: Int) {
             }
             HorizontalDivider(color = Line)
         }
+        if (vm.marksUnsaved) {
+            Notice("Markierungen nicht gespeichert. Speicher auf dem Tablet freigeben.", danger = true, action = "Erneut versuchen", onAction = vm::retryMarks)
+        }
         // Noten dieser Seite wurden im Web ersetzt: die Markierungen stammen von der alten Fassung
         val toCheck = spreads.getOrNull(pager.currentPage).orEmpty().filter { it.pageId in vm.marksToCheck && marksOf(it.pageId).isNotEmpty() }
         if (toCheck.isNotEmpty()) {

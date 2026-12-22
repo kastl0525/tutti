@@ -44,7 +44,7 @@ Die App-Toolchain (PocketBook SDK_481, `arm-obreey-linux-gnueabi-gcc` 4.8.1) lä
 
 ### Lizenzen fremder Bestandteile
 
-`licenses/components.json` nennt jeden mitgelieferten fremden Bestandteil, die Texte liegen in `licenses/texts/`. `python tools/gen_licenses.py` erzeugt daraus die drei Übersichten (exe, PocketBook, Tablet). CI und Release brechen ab, wenn exe oder APK etwas enthalten, das dort fehlt: dann Bestandteil und Originaltext ergänzen und neu erzeugen.
+`licenses/components.json` nennt jeden mitgelieferten fremden Bestandteil, die Texte liegen in `licenses/texts/`. `python tools/gen_licenses.py` erzeugt daraus die drei Übersichten (exe, PocketBook, Tablet). CI und Release brechen ab, wenn exe, APK oder Weboberfläche etwas enthalten, das dort fehlt (geprüft werden Python-Pakete und DLLs, alle Klassen der APK, alle gebündelten npm-Pakete und `app/vendor/`): dann Bestandteil und Originaltext ergänzen und neu erzeugen.
 
 ### Schlüssel der Tablet-App
 

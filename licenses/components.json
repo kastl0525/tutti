@@ -365,7 +365,10 @@
       "parts": [
         "pocketbook"
       ],
-      "text": "app/vendor/cjson/LICENSE"
+      "text": "app/vendor/cjson/LICENSE",
+      "vendor": [
+        "cjson"
+      ]
     },
     {
       "name": "AndroidX und Jetpack Compose (The Android Open Source Project), Kotlin und kotlinx.coroutines (JetBrains s.r.o. und Mitwirkende), Guava ListenableFuture (The Guava Authors)",
@@ -376,8 +379,14 @@
       ],
       "text": "licenses/texts/apache-2.0.txt",
       "apk": [
-        "androidx.",
-        "kotlinx_coroutines_"
+        "androidx/",
+        "android/support/",
+        "kotlin/",
+        "kotlinx/",
+        "_COROUTINE/",
+        "org/jetbrains/annotations/",
+        "org/intellij/lang/annotations/",
+        "com/google/common/util/concurrent/ListenableFuture"
       ]
     }
   ]

@@ -19,6 +19,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.kastl0525.tutti.core.BookKind
 import io.github.kastl0525.tutti.core.Manifest
 import io.github.kastl0525.tutti.core.Mark
+import io.github.kastl0525.tutti.core.MarksQueue
 import io.github.kastl0525.tutti.core.ServerAddress
 import io.github.kastl0525.tutti.data.Api
 import io.github.kastl0525.tutti.data.Discovery
@@ -34,7 +35,6 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
-import java.util.concurrent.Executors
 
 sealed interface Screen {
     data object Library : Screen
@@ -72,11 +72,13 @@ sealed interface QuietSync {
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     val store = Store(app)
-    private val sync = Sync(store, Discovery(app))
+    private val sync = Sync(store, { Discovery(app).search(it) })
     private val syncLock = Mutex()
 
-    /** Ein Faden: Markierungen werden in der Reihenfolge gespeichert, in der sie entstehen. */
-    private val marksWriter = Executors.newSingleThreadExecutor()
+    /** Markierungen konnten nicht gespeichert werden (Speicher voll); sie sind nur noch im Arbeitsspeicher. */
+    var marksUnsaved by mutableStateOf(false)
+        private set
+    private val marksQueue = MarksQueue(store::loadMarks, store::saveMarks) { marksUnsaved = it }
 
     private val stack = mutableStateListOf<Screen>(Screen.Library)
     val screen: Screen get() = stack.last()
@@ -117,7 +119,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     init {
         reload()
         quiet = lastSyncLabel()?.let { QuietSync.Ok(it) } ?: QuietSync.Idle
-        if (manifest == null) startSync() else autoSync()
+        if (manifest == null) launchSync(background = store.token != null) else autoSync()
     }
 
     private fun reload() {
@@ -134,7 +136,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() {
-        marksWriter.shutdown() // Ausstehendes wird noch gespeichert
+        marksQueue.close() // Ausstehendes wird noch gespeichert
     }
 
     fun open(s: Screen) {
@@ -206,11 +208,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun startSync() {
+    fun startSync() = launchSync(background = false)
+
+    /** [background]: beim Öffnen der App von selbst gestartet; meldet das Tablet dann nicht neu an. */
+    private fun launchSync(background: Boolean) {
         if (syncUi.running) return
         open(Screen.SyncView)
         syncUi = SyncUi(running = true, title = "Synchronisieren …")
-        runSync { sync.run(status = ::status, progress = ::progress) }
+        runSync { sync.run(status = ::status, progress = ::progress, background = background) }
     }
 
     private fun status(t: String, d: String) {
@@ -307,13 +312,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun marks(pageId: Int): List<Mark> = store.loadMarks(pageId)
+    fun marks(pageId: Int): List<Mark> = marksQueue.get(pageId)
+
+    fun retryMarks() = marksQueue.retry()
 
     /** Markierungen speichern; sie bleiben nur auf diesem Tablet. */
     fun saveMarks(pageId: Int, marks: List<Mark>) {
         markedPages = if (marks.isEmpty()) markedPages - pageId else markedPages + pageId
         if (marks.isEmpty()) marksChecked(pageId)
-        marksWriter.execute { store.saveMarks(pageId, marks) }
+        marksQueue.put(pageId, marks)
     }
 
     /** Hinweis „Markierungen prüfen“ für diese Seite erledigt. */

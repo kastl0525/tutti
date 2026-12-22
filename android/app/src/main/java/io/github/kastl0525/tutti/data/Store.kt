@@ -119,15 +119,18 @@ class Store(context: Context) {
     private fun writeMarks(pageId: Int, json: String?) {
         val f = annotationFile(pageId)
         if (json == null) {
-            f.delete()
+            if (!f.delete() && f.exists()) throw java.io.IOException("Markierungen nicht gelöscht")
             return
         }
         f.parentFile?.mkdirs()
         val tmp = File(f.parentFile, "${f.name}.tmp")
-        tmp.writeText(json)
-        if (!tmp.renameTo(f)) {
-            f.delete(); tmp.renameTo(f)
+        try {
+            tmp.writeText(json)
+        } catch (e: java.io.IOException) {
+            tmp.delete()
+            throw e
         }
+        if (!tmp.renameTo(f)) throw java.io.IOException("Markierungen nicht gespeichert")
     }
 
     /** Seiten-IDs mit Markierungen auf dem Tablet. */

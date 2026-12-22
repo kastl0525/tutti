@@ -21,7 +21,8 @@ from contextlib import closing
 from datetime import date, datetime
 from pathlib import Path
 
-from .db import connect, init_db
+from .db import Repos, connect, init_db, transaction
+from .store import sha256_bytes
 
 log = logging.getLogger("tutti.backup")
 
@@ -96,54 +97,122 @@ class BackupConfig:
         }
 
 
+# Nur ein Backup zugleich (täglich und „Jetzt sichern“): Reste gehören dann sicher zu einem abgebrochenen.
+_running = threading.Lock()
+
+
 def run_backup(settings, keep: int | None = None) -> Path:
+    keep = keep or settings.backup_keep
+    with _running:
+        target = _create(settings)
+        prune(settings.backup_dir, keep)
+        _copy_to_second_place(settings, target, keep)
+    return target
+
+
+def _create(settings) -> Path:
     settings.backup_dir.mkdir(parents=True, exist_ok=True)
+    for rest in settings.backup_dir.glob("tutti-*.zip.part"):
+        _discard(rest)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     target = settings.backup_dir / f"tutti-{stamp}.zip"
     n = 1
     while target.exists():
         target = settings.backup_dir / f"tutti-{stamp}-{n}.zip"
         n += 1
+    partial = target.with_suffix(".zip.part")
     with tempfile.TemporaryDirectory(dir=settings.temp_dir) as tmp:
         snap = Path(tmp) / "tutti.db"
-        src = sqlite3.connect(settings.db_path, timeout=30)
-        dst = sqlite3.connect(snap)
+        _snapshot(settings.db_path, snap)
         try:
-            src.backup(dst)  # konsistenter Schnappschuss, auch während geschrieben wird
-        finally:
-            dst.close()
-            src.close()
-        partial = target.with_suffix(".zip.part")
-        with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED) as z:
-            z.write(snap, "tutti.db")
-            for p in sorted(settings.pages_dir.glob("*.png")):
-                z.write(p, f"pages/{p.name}", compress_type=zipfile.ZIP_STORED)
-            logo = settings.data_dir / "kapellen-logo.png"
-            if logo.is_file():
-                z.write(logo, logo.name, compress_type=zipfile.ZIP_STORED)
-        partial.replace(target)
-    keep = keep or settings.backup_keep
-    prune(settings.backup_dir, keep)
-    _copy_to_second_place(settings, target, keep)
+            with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED) as z:
+                hashes = _add_pages(z, settings.pages_dir)
+                _match_pages(snap, settings.db_path, hashes)
+                z.write(snap, "tutti.db")
+                logo = settings.data_dir / "kapellen-logo.png"
+                if logo.is_file():
+                    z.write(logo, logo.name, compress_type=zipfile.ZIP_STORED)
+            partial.replace(target)
+        except BaseException:
+            _discard(partial)
+            raise
     return target
 
 
-def _copy_to_second_place(settings, source: Path, keep: int) -> None:
+def _snapshot(source: Path, target: Path) -> None:
+    """Konsistenter Schnappschuss der Datenbank, auch während geschrieben wird."""
+    with closing(sqlite3.connect(source, timeout=30)) as src, closing(sqlite3.connect(target)) as dst:
+        src.backup(dst)
+
+
+def _add_pages(z: zipfile.ZipFile, pages_dir: Path) -> dict[int, str]:
+    """Legt alle Seitenbilder ins Zip; gibt je Seite den Hash der gesicherten Bytes zurück."""
+    hashes = {}
+    for p in sorted(pages_dir.glob("*.png")):
+        try:
+            info = zipfile.ZipInfo.from_file(p, f"pages/{p.name}")
+            data = p.read_bytes()
+        except FileNotFoundError:
+            continue  # während des Backups gelöscht
+        info.compress_type = zipfile.ZIP_STORED
+        z.writestr(info, data)
+        if p.stem.isdigit():
+            hashes[int(p.stem)] = sha256_bytes(data)
+    return hashes
+
+
+def _match_pages(snap: Path, live: Path, hashes: dict[int, str]) -> None:
+    """Gleicht den Schnappschuss an, wenn während des Backups Seiten ersetzt oder gelöscht wurden."""
+    with closing(connect(snap)) as conn:
+        pages = Repos(conn).pages
+        rows = conn.execute("SELECT id, hash FROM pages").fetchall()
+        gone = [r["id"] for r in rows if r["id"] not in hashes]
+        if gone:
+            # Fehlt eine Datei aus anderem Grund, bleibt die Seite im Backup sichtbar.
+            with closing(sqlite3.connect(live, timeout=30)) as now:
+                still = {r[0] for r in now.execute("SELECT id FROM pages")}
+            gone = [i for i in gone if i not in still]
+        with transaction(conn):
+            for r in rows:
+                if r["id"] in hashes and hashes[r["id"]] != r["hash"]:
+                    pages.set_hash(r["id"], hashes[r["id"]])
+            for page_id in gone:
+                page = pages.get(page_id)
+                pages.delete(page_id)
+                pages.renumber(page.march_id, page.instrument)
+        conn.execute("PRAGMA journal_mode = DELETE")  # alles in einer Datei, ohne -wal
+
+
+def _discard(path: Path) -> None:
+    try:
+        path.unlink(missing_ok=True)
+    except OSError as e:
+        log.warning("%s nicht gelöscht: %s", path, e)
+
+
+def _copy_to_second_place(settings, source: Path, keep: int) -> bool:
+    """Kopiert das Backup an den zweiten Ort; False, wenn es nicht klappte (Grund im Status)."""
     cfg = BackupConfig(settings)
     target_dir = cfg.copy_dir
     if target_dir is None:
-        return
+        return True
+    partial = target_dir / (source.name + ".part")
     try:
         if not target_dir.is_dir():
             raise OSError(f"Ordner {target_dir} nicht erreichbar")
-        partial = target_dir / (source.name + ".part")
-        shutil.copyfile(source, partial)
-        partial.replace(target_dir / source.name)
+        try:
+            shutil.copyfile(source, partial)
+            partial.replace(target_dir / source.name)
+        except BaseException:
+            _discard(partial)
+            raise
         prune(target_dir, keep)
         cfg.record_copy(True)
+        return True
     except OSError as e:
         log.warning("Backup-Kopie nach %s fehlgeschlagen: %s", target_dir, e)
-        cfg.record_copy(False, str(e.strerror or e) if isinstance(e, OSError) and e.strerror else str(e))
+        cfg.record_copy(False, str(e.strerror or e))
+        return False
 
 
 # Seiten- und Stimmen-IDs dürfen nie wiederkommen (Markierungen auf den Tablets hängen an der Seiten-ID).
@@ -242,12 +311,20 @@ def _day(backup: Path) -> date:
     return datetime.fromtimestamp(backup.stat().st_mtime).date()
 
 
-class BackupScheduler:
-    """Ein Backup am Tag: beim ersten Start des Tages, im Dauerbetrieb kurz nach Mitternacht."""
+def _newest(directory: Path) -> Path | None:
+    return max(directory.glob("tutti-*.zip"), key=lambda p: (p.stat().st_mtime, p.name), default=None)
 
-    def __init__(self, settings, interval_s: float = 3600):
+
+class BackupScheduler:
+    """
+    Ein Backup am Tag: beim ersten Start des Tages, im Dauerbetrieb kurz nach Mitternacht.
+    Fehlt das neueste Backup am zweiten Ort (Stick war abgezogen, Ort neu eingetragen), wird es nachkopiert.
+    """
+
+    def __init__(self, settings, interval_s: float = 600, retry_s: float = 3600):
         self.settings = settings
         self.interval_s = interval_s
+        self.retry_s = retry_s  # nach einem Fehler länger warten
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._run, name="BackupScheduler", daemon=True)
 
@@ -262,11 +339,27 @@ class BackupScheduler:
         today = date.today()
         return all(_day(p) != today for p in self.settings.backup_dir.glob("tutti-*.zip"))
 
+    def copy_due(self) -> bool:
+        target_dir = BackupConfig(self.settings).copy_dir
+        if target_dir is None or not target_dir.is_dir():
+            return False
+        newest = _newest(self.settings.backup_dir)
+        return newest is not None and not (target_dir / newest.name).exists()
+
+    def _copy(self) -> bool:
+        with _running:
+            newest = _newest(self.settings.backup_dir)
+            return newest is None or _copy_to_second_place(self.settings, newest, self.settings.backup_keep)
+
     def _run(self) -> None:
         while not self._stop.is_set():
+            ok = True
             try:
                 if self.due():
                     log.info("Backup erstellt: %s", run_backup(self.settings))
+                elif self.copy_due():
+                    ok = self._copy()
             except Exception:  # noqa: BLE001
                 log.exception("Backup fehlgeschlagen")
-            self._stop.wait(self.interval_s)
+                ok = False
+            self._stop.wait(self.interval_s if ok else self.retry_s)

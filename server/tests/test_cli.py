@@ -129,3 +129,13 @@ def test_autostart_refresh_repairs_old_entry(tmp_path):
     entry.write_text(f'@echo off\nstart "Tutti" /d "{tmp_path}" "{exe}" --tray\n', encoding="utf-8")
     a.refresh()
     assert b"chcp 65001" in entry.read_bytes()
+
+
+def test_autostart_refresh_repairs_old_entry_with_percent(tmp_path):
+    folder = tmp_path / "100% Blasmusik"
+    a = Autostart(tmp_path, folder / "tutti-server.exe")
+    entry = tmp_path / "Tutti-Server.cmd"
+    entry.write_text(f'@echo off\nstart "Tutti" /d "{folder}" "{a.exe}" --tray\n', encoding="utf-8")
+    assert a.enabled
+    a.refresh()
+    assert "100%% Blasmusik" in entry.read_text(encoding="utf-8")

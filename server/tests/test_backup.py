@@ -288,3 +288,125 @@ def test_scheduler_backs_up_when_last_is_from_yesterday(settings):
     old = run_backup(settings)
     os.utime(old, (time.time() - DAY,) * 2)
     assert BackupScheduler(settings).due()
+
+
+# ---- Kopie nachholen, Reste aufräumen, Bearbeiten während des Backups ----
+
+
+def _wait(cond, seconds=5):
+    end = time.time() + seconds
+    while not cond() and time.time() < end:
+        time.sleep(0.02)
+    return cond()
+
+
+def test_copy_is_made_up_when_stick_comes_back(settings, tmp_path):
+    setup_data(settings).close()
+    second = tmp_path / "usb"
+    second.mkdir()
+    BackupConfig(settings).set_copy_dir(str(second))
+    second.rmdir()
+    path = run_backup(settings)  # erster Start des Tages, Stick fehlt
+    s = BackupScheduler(settings, interval_s=0.02)
+    s.start()
+    try:
+        time.sleep(0.1)
+        second.mkdir()  # Stick eingesteckt
+        assert _wait(lambda: (BackupConfig(settings).status()["copy"] or {}).get("ok"))
+    finally:
+        s.stop()
+    assert (second / path.name).read_bytes() == path.read_bytes()
+    assert len(list(settings.backup_dir.glob("*.zip"))) == 1
+
+
+def test_copy_due_only_without_newest_backup(settings, tmp_path):
+    setup_data(settings).close()
+    path = run_backup(settings)
+    s = BackupScheduler(settings)
+    assert not s.copy_due()  # kein zweiter Ort
+    second = tmp_path / "usb"
+    second.mkdir()
+    BackupConfig(settings).set_copy_dir(str(second))
+    assert s.copy_due()  # neu eingetragen: nicht bis morgen warten
+    (second / path.name).write_bytes(b"x")
+    assert not s.copy_due()
+
+
+def test_failed_backup_leaves_no_partial_file(settings, monkeypatch):
+    setup_data(settings).close()
+    old = settings.backup_dir / "tutti-20260101-000000.zip.part"
+    settings.backup_dir.mkdir(exist_ok=True)
+    old.write_bytes(b"rest")
+
+    def full(*a, **kw):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(zipfile.ZipFile, "writestr", full)
+    monkeypatch.setattr(zipfile.ZipFile, "write", full)
+    with pytest.raises(OSError):
+        run_backup(settings)
+    assert list(settings.backup_dir.iterdir()) == []
+
+
+def test_failed_copy_leaves_no_partial_file(settings, tmp_path, monkeypatch):
+    import tutti_server.backup as backup
+
+    setup_data(settings).close()
+    second = tmp_path / "usb"
+    second.mkdir()
+    BackupConfig(settings).set_copy_dir(str(second))
+
+    def full(src, dst):
+        dst.write_bytes(b"halb")
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(backup.shutil, "copyfile", full)
+    run_backup(settings)
+    assert list(second.iterdir()) == []
+    assert BackupConfig(settings).status()["copy"]["ok"] is False
+
+
+def _during_backup(monkeypatch, action):
+    """Führt [action] einmal aus, direkt nach dem Schnappschuss der Datenbank."""
+    import tutti_server.backup as backup
+
+    original = backup._snapshot
+
+    def snapshot(*a):
+        original(*a)
+        action()
+
+    monkeypatch.setattr(backup, "_snapshot", snapshot)
+
+
+def test_page_replaced_during_backup_stays_consistent(settings, monkeypatch):
+    from tutti_server.store import sha256_file
+
+    setup_data(settings).close()
+    repos, svc = _pages(settings)
+    march = _march(repos)
+    page = svc.add(march, "Horn_1", b"alt")
+    _during_backup(monkeypatch, lambda: svc.add(march, "Horn_1", b"neu", number=1))
+    path = run_backup(settings)
+    repos.conn.close()
+    restore(settings, path, port_free=lambda: True)
+    repos, svc = _pages(settings)
+    assert repos.pages.get(page.id).hash == sha256_file(svc.store.path(page.id))
+    repos.conn.close()
+
+
+def test_page_deleted_during_backup_is_left_out(settings, monkeypatch):
+    setup_data(settings).close()
+    repos, svc = _pages(settings)
+    march = _march(repos)
+    first = svc.add(march, "Horn_1", b"1")
+    svc.add(march, "Horn_1", b"2")
+    _during_backup(monkeypatch, lambda: svc.remove(first.id))
+    path = run_backup(settings)
+    repos.conn.close()
+    restore(settings, path, port_free=lambda: True)
+    repos, svc = _pages(settings)
+    left = repos.pages.list(march, "Horn_1")
+    assert [p.number for p in left] == [1]
+    assert all(svc.store.exists(p.id) for p in left)
+    repos.conn.close()

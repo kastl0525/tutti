@@ -55,3 +55,12 @@ def test_replace_waits_until_download_is_done(page):
     svc.add(march.id, "Horn_1", b"neu", number=1)
     assert store.path(old.id).read_bytes() == b"neu"
     assert repos.pages.get(old.id).hash == sha256_file(store.path(old.id))
+
+
+def test_delete_while_page_is_open(page):
+    repos, store, svc, march, old = page
+    other = svc.add(march.id, "Horn_1", b"zwei")
+    with open(store.path(old.id), "rb"):
+        svc.remove(old.id)
+    svc.cleanup()
+    assert store.ids() == {other.id}

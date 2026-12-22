@@ -20,4 +20,10 @@ SyncStep flow_next(const AppConfig *cfg, const DeviceInfo *info, ApiResult me_re
 /* Decision after a sync attempt. */
 SyncStep flow_after_sync(ApiResult sync_result);
 
+/* Which server to use. results[i] is the /me answer of candidate i; n_tried of them were asked.
+ * knows_home: candidate 0 is the stored server. A device that has a token may register again only
+ * where it belongs: another band's Tutti in the same WLAN must not replace the registration at home. */
+enum { SERVER_NONE = -1, SERVER_FOREIGN = -2 };
+int flow_pick_server(const ApiResult *results, int n_tried, int has_token, int knows_home);
+
 #endif

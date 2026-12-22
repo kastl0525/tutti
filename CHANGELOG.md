@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.8.4 (2026-12-22)
+
+- **Zweiter Ort für Backups**: War der USB-Stick beim täglichen Backup nicht eingesteckt, holt Tutti die Kopie nach, sobald er wieder da ist. Ein neu eingetragener Ort bekommt das neueste Backup innerhalb von zehn Minuten.
+- Backup: Abgebrochene Backups hinterlassen keine halben Dateien mehr. Werden währenddessen Seiten ersetzt oder gelöscht, bleibt das Backup trotzdem stimmig.
+- **Tablet und PocketBook: Ein fremder Tutti-Server im selben WLAN ersetzt die Anmeldung zu Hause nicht mehr.** Zum Wechseln die Adresse in den Einstellungen eingeben.
+- Tablet: Ist der Speicher voll, stürzt die App beim Markieren nicht mehr ab, sondern zeigt einen Hinweis; die Markierung bleibt sichtbar, bis sie gespeichert ist. Drehen direkt nach einem Strich verliert ihn nicht mehr.
+- Tablet: Beim Öffnen der App meldet sich ein schon angemeldetes Tablet nie von selbst neu an.
+- Seite ersetzen: Auch bei voller Festplatte oder einem Absturz mittendrin passen Datei und Prüfsumme wieder zusammen.
+- Unter Windows gerade geöffnete Seiten werden nach dem Löschen beim nächsten Start weggeräumt.
+- Autostart: Alte Einträge mit `%` im Pfad werden jetzt wirklich erneuert.
+- Lizenzprüfung beim Bauen erkennt jede neue Bibliothek in exe, Tablet-App, PocketBook-App und Weboberfläche.
+
 ## 2.8.3 (2026-12-22)
 
 - **Lizenzübersicht**: Alle fremden Bestandteile mit ihren Lizenztexten stecken jetzt in jedem Download: im Web unter *Einstellungen › Lizenzen*, auf dem Tablet unter *Einstellungen › Gerät › Lizenzen*, im PocketBook-Zip als `THIRD_PARTY_LICENSES.txt`. Dieselbe Datei liegt auch einzeln beim Release.
