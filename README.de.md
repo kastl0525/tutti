@@ -55,4 +55,4 @@ Tutti ist nur ein Werkzeug, so wie ein Scanner. Welche Noten hochgeladen werden,
 
 ## Lizenz
 
-MIT — siehe [LICENSE](LICENSE).
+MIT — siehe [LICENSE](LICENSE). Mitgelieferte fremde Bestandteile und ihre Lizenzen: [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).

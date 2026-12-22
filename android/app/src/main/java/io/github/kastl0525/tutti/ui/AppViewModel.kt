@@ -42,6 +42,7 @@ sealed interface Screen {
     data class Score(val bookId: Int, val pieceId: Int) : Screen
     data object Settings : Screen
     data object PickInstrument : Screen
+    data object Licenses : Screen
     data object SyncView : Screen
 }
 

@@ -32,6 +32,7 @@ describe('Einstellungen', () => {
     expect(await screen.findByRole('heading', { name: 'Sicherung' })).toBeInTheDocument();
     expect(screen.getByText(/5 Backups in/)).toHaveTextContent('C:\\tutti\\backups');
     expect(screen.getByText(/Nur auf diesem PC/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Lizenzen' })).toHaveAttribute('href', '/api/licenses');
     const field = screen.getByLabelText('Zweiter Ort');
     await userEvent.type(field, 'X:\\gibtsnicht');
     await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));

@@ -34,12 +34,17 @@ Testablauf am echten Gerät: `docs/device-test.md`.
 2. Ändert sich `VERSION` auf `main` und gibt es den Tag `v$(cat VERSION)` noch nicht, baut `.github/workflows/release.yml` das Release automatisch. Alternativ in GitHub unter *Actions → Release → Run workflow* von Hand starten oder einen Tag `vX.Y.Z[-rcN]` pushen, der genau zu `VERSION` passt.
 3. Das Release enthält
    - `tutti-server-<version>-windows.exe` (vorher per Selbsttest geprüft)
-   - `tutti-<version>-pocketbook.zip` (enthält `tutti.app`, vorher Host-Tests; dieselbe App steckt auch in der exe)
+   - `tutti-<version>-pocketbook.zip` (enthält `tutti.app` und die Lizenzübersicht, vorher Host-Tests; dieselbe App steckt auch in der exe)
    - `tutti-<version>-android.apk` (Tablet-App; dieselbe steckt auch in der exe)
+   - `THIRD_PARTY_LICENSES.txt` (Lizenzen der fremden Bestandteile)
    - `SHA256SUMS.txt` (prüfen mit `sha256sum -c SHA256SUMS.txt`)
    und Notizen aus den Conventional Commits seit dem letzten Tag. Versionen mit `-rcN` werden als Pre-Release markiert. Gibt es das Release schon, macht der Workflow nichts.
 
 Die App-Toolchain (PocketBook SDK_481, `arm-obreey-linux-gnueabi-gcc` 4.8.1) lädt `app/scripts/fetch_sdk.sh` als Sparse-Clone von `github.com/blchinezu/pocketbook-sdk` (gepinnter Commit); lokal: `app/scripts/fetch_sdk.sh && make -C app`.
+
+### Lizenzen fremder Bestandteile
+
+`licenses/components.json` nennt jeden mitgelieferten fremden Bestandteil, die Texte liegen in `licenses/texts/`. `python tools/gen_licenses.py` erzeugt daraus die drei Übersichten (exe, PocketBook, Tablet). CI und Release brechen ab, wenn exe oder APK etwas enthalten, das dort fehlt: dann Bestandteil und Originaltext ergänzen und neu erzeugen.
 
 ### Schlüssel der Tablet-App
 

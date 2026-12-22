@@ -53,4 +53,4 @@ Tutti is only a tool, like a scanner. The band is responsible for what it upload
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE). Bundled third-party components and their licenses: [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).

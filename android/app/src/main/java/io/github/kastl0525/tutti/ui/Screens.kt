@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -43,6 +44,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -67,6 +69,7 @@ fun TuttiApp(vm: AppViewModel) {
             Screen.Settings -> SettingsScreen(vm)
             Screen.PickInstrument -> PickInstrumentScreen(vm)
             Screen.SyncView -> SyncScreen(vm)
+            Screen.Licenses -> LicensesScreen(vm)
         }
     }
 }
@@ -418,6 +421,7 @@ private fun SettingsScreen(vm: AppViewModel) {
                 Section("Gerät") {
                     Text("Seriennummer ${vm.store.serial}", style = Type.ui, color = T.colors.muted)
                     Text("${vm.store.model} · Tutti ${BuildConfig.VERSION_NAME}", style = Type.ui, color = T.colors.muted)
+                    SecondaryButton("Lizenzen", { vm.open(Screen.Licenses) })
                     vm.updateOffer?.let { v ->
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s3)) {
                             Text("Version $v ist auf dem Server.", Modifier.weight(1f), style = Type.ui, color = T.colors.text)
@@ -428,6 +432,27 @@ private fun SettingsScreen(vm: AppViewModel) {
                 PrimaryButton("Jetzt synchronisieren", vm::startSync, Modifier.fillMaxWidth())
                 Spacer(Modifier.height(Space.s6))
             }
+        }
+    }
+}
+
+// ---- Lizenzen ----
+
+/** Lizenzen von Tutti und den mitgelieferten Bibliotheken (assets/licenses.txt aus tools/gen_licenses.py). */
+@Composable
+private fun LicensesScreen(vm: AppViewModel) {
+    val context = LocalContext.current
+    val paragraphs = remember {
+        context.assets.open("licenses.txt").bufferedReader().use { it.readText() }.split("\n\n")
+    }
+    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        TopBar("Lizenzen", onBack = vm::back)
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = Space.s6, vertical = Space.s3),
+            verticalArrangement = Arrangement.spacedBy(Space.s3),
+        ) {
+            items(paragraphs.size) { Text(paragraphs[it], style = Type.ui, color = T.colors.text) }
         }
     }
 }

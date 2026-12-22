@@ -10,7 +10,7 @@ bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 
 NOT_CONFIGURED = "Kein Passwort gesetzt. Bitte 'tutti-server set-password' ausführen."
 
-PUBLIC = {"/api/version", "/api/catalog", "/api/auth/login", "/api/device/register"}
+PUBLIC = {"/api/version", "/api/licenses", "/api/catalog", "/api/auth/login", "/api/device/register"}
 
 
 def _ext():

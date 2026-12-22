@@ -1,6 +1,7 @@
-from flask import Blueprint, jsonify
+from flask import Blueprint, jsonify, send_file
 
 from ..catalog import CATALOG
+from ..resources import resource
 from ..version import get_version
 from .deps import repos
 
@@ -12,6 +13,12 @@ bp = Blueprint("meta", __name__, url_prefix="/api")
 @bp.get("/version")
 def version():
     return jsonify({"version": get_version(), "api": 2})
+
+
+@bp.get("/licenses")
+def licenses():
+    """Lizenzen von Tutti und allen mitgelieferten fremden Bestandteilen (tools/gen_licenses.py)."""
+    return send_file(resource("THIRD_PARTY_LICENSES.txt", "THIRD_PARTY_LICENSES.txt"), mimetype="text/plain")
 
 
 @bp.get("/catalog")
