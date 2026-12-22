@@ -25,7 +25,7 @@ Eine Version für alles (`VERSION`). Das Release baut Server-exe, PocketBook-App
   - Geräte mit Plattform (`pocketbook`/`android`), zugeordnetem Musiker und zuletzt gemeldeter App-Version
 - **Seitenbilder** liegen als `data/pages/<page_id>.png`, Graustufen. Marschbuch 1680 × 1264 px (quer), Konzertmappe 1654 × 2339 px (A4 hoch). Seiten-IDs werden nie wiederverwendet. Namen von Büchern, Märschen oder Geräten erscheinen nie in Dateipfaden.
 - **Markierungen** der Musiker sind persönlich und liegen nur auf dem Tablet; der Server kennt sie nicht.
-- **Backups** (`backups/`) entstehen täglich als Zip aus Datenbank und Seitenbildern; die letzten sieben bleiben. Optional geht jede Sicherung zusätzlich an einen zweiten Ort (USB-Stick, Netzlaufwerk), eingestellt im Web unter *Einstellungen* (`data/backup.json`). Zurückspielen mit `tutti-server.exe restore <zip>` (`docs/backup.md`).
+- **Backups** (`backups/`) entstehen täglich als Zip aus Datenbank und Seitenbildern; die letzten sieben Tage bleiben. Optional geht jede Sicherung zusätzlich an einen zweiten Ort (USB-Stick, Netzlaufwerk), eingestellt im Web unter *Einstellungen* (`data/backup.json`). Zurückspielen mit `tutti-server.exe restore <zip>` (`docs/backup.md`).
 - **Schema-Umstellungen** legen vorher einmalig `data/tutti.vor-v<N>.db` an.
 
 ## Datenfluss

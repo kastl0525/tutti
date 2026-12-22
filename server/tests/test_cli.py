@@ -106,3 +106,26 @@ def test_autostart_command(home, monkeypatch, tmp_path, capsys):
     assert (startup / "Tutti-Server.cmd").exists()
     assert cli.main(["autostart", "off"]) == 0
     assert not (startup / "Tutti-Server.cmd").exists()
+
+
+def test_autostart_entry_is_utf8_with_codepage(tmp_path):
+    """cmd.exe liest die Datei sonst in der OEM-Codepage: Umlaute im Pfad wären kaputt."""
+    a = Autostart(tmp_path / "Startup", tmp_path / "Jürgen 100%" / "tutti-server.exe")
+    a.enable()
+    raw = (tmp_path / "Startup" / "Tutti-Server.cmd").read_bytes()
+    lines = raw.split(b"\r\n")
+    assert lines[:2] == [b"@echo off", b"chcp 65001 >nul"]
+    assert "Jürgen 100%%".encode() in lines[2]  # % verdoppelt, sonst Variable
+    assert b"\r\r" not in raw
+    assert a.enabled
+
+
+def test_autostart_refresh_repairs_old_entry(tmp_path):
+    exe = tmp_path / "tutti-server.exe"
+    a = Autostart(tmp_path, exe)
+    entry = tmp_path / "Tutti-Server.cmd"
+    a.refresh()
+    assert not entry.exists()  # aus bleibt aus
+    entry.write_text(f'@echo off\nstart "Tutti" /d "{tmp_path}" "{exe}" --tray\n', encoding="utf-8")
+    a.refresh()
+    assert b"chcp 65001" in entry.read_bytes()

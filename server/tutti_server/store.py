@@ -5,10 +5,14 @@ from __future__ import annotations
 import hashlib
 import os
 import threading
+import time
 import uuid
 from pathlib import Path
 
-from .db import Page, Repos, transaction
+from .db import ConflictError, Page, Repos, transaction
+
+# Windows tauscht keine Datei, die gerade offen ist (Auslieferung, Virenscanner): so lange wird gewartet.
+SWAP_WAIT_S = 2.0
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -46,7 +50,15 @@ class PageStore:
         return tmp
 
     def commit(self, page_id: int, tmp: Path) -> None:
-        os.replace(tmp, self.path(page_id))
+        deadline = time.monotonic() + SWAP_WAIT_S
+        while True:
+            try:
+                os.replace(tmp, self.path(page_id))
+                return
+            except PermissionError as e:
+                if time.monotonic() >= deadline:
+                    raise ConflictError("Seite wird gerade verwendet. Erneut speichern.") from e
+                time.sleep(0.05)
 
     @staticmethod
     def discard(tmp: Path) -> None:
@@ -91,13 +103,14 @@ class PageService:
         pages = self.repos.pages
         existing = pages.find(march_id, instrument, number) if number is not None else None
         if existing is not None:
-            # Ersetzen: neue Bytes bereitstellen, DB aktualisieren, dann Datei tauschen.
+            # Ersetzen: neue Bytes bereitstellen, dann Hash und Datei zusammen tauschen. Scheitert der
+            # Dateitausch, wird der Hash zurückgerollt und die alte Seite bleibt gültig.
             tmp = self.store.stage(existing.id, png)
             try:
                 with self.store.lock:
                     with transaction(self.repos.conn):
                         pages.set_hash(existing.id, hash_)
-                    self.store.commit(existing.id, tmp)
+                        self.store.commit(existing.id, tmp)
             except BaseException:
                 self.store.discard(tmp)
                 raise

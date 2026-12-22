@@ -110,7 +110,7 @@
       <section class="card" aria-labelledby="backup-h">
         <h2 id="backup-h">Sicherung</h2>
         <p>
-          Täglich. {plural(backup.count, 'Backup', 'Backups')} in <code>{backup.dir}</code>, die letzten {backup.keep} bleiben.
+          Täglich. {plural(backup.count, 'Backup', 'Backups')} in <code>{backup.dir}</code>, die letzten {backup.keep} Tage bleiben.
         </p>
         <p class="muted">Letztes: {when(backup.last)}{backup.last ? `, ${mb(backup.last_size)}` : ''}</p>
 

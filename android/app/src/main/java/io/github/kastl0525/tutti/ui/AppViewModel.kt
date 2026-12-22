@@ -34,6 +34,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.Executors
 
 sealed interface Screen {
     data object Library : Screen
@@ -72,6 +73,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val store = Store(app)
     private val sync = Sync(store, Discovery(app))
     private val syncLock = Mutex()
+
+    /** Ein Faden: Markierungen werden in der Reihenfolge gespeichert, in der sie entstehen. */
+    private val marksWriter = Executors.newSingleThreadExecutor()
 
     private val stack = mutableStateListOf<Screen>(Screen.Library)
     val screen: Screen get() = stack.last()
@@ -128,6 +132,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    override fun onCleared() {
+        marksWriter.shutdown() // Ausstehendes wird noch gespeichert
+    }
+
     fun open(s: Screen) {
         if (stack.last() != s) stack.add(s)
         if (s is Screen.Score) seen(s.pieceId)
@@ -178,7 +186,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 quiet = QuietSync.Running
                 val result = withContext(Dispatchers.IO) {
-                    runCatching { sync.run(status = { _, _ -> }, progress = { _, _ -> }) }
+                    runCatching { sync.run(status = { _, _ -> }, progress = { _, _ -> }, background = true) }
                         .getOrElse { SyncResult.Failed("Synchronisieren fehlgeschlagen") }
                 }
                 if (result is SyncResult.Done) {
@@ -304,7 +312,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun saveMarks(pageId: Int, marks: List<Mark>) {
         markedPages = if (marks.isEmpty()) markedPages - pageId else markedPages + pageId
         if (marks.isEmpty()) marksChecked(pageId)
-        viewModelScope.launch(Dispatchers.IO) { store.saveMarks(pageId, marks) }
+        marksWriter.execute { store.saveMarks(pageId, marks) }
     }
 
     /** Hinweis „Markierungen prüfen“ für diese Seite erledigt. */

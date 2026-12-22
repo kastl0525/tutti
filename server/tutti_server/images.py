@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+from collections.abc import Iterator
 from dataclasses import dataclass, fields
 
 from PIL import Image, ImageEnhance, ImageFilter, ImageOps, UnidentifiedImageError
@@ -119,7 +120,7 @@ def to_png(img: Image.Image) -> bytes:
     return buf.getvalue()
 
 
-def _load_pdf(data: bytes) -> list[Image.Image]:
+def _iter_pdf(data: bytes) -> Iterator[Image.Image]:
     import pypdfium2 as pdfium
 
     try:
@@ -129,19 +130,20 @@ def _load_pdf(data: bytes) -> list[Image.Image]:
     try:
         if len(pdf) > MAX_PAGES:
             raise ValueError(f"PDF hat mehr als {MAX_PAGES} Seiten")
-        images = []
         for page in pdf:
             bitmap = page.render(scale=PDF_DPI / 72, grayscale=True)
-            images.append(bitmap.to_pil().convert("L"))
+            image = bitmap.to_pil().convert("L")
             page.close()
-        return images
+            yield image
     finally:
         pdf.close()
 
 
-def load_upload(filename: str, data: bytes) -> list[Image.Image]:
+def iter_upload(filename: str, data: bytes) -> Iterator[Image.Image]:
+    """Seiten einzeln, damit große PDFs nicht vollständig im Arbeitsspeicher liegen."""
     if filename.lower().endswith(".pdf") or data[:5] == b"%PDF-":
-        return _load_pdf(data)
+        yield from _iter_pdf(data)
+        return
     try:
         img = Image.open(io.BytesIO(data))
         img.load()
@@ -150,8 +152,10 @@ def load_upload(filename: str, data: bytes) -> list[Image.Image]:
     frames = getattr(img, "n_frames", 1)
     if frames > MAX_PAGES:
         raise ValueError(f"Datei hat mehr als {MAX_PAGES} Seiten")
-    out = []
     for i in range(frames):  # mehrseitige TIFFs
         img.seek(i)
-        out.append(ImageOps.exif_transpose(img).convert("L"))
-    return out
+        yield ImageOps.exif_transpose(img).convert("L")
+
+
+def load_upload(filename: str, data: bytes) -> list[Image.Image]:
+    return list(iter_upload(filename, data))

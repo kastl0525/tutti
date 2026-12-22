@@ -150,3 +150,27 @@ def test_get_session_state(admin, services, march):
     s = admin.get(f"/api/editor/sessions/{r['session_id']}").get_json()
     assert s == {"session_id": r["session_id"], "pages": [{"index": 0}, {"index": 1}], "source": None}
     assert admin.get("/api/editor/sessions/not-a-uuid").status_code == 404
+
+
+def test_pages_are_written_one_by_one(tmp_path, monkeypatch):
+    """Große PDFs: Jede Seite liegt auf der Platte, bevor die nächste gerendert wird."""
+    from PIL import Image
+
+    es = EditorSessions(tmp_path)
+
+    def pages(_name, _data):
+        for i in range(3):
+            assert len(list(es.root.glob("*/original_*.png"))) == i
+            yield Image.new("L", (10, 10))
+
+    monkeypatch.setattr("tutti_server.editor.iter_upload", pages, raising=False)
+    monkeypatch.setattr("tutti_server.editor.load_upload", lambda *a: list(pages(*a)), raising=False)
+    assert es.create("a.pdf", b"")[1] == 3
+
+
+@pytest.mark.parametrize("data", [b"kein bild", b"%PDF-kaputt"])
+def test_broken_upload_leaves_no_session(tmp_path, data):
+    es = EditorSessions(tmp_path)
+    with pytest.raises(ValueError):
+        es.create("a.pdf", data)
+    assert list(es.root.iterdir()) == []

@@ -18,12 +18,12 @@ Jedes Release auf GitHub enthält `tutti-server-<version>-windows.exe` – eine 
 
 Prüfen, ob alles gebündelt ist: `tutti-server.exe selftest` (Exit-Code 0).
 
-Backups: täglich und bei jedem Start ein Zip in `backups\` (Datenbank + Notenbilder), die letzten 7 bleiben.
+Backups: täglich ein Zip in `backups\` (Datenbank + Notenbilder), die letzten 7 Tage bleiben (`docs/backup.md`).
 
 ## PocketBook-App installieren
 
 1. PocketBook per USB an den Server-PC hängen und im Web unter *Musiker › Tutti auf ein PocketBook installieren* auf *Tutti installieren* klicken (App, Symbol, Bodenleiste; `docs/pocketbook-install.md`). Danach auswerfen und neu starten. Von Hand geht es auch: `tutti.app` aus `tutti-<version>-pocketbook.zip` nach `applications/` kopieren.
-2. Am Gerät unter „Anwendungen" Tutti starten. Beim ersten Sync registriert sich das Gerät; im Web unter „Geräte" Instrumente zuweisen, dann erneut synchronisieren.
+2. Am Gerät unter „Anwendungen" Tutti starten. Beim ersten Sync registriert sich das Gerät; im Web unter „Musiker“ das Gerät einem Musiker zuordnen und ihm Stimmen zuweisen, dann erneut synchronisieren.
 3. Gerätedaten liegen unter `/mnt/ext1/tutti/`.
 
 Testablauf am echten Gerät: `docs/device-test.md`.
@@ -35,6 +35,7 @@ Testablauf am echten Gerät: `docs/device-test.md`.
 3. Das Release enthält
    - `tutti-server-<version>-windows.exe` (vorher per Selbsttest geprüft)
    - `tutti-<version>-pocketbook.zip` (enthält `tutti.app`, vorher Host-Tests; dieselbe App steckt auch in der exe)
+   - `tutti-<version>-android.apk` (Tablet-App; dieselbe steckt auch in der exe)
    - `SHA256SUMS.txt` (prüfen mit `sha256sum -c SHA256SUMS.txt`)
    und Notizen aus den Conventional Commits seit dem letzten Tag. Versionen mit `-rcN` werden als Pre-Release markiert. Gibt es das Release schon, macht der Workflow nichts.
 
