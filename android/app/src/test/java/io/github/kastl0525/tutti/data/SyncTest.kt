@@ -79,6 +79,30 @@ class SyncTest {
     }
 
     @Test
+    fun backgroundSyncNeverRegistersAgain() {
+        answers = mapOf(
+            "GET /api/device/me" to (401 to """{"error": {"code": "device_unknown", "message": "x"}}"""),
+            "POST /api/device/register" to (200 to """{"device_id": 1, "token": "neu"}"""),
+        )
+        val r = sync().run({ _, _ -> }, { _, _ -> }, background = true)
+        assertTrue("$r", r is SyncResult.Waiting)
+        assertEquals("alt", store.token)
+        assertTrue(requests.none { it.startsWith("POST") })
+        assertTrue(store.pageFile("Horn_1", 1).exists())
+    }
+
+    @Test
+    fun manualSyncRegistersAgain() {
+        answers = mapOf(
+            "GET /api/device/me" to (401 to """{"error": {"code": "device_unknown", "message": "x"}}"""),
+            "POST /api/device/register" to (200 to """{"device_id": 1, "token": "neu"}"""),
+        )
+        sync().run({ _, _ -> }, { _, _ -> })
+        assertEquals("neu", store.token)
+        assertTrue(store.pageFile("Horn_1", 1).exists())
+    }
+
+    @Test
     fun removedInstrumentIsDeleted() {
         answers = mapOf(
             "GET /api/device/me" to me("""["Posaune_2"]"""),

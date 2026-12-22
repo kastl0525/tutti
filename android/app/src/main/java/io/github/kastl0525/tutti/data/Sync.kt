@@ -24,7 +24,8 @@ sealed interface SyncResult {
 /** Ablauf wie in der PocketBook-App (CLAUDE.md „Geräteablauf“), nur ohne Querformat-Zwang. */
 class Sync(private val store: Store, private val discovery: Discovery) {
 
-    fun run(status: (String, String) -> Unit, progress: (Int, Int) -> Unit): SyncResult {
+    /** [background]: von selbst gestartet; meldet das Tablet dann nicht neu an. */
+    fun run(status: (String, String) -> Unit, progress: (Int, Int) -> Unit, background: Boolean = false): SyncResult {
         status("Server wird gesucht …", "")
         val saved = store.server
         val found = runCatching { discovery.search(saved) }.getOrDefault(emptyList())
@@ -39,13 +40,36 @@ class Sync(private val store: Store, private val discovery: Discovery) {
 
         var server: ServerAddress? = null
         var me: Me? = null
-        for (c in candidates) {
-            try {
-                me = connect(c, status)
-                server = c
-                break
-            } catch (e: ApiException) {
-                if (e.status != 0) return SyncResult.Failed(e.message ?: "Fehler vom Server")
+        // Erst mit der vorhandenen Anmeldung bei allen Servern: im WLAN kann auch ein fremder Tutti laufen.
+        val token = store.token
+        var refusedBy: ServerAddress? = null
+        if (token != null) {
+            for (c in candidates) {
+                try {
+                    me = Api(c, token).me(timeoutMs = 4000)
+                    server = c
+                    break
+                } catch (e: ApiException) {
+                    if (e.status == 401) refusedBy = refusedBy ?: c
+                    else if (e.status != 0) return SyncResult.Failed(e.message ?: "Fehler vom Server")
+                }
+            }
+        }
+        // Neu anmelden löst die Zuordnung zum Musiker: nie von selbst im Hintergrund.
+        if (me == null && background && (refusedBy != null || token == null)) {
+            return SyncResult.Waiting("Tablet ist am Server nicht angemeldet.")
+        }
+        if (me == null) {
+            for (c in if (token == null) candidates else listOfNotNull(refusedBy)) {
+                try {
+                    status("Gerät wird angemeldet …", "")
+                    store.token = Api(c, null).register(store.serial, store.model)
+                    me = Api(c, store.token).me()
+                    server = c
+                    break
+                } catch (e: ApiException) {
+                    if (e.status != 0) return SyncResult.Failed(e.message ?: "Fehler vom Server")
+                }
             }
         }
         if (server == null || me == null) {
@@ -57,16 +81,17 @@ class Sync(private val store: Store, private val discovery: Discovery) {
         store.server = server
         found.firstOrNull { it.address == server }?.let { store.serverName = it.name }
         store.musician = me.musician
-        store.assigned = me.labels
         store.updateVersion = me.updateVersion ?: ""
         store.updateDownloadable = me.updateUrl != null
-        store.removeOtherInstruments(me.instruments)
 
+        // Ohne Stimmen (neu angemeldet, noch niemandem zugeordnet) bleiben die Noten auf dem Tablet lesbar.
         if (me.instruments.isEmpty()) {
             return SyncResult.Waiting(
                 "Im Web unter „Musiker“ dieses Tablet einem Musiker zuordnen und ihm eine Stimme zuweisen, dann erneut synchronisieren. Seriennummer: ${store.serial}",
             )
         }
+        store.assigned = me.labels
+        store.removeOtherInstruments(me.instruments)
         val current = store.instrument
         val instrument = when {
             current != null && current in me.instruments -> current
@@ -77,21 +102,6 @@ class Sync(private val store: Store, private val discovery: Discovery) {
             }
         }
         return syncInstrument(Api(server, store.token), instrument, status, progress)
-    }
-
-    private fun connect(c: ServerAddress, status: (String, String) -> Unit): Me {
-        val token = store.token
-        if (token != null) {
-            try {
-                return Api(c, token).me(timeoutMs = 4000)
-            } catch (e: ApiException) {
-                if (e.status != 401) throw e
-                store.token = null
-            }
-        }
-        status("Gerät wird angemeldet …", "")
-        store.token = Api(c, null).register(store.serial, store.model)
-        return Api(c, store.token).me()
     }
 
     fun syncInstrument(api: Api, instrument: String, status: (String, String) -> Unit, progress: (Int, Int) -> Unit): SyncResult {

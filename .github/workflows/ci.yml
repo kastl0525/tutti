@@ -44,10 +44,6 @@ jobs:
             mkdir -p web/dist && echo '<!doctype html><title>Tutti</title>' > web/dist/index.html
           fi
       - run: pip install ./server pyinstaller
-      - name: Tests, die nur Windows zeigt (Autostart, gesperrte Dateien)
-        run: |
-          pip install pytest
-          pytest server/tests/test_windows.py -q
       - run: pyinstaller --noconfirm tutti-server.spec
         working-directory: server
       - name: Selbsttest der exe
@@ -55,6 +51,11 @@ jobs:
         run: |
           export TUTTI_HOME="$RUNNER_TEMP/tutti-home"
           server/dist/tutti-server.exe selftest
+      - name: Tests, die nur Windows zeigt (Autostart, gesperrte Dateien)
+        if: ${{ !cancelled() }}
+        run: |
+          pip install -e "server[dev]"
+          pytest server/tests/test_windows.py -q
       - uses: actions/upload-artifact@v7
         with:
           name: tutti-server-exe
