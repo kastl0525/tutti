@@ -91,6 +91,11 @@
     gap: var(--space-8);
     min-height: 64px;
   }
+  nav,
+  .brand,
+  .me > :global(*) {
+    flex: none;
+  }
   .brand {
     display: flex;
     align-items: center;
@@ -118,6 +123,7 @@
   }
   .me {
     margin-left: auto;
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: var(--space-3);
@@ -130,7 +136,21 @@
     font-size: var(--fs-ui);
     margin-right: var(--space-1);
   }
-  @media (max-width: 760px) {
+  /* langer Benutzername: kürzen statt „Abmelden“ hinausschieben */
+  .me > .user {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  @media (min-width: 1241px) and (max-width: 1340px) {
+    .me > .user {
+      display: none;
+    }
+  }
+  /* darunter passt alles nicht mehr in eine Zeile: Navigation in die zweite */
+  @media (max-width: 1240px) {
     .inner {
       flex-wrap: wrap;
       gap: 0 var(--space-4);
@@ -144,8 +164,30 @@
     nav a {
       padding: var(--space-3) var(--space-2) var(--space-3);
     }
-    .user {
+  }
+  @media (max-width: 760px) {
+    .me > .user {
       display: none;
+    }
+  }
+  /* Handy: Hochladen neben das Logo, der Rest darunter */
+  @media (max-width: 520px) {
+    .topbar {
+      position: static;
+    }
+    .me {
+      display: contents;
+    }
+    .upload {
+      margin: 0 0 0 auto;
+    }
+    .inner::after {
+      content: '';
+      order: 1;
+      width: 100%;
+    }
+    .me > :global(:not(.upload)) {
+      order: 2;
     }
   }
 </style>

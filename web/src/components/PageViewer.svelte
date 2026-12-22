@@ -43,7 +43,7 @@
 <section class="viewer" aria-labelledby="viewer-title">
   <header>
     <h2 id="viewer-title">{name}</h2>
-    <button type="button" class="btn btn-ghost btn-sm" aria-label={`Stimme ${name} löschen`} onclick={ondeletepart}
+    <button type="button" class="btn btn-ghost btn-sm" aria-label={`Stimme löschen: ${name}`} onclick={ondeletepart}
       >Stimme löschen</button
     >
   </header>
@@ -60,14 +60,14 @@
       />
     </div>
     <div class="controls">
-      <button type="button" class="btn btn-sm" aria-label="Vorherige Seite" disabled={index === 0} onclick={() => go(-1)}
+      <button type="button" class="btn btn-sm" aria-label="Zurück, vorherige Seite" disabled={index === 0} onclick={() => go(-1)}
         >‹ Zurück</button
       >
       <span class="pos " aria-live="polite">Seite {current.number} / {total}</span>
       <button
         type="button"
         class="btn btn-sm"
-        aria-label="Nächste Seite"
+        aria-label="Weiter, nächste Seite"
         disabled={index >= total - 1}
         onclick={() => go(1)}>Weiter ›</button
       >

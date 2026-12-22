@@ -115,7 +115,7 @@
   async function removePart() {
     if (!selected) return;
     const inst = selected;
-    const ok = await confirm('Stimme löschen?', `Alle Seiten von ${label(inst)} in diesem Marsch werden gelöscht.`);
+    const ok = await confirm('Stimme löschen?', `Alle Seiten von ${label(inst)} ${t.inThisPiece} werden gelöscht.`);
     if (!ok) return;
     try {
       await deletePart(marchId, inst);

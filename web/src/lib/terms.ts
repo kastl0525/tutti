@@ -18,6 +18,7 @@ export interface Terms {
   ofNewPiece: string; // „des neuen Marsches“ / „des neuen Stücks“
   noPiece: string; // „Kein Marsch“ / „Kein Stück“
   aPiece: string; // Akkusativ: „einen Marsch“ / „ein Stück“
+  inThisPiece: string; // „in diesem Marsch“ / „in diesem Stück“
   firstPiece: string; // „den ersten Marsch“ / „das erste Stück“
   path: string; // Listen-Route
   device: string; // wo es gelesen wird
@@ -40,6 +41,7 @@ export const TERMS: Record<BookKind, Terms> = {
     ofNewPiece: 'des neuen Marsches',
     noPiece: 'Kein Marsch',
     aPiece: 'einen Marsch',
+    inThisPiece: 'in diesem Marsch',
     firstPiece: 'den ersten Marsch',
     path: '#/buecher',
     device: 'PocketBook und Tablet',
@@ -60,6 +62,7 @@ export const TERMS: Record<BookKind, Terms> = {
     ofNewPiece: 'des neuen Stücks',
     noPiece: 'Kein Stück',
     aPiece: 'ein Stück',
+    inThisPiece: 'in diesem Stück',
     firstPiece: 'das erste Stück',
     path: '#/konzertmappen',
     device: 'Tablet',

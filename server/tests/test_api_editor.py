@@ -198,7 +198,7 @@ def test_parallel_previews_do_not_disturb_each_other(tmp_path, monkeypatch):
                     failed.append("fremdes Bild")
             except threading.BrokenBarrierError:
                 return
-            except Exception as e:  # noqa: BLE001
+            except Exception as e:
                 failed.append(repr(e))
                 both.abort()
 

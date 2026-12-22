@@ -36,7 +36,7 @@ typedef struct {
     int grid_page;
     int list_offset;        /* first visible march row */
     NavPos pos;
-    char numpad[8];
+    char numpad[17]; /* labels have up to 16 characters */
     char numpad_msg[48];
 
     int pick_reg;           /* -1: register list, else stimme list of that register (99: own parts) */

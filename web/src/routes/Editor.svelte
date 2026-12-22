@@ -167,10 +167,13 @@
   }
 
   function onkeydown(e: KeyboardEvent) {
-    if (!info || isTypingTarget(e.target)) return;
+    if (!info) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      // überall: nach der Wahl einer Stimme oder an einem Regler steht der Fokus in einem Eingabefeld
       e.preventDefault();
       save();
+    } else if (isTypingTarget(e.target)) {
+      return;
     } else if (!e.ctrlKey && !e.metaKey && !e.altKey) {
       if ((e.target as HTMLElement)?.closest?.('[aria-label="Zuschnitt"]')) return;
       if (e.key === 'ArrowRight') goto(current + 1);

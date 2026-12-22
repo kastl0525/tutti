@@ -148,6 +148,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun back() {
+        // Während des Synchronisierens bleibt die Ansicht stehen: danach ändern sich die Noten
+        if (screen is Screen.SyncView && syncUi.running) return
         if (stack.size > 1) stack.removeAt(stack.lastIndex)
         if (syncHeld && screen !is Screen.Score) autoSync()
     }
