@@ -83,19 +83,28 @@ describe('March', () => {
     expect(await screen.findByText('2 von 3 Stimmen mit Noten')).toBeInTheDocument();
   });
 
+  it('nennt Konzertstücke beim Löschen „Stück“', async () => {
+    mockApi(routes({ 'GET /api/books': [books[0], { ...books[1], kind: 'konzert' }], 'GET /api/books/3': { ...books[1], kind: 'konzert' } }));
+    render(March, { props: { marchId: 10, bookHint: 3 } });
+    render(ConfirmDialog);
+    await openHorn();
+    await userEvent.click(screen.getByRole('button', { name: 'Stimme löschen: Horn 1' }));
+    expect(await screen.findByText(/in diesem Stück/)).toBeInTheDocument();
+  });
+
   it('viewer pages with arrow keys and buttons', async () => {
     mockApi(routes());
     render(March, { props: { marchId: 10, bookHint: 3 } });
     const img = await openHorn();
     expect(img).toHaveAttribute('src', '/api/pages/101/image');
-    await userEvent.click(screen.getByRole('button', { name: 'Nächste Seite' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Weiter, nächste Seite' }));
     expect(screen.getByRole('img', { name: 'Horn 1, Seite 2 von 3' })).toBeInTheDocument();
     screen.getByRole('group', { name: 'Seitenansicht Horn 1' }).focus();
     await userEvent.keyboard('{ArrowRight}');
     expect(screen.getByRole('img', { name: 'Horn 1, Seite 3 von 3' })).toBeInTheDocument();
     await userEvent.keyboard('{ArrowRight}');
     expect(screen.getByRole('img', { name: 'Horn 1, Seite 3 von 3' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Nächste Seite' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Weiter, nächste Seite' })).toBeDisabled();
     await userEvent.keyboard('{ArrowLeft}');
     expect(screen.getByRole('img', { name: 'Horn 1, Seite 2 von 3' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('img', { name: 'Horn 1, Seite 2 von 3' }));
@@ -151,7 +160,7 @@ describe('March', () => {
     render(ConfirmDialog);
     render(March, { props: { marchId: 10, bookHint: 3 } });
     await openHorn();
-    await userEvent.click(screen.getByRole('button', { name: 'Stimme Horn 1 löschen' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Stimme löschen: Horn 1' }));
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Löschen' }));
     await waitFor(() => expect(screen.queryByRole('button', { name: /Horn 1/ })).toBeNull());
     expect(api.calls.some((c) => c.method === 'DELETE' && c.url === '/api/marches/10/parts/Horn_1')).toBe(true);

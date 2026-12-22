@@ -103,6 +103,29 @@ static void test_label_beats_position(void) {
     TEST_ASSERT_EQUAL_INT(2, nav_by_label(&g_b, "2"));
 }
 
+static void test_label_ignores_spaces(void) {
+    int pages[] = { 1, 1 };
+    const char *labels[] = { "31 d", "7" };
+    make_book(pages, labels, 2);
+    TEST_ASSERT_EQUAL_INT(0, nav_by_label(&g_b, "31D"));
+    TEST_ASSERT_EQUAL_INT(-1, nav_by_label(&g_b, "31"));
+}
+
+static void test_extra_keys_for_other_letters(void) {
+    int pages[] = { 1, 1, 1, 1 };
+    const char *labels[] = { "31d", "12a", "Z-1", "4 D\xc3\xa4" };
+    char keys[10];
+    make_book(pages, labels, 4);
+    TEST_ASSERT_EQUAL_INT(3, nav_extra_keys(&g_b, keys, (int)sizeof keys));
+    TEST_ASSERT_EQUAL_STRING("-dz", keys);       /* sorted, each once; digits, a-c, space, umlauts left out */
+    TEST_ASSERT_EQUAL_INT(2, nav_extra_keys(&g_b, keys, 3));
+    TEST_ASSERT_EQUAL_STRING("-d", keys);
+    labels[0] = "31a"; labels[2] = "2"; labels[3] = "";
+    make_book(pages, labels, 4);
+    TEST_ASSERT_EQUAL_INT(0, nav_extra_keys(&g_b, keys, (int)sizeof keys));
+    TEST_ASSERT_EQUAL_STRING("", keys);
+}
+
 /* ---- image cache ---- */
 static int g_loads, g_frees;
 static int g_dummy[8];
@@ -169,6 +192,8 @@ int main(void) {
     RUN_TEST(test_open_empty_march_moves_to_next_with_pages);
     RUN_TEST(test_by_label_exact_then_position);
     RUN_TEST(test_label_beats_position);
+    RUN_TEST(test_label_ignores_spaces);
+    RUN_TEST(test_extra_keys_for_other_letters);
     RUN_TEST(test_cache_keeps_three_neighbours);
     RUN_TEST(test_cache_does_not_keep_failures);
     RUN_TEST(test_fit_rect_keeps_aspect);

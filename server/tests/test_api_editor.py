@@ -174,3 +174,49 @@ def test_broken_upload_leaves_no_session(tmp_path, data):
     with pytest.raises(ValueError):
         es.create("a.pdf", data)
     assert list(es.root.iterdir()) == []
+
+
+def test_parallel_previews_do_not_disturb_each_other(tmp_path, monkeypatch):
+    """Zwei Vorschauen derselben Seite zugleich: keine scheitert, jede bekommt ihr eigenes Bild."""
+    import threading
+
+    sessions = EditorSessions(tmp_path)
+    sid, _ = sessions.create("scan.png", make_png(size=(80, 60)))
+    both = threading.Barrier(2)
+
+    def render(sid, i, ops, kind="marsch"):
+        both.wait(5)
+        return ops
+
+    monkeypatch.setattr(sessions, "render", render)
+    failed = []
+
+    def run(data):
+        for _ in range(200):
+            try:
+                if sessions.preview(sid, 0, data) != data:
+                    failed.append("fremdes Bild")
+            except threading.BrokenBarrierError:
+                return
+            except Exception as e:  # noqa: BLE001
+                failed.append(repr(e))
+                both.abort()
+
+    threads = [threading.Thread(target=run, args=(d,)) for d in (b"a" * 9000, b"b" * 9000)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert failed == []
+
+
+def test_preview_of_a_session_closed_meanwhile_is_404(admin, session_1page, monkeypatch):
+    real = EditorSessions.render
+
+    def render(self, sid, i, ops, kind="marsch"):
+        data = real(self, sid, i, ops, kind)
+        self.close(sid)
+        return data
+
+    monkeypatch.setattr(EditorSessions, "render", render)
+    assert admin.post(base(session_1page) + "/preview", json={"ops": {}}).status_code == 404
