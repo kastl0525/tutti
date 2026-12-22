@@ -191,6 +191,8 @@ class ScreenshotTest {
         shot("09-einstellungen")
         rule.runOnUiThread { vm.back(); vm.open(Screen.PickInstrument) }
         shot("10-stimme")
+        rule.runOnUiThread { vm.back(); vm.open(Screen.Licenses) }
+        shot("14-lizenzen")
     }
 
     @Test

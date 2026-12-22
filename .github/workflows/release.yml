@@ -78,6 +78,8 @@ jobs:
         env:
           TUTTI_REQUIRE_APP: "1"
           TUTTI_REQUIRE_APK: "1"
+      - name: Jeder Bestandteil der exe steht in der Lizenzübersicht
+        run: python tools/gen_licenses.py --exe server/dist/tutti-server.exe
       - name: Selbsttest und Umbenennen
         shell: bash
         run: |
@@ -111,6 +113,7 @@ jobs:
         run: |
           mkdir -p out
           cd app/build && zip -X "../../out/tutti-${{ needs.check.outputs.version }}-pocketbook.zip" tutti.app
+          cd .. && zip -X "../out/tutti-${{ needs.check.outputs.version }}-pocketbook.zip" THIRD_PARTY_LICENSES.txt
       - uses: actions/upload-artifact@v7
         with:
           name: app-binary
@@ -152,6 +155,7 @@ jobs:
         run: gradle --no-daemon testDebugUnitTest assembleRelease
       - name: APK benennen
         run: |
+          python3 tools/gen_licenses.py --apk android/app/build/outputs/apk/release/app-release.apk
           mkdir -p out
           cp android/app/build/outputs/apk/release/app-release.apk "out/tutti-${{ needs.check.outputs.version }}-android.apk"
       - uses: actions/upload-artifact@v7
@@ -181,6 +185,7 @@ jobs:
         with:
           name: android
           path: dist
+      - run: cp THIRD_PARTY_LICENSES.txt dist/
       - name: Prüfsummen
         working-directory: dist
         run: |

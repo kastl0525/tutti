@@ -13,6 +13,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: python tools/check_catalog.py
+      - name: Lizenzübersicht ist aktuell
+        run: python tools/gen_licenses.py --check
 
   server:
     runs-on: ubuntu-latest
@@ -47,6 +49,8 @@ jobs:
       - run: pip install ./server pyinstaller
       - run: pyinstaller --noconfirm tutti-server.spec
         working-directory: server
+      - name: Jeder Bestandteil der exe steht in der Lizenzübersicht
+        run: python tools/gen_licenses.py --exe server/dist/tutti-server.exe
       - name: Selbsttest der exe
         shell: bash
         run: |
@@ -126,6 +130,8 @@ jobs:
       - name: Unit-Tests und APK
         working-directory: android
         run: gradle --no-daemon testDebugUnitTest assembleRelease
+      - name: Jeder Bestandteil der APK steht in der Lizenzübersicht
+        run: python3 tools/gen_licenses.py --apk android/app/build/outputs/apk/release/app-release.apk
       - uses: actions/upload-artifact@v7
         with:
           name: android-apk

@@ -28,6 +28,7 @@ app/                         # PocketBook-App, C99
   src/views/                 # books marches score numpad settings instrument sync
   tests/ vendor/{cjson,unity} scripts/fetch_sdk.sh
 android/                     # Tablet-App: Kotlin + Jetpack Compose (docs/android.md); core/ ohne Android-APIs, JVM-Unit-Tests
+licenses/                    # Fremde Bestandteile + Lizenztexte → tools/gen_licenses.py erzeugt THIRD_PARTY_LICENSES.txt (docs/release.md)
 tools/check_catalog.py tools/gen_catalog_c.py   # Katalog prüfen / C-Tabelle erzeugen
 tools/gen_logo_c.py tools/gen_pb_icons.py        # Logo für die App / PocketBook-Symbole (docs/brand/pocketbook)
 docs/  architecture.md api.md backup.md discovery.md device-test.md release.md pocketbook-install.md brand/ (Logo, Farben, PocketBook-Symbole)
@@ -83,6 +84,7 @@ Datenablage des Servers: `TUTTI_HOME` bzw. Ordner der exe bzw. aktuelles Verzeic
 - Keine CDNs, keine base64-eingebetteten Bilder. Oberfläche deutsch, WCAG 2.1 AA, Text ≥ 4.5:1.
 - Texte in Web und App nach `docs/wording.md`: ohne Anrede, kurz, immer dieselben Begriffe (Stimme, Marschbuch, Gerät, synchronisieren).
 - Geräte senden `X-Tutti-Version`; die Release-exe bringt PocketBook-App und Tablet-APK mit (`android-dist/` beim Bauen).
+- Neue Bibliothek in exe, Web, PocketBook- oder Tablet-App: in `licenses/components.json` samt Originaltext eintragen und `python tools/gen_licenses.py` ausführen (CI prüft exe und APK).
 - Kein TLS, nur Heimnetz (bewusst).
 - Fehler der API immer `{"error": {"code", "message"}}` (`docs/api.md`).
 

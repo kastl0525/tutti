@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.8.3 (2026-12-22)
+
+- **Lizenzübersicht**: Alle fremden Bestandteile mit ihren Lizenztexten stecken jetzt in jedem Download: im Web unter *Einstellungen › Lizenzen*, auf dem Tablet unter *Einstellungen › Gerät › Lizenzen*, im PocketBook-Zip als `THIRD_PARTY_LICENSES.txt`. Dieselbe Datei liegt auch einzeln beim Release.
+
 ## 2.8.2 (2026-12-22)
 
 - **Tablet: Noten gehen nicht mehr verloren**, wenn der Server das Tablet nicht mehr kennt (Gerät gelöscht, Backup zurückgespielt, fremder Tutti-Server im WLAN). Sie bleiben lesbar, bis dem Tablet wieder eine Stimme zugewiesen ist. Im Hintergrund meldet sich das Tablet nicht mehr von selbst neu an.

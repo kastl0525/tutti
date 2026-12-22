@@ -1,0 +1,384 @@
+{
+  "components": [
+    {
+      "name": "Flask",
+      "license": "BSD-3-Clause",
+      "url": "https://github.com/pallets/flask",
+      "parts": [
+        "server"
+      ],
+      "text": "licenses/texts/flask.txt",
+      "modules": [
+        "flask"
+      ]
+    },
+    {
+      "name": "Werkzeug",
+      "license": "BSD-3-Clause",
+      "url": "https://github.com/pallets/werkzeug",
+      "parts": [
+        "server"
+      ],
+      "text": "licenses/texts/werkzeug.txt",
+      "modules": [
+        "werkzeug"
+      ]
+    },
+    {
+      "name": "Jinja2",
+      "license": "BSD-3-Clause",
+      "url": "https://github.com/pallets/jinja",
+      "parts": [
+        "server"
+      ],
+      "text": "licenses/texts/jinja2.txt",
+      "modules": [
+        "jinja2"
+      ]
+    },
+    {
+      "name": "MarkupSafe",
+      "license": "BSD-3-Clause",
+      "url": "https://github.com/pallets/markupsafe",
+      "parts": [
+        "server"
+      ],
+      "text": "licenses/texts/markupsafe.txt",
+      "modules": [
+        "markupsafe"
+      ]
+    },
+    {
+      "name": "ItsDangerous",
+      "license": "BSD-3-Clause",
+      "url": "https://github.com/pallets/itsdangerous",
+      "parts": [
+        "server"
+      ],
+      "text": "licenses/texts/itsdangerous.txt",
+      "modules": [
+        "itsdangerous"
+      ]
+    },
+    {
+      "name": "Click",
+      "license": "BSD-3-Clause",
+      "url": "https://github.com/pallets/click",
+      "parts": [
+        "server"
+      ],
+      "text": "licenses/texts/click.txt",
+      "modules": [
+        "click"
+      ]
+    },
+    {
+      "name": "Blinker",
+      "license": "MIT",
+      "url": "https://github.com/pallets-eco/blinker",
+      "parts": [
+        "server"
+      ],
+      "text": "licenses/texts/blinker.txt",
+      "modules": [
+        "blinker"
+      ]
+    },
+    {
+      "name": "Colorama",
+      "license": "BSD-3-Clause",
+      "url": "https://github.com/tartley/colorama",
+      "parts": [
+        "server"
+      ],
+      "text": "licenses/texts/colorama.txt",
+      "modules": [
+        "colorama"
+      ]
+    },
+    {
+      "name": "Cheroot",
+      "license": "BSD-3-Clause",
+      "url": "https://github.com/cherrypy/cheroot",
+      "parts": [
+        "server"
+      ],
+      "text": "licenses/texts/cheroot.txt",
+      "modules": [
+        "cheroot"
+      ]
+    },
+    {
+      "name": "jaraco.functools",
+      "license": "MIT",
+      "url": "https://github.com/jaraco/jaraco.functools",
+      "parts": [
+        "server"
+      ],
+      "text": "licenses/texts/jaraco_functools.txt",
+      "modules": [
+        "jaraco"
+      ]
+    },
+    {
+      "name": "more-itertools",
+      "license": "MIT",
+      "url": "https://github.com/more-itertools/more-itertools",
+      "parts": [
+        "server"
+      ],
+      "text": "licenses/texts/more_itertools.txt",
+      "modules": [
+        "more_itertools"
+      ]
+    },
+    {
+      "name": "packaging",
+      "license": "Apache-2.0 oder BSD-2-Clause",
+      "url": "https://github.com/pypa/packaging",
+      "parts": [
+        "server"
+      ],
+      "text": "licenses/texts/packaging.txt",
+      "modules": [
+        "packaging"
+      ]
+    },
+    {
+      "name": "Pillow mit FreeType, libjpeg-turbo, libtiff, OpenJPEG, libwebp, libavif, Little CMS, zlib-ng u. a.",
+      "license": "MIT-CMU und weitere",
+      "url": "https://github.com/python-pillow/Pillow",
+      "parts": [
+        "server"
+      ],
+      "text": "licenses/texts/pillow.txt",
+      "modules": [
+        "PIL"
+      ]
+    },
+    {
+      "name": "pypdfium2 mit PDFium",
+      "license": "BSD-3-Clause, Apache-2.0 und weitere",
+      "url": "https://github.com/pypdfium2-team/pypdfium2",
+      "parts": [
+        "server"
+      ],
+      "text": "licenses/texts/pdfium.txt",
+      "modules": [
+        "pypdfium2",
+        "pypdfium2_cfg",
+        "pypdfium2_raw"
+      ]
+    },
+    {
+      "name": "psutil",
+      "license": "BSD-3-Clause",
+      "url": "https://github.com/giampaolo/psutil",
+      "parts": [
+        "server"
+      ],
+      "text": "licenses/texts/psutil.txt",
+      "modules": [
+        "psutil"
+      ]
+    },
+    {
+      "name": "pystray",
+      "license": "LGPL-3.0",
+      "url": "https://github.com/moses-palmer/pystray",
+      "parts": [
+        "server"
+      ],
+      "text": "licenses/texts/pystray.txt",
+      "modules": [
+        "pystray"
+      ],
+      "note": "Unverändert verwendet. pystray lässt sich gegen eine eigene Fassung austauschen: Quelltext von Tutti laden (https://github.com/kastl0525/tutti), die gewünschte pystray-Fassung installieren und den Server mit PyInstaller neu bauen (CLAUDE.md, „Windows-exe“). Quelltext von pystray: https://github.com/moses-palmer/pystray"
+    },
+    {
+      "name": "six",
+      "license": "MIT",
+      "url": "https://github.com/benjaminp/six",
+      "parts": [
+        "server"
+      ],
+      "text": "licenses/texts/six.txt",
+      "modules": [
+        "six"
+      ]
+    },
+    {
+      "name": "setuptools mit mitgelieferten Paketen",
+      "license": "MIT und weitere",
+      "url": "https://github.com/pypa/setuptools",
+      "parts": [
+        "server"
+      ],
+      "text": "licenses/texts/setuptools.txt",
+      "modules": [
+        "setuptools",
+        "_distutils_hack"
+      ]
+    },
+    {
+      "name": "PyInstaller (Startprogramm der exe)",
+      "license": "GPL-2.0-or-later mit Ausnahme für erzeugte Programme",
+      "url": "https://github.com/pyinstaller/pyinstaller",
+      "parts": [
+        "server"
+      ],
+      "text": "licenses/texts/pyinstaller.txt",
+      "modules": [
+        "pyimod01_archive",
+        "pyimod02_importers",
+        "pyimod03_ctypes",
+        "pyimod04_pywin32",
+        "_pyi_rth_utils"
+      ]
+    },
+    {
+      "name": "Python mit expat, libffi, libmpdec, zlib u. a.",
+      "license": "PSF-2.0 und weitere",
+      "url": "https://www.python.org",
+      "parts": [
+        "server"
+      ],
+      "text": "licenses/texts/python.txt",
+      "binaries": [
+        "python3*.dll",
+        "libffi-*.dll",
+        "zlib1.dll"
+      ]
+    },
+    {
+      "name": "OpenSSL",
+      "license": "Apache-2.0",
+      "url": "https://www.openssl.org",
+      "parts": [
+        "server"
+      ],
+      "text": "licenses/texts/apache-2.0.txt",
+      "binaries": [
+        "libcrypto-*.dll",
+        "libssl-*.dll"
+      ]
+    },
+    {
+      "name": "SQLite",
+      "license": "Public Domain",
+      "url": "https://sqlite.org",
+      "parts": [
+        "server"
+      ],
+      "text": "licenses/texts/sqlite.txt",
+      "binaries": [
+        "sqlite3.dll"
+      ]
+    },
+    {
+      "name": "bzip2",
+      "license": "bzip2-1.0.6",
+      "url": "https://sourceware.org/bzip2/",
+      "parts": [
+        "server"
+      ],
+      "text": "licenses/texts/bzip2.txt"
+    },
+    {
+      "name": "liblzma (XZ Utils)",
+      "license": "0BSD",
+      "url": "https://tukaani.org/xz/",
+      "parts": [
+        "server"
+      ],
+      "text": "licenses/texts/xz.txt"
+    },
+    {
+      "name": "Tcl/Tk",
+      "license": "TCL",
+      "url": "https://www.tcl-lang.org",
+      "parts": [
+        "server"
+      ],
+      "text": "licenses/texts/tcltk.txt",
+      "binaries": [
+        "tcl*.dll",
+        "tk*.dll"
+      ]
+    },
+    {
+      "name": "Microsoft Visual C++ Runtime",
+      "license": "Microsoft Distributable Code",
+      "url": "https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files",
+      "parts": [
+        "server"
+      ],
+      "text": "licenses/texts/msvc-runtime.txt",
+      "binaries": [
+        "vcruntime*.dll",
+        "msvcp*.dll",
+        "ucrtbase.dll",
+        "api-ms-win-*.dll"
+      ]
+    },
+    {
+      "name": "Svelte",
+      "license": "MIT",
+      "url": "https://github.com/sveltejs/svelte",
+      "parts": [
+        "server"
+      ],
+      "text": "licenses/texts/svelte.txt",
+      "npm": [
+        "svelte"
+      ]
+    },
+    {
+      "name": "SortableJS",
+      "license": "MIT",
+      "url": "https://github.com/SortableJS/Sortable",
+      "parts": [
+        "server"
+      ],
+      "text": "licenses/texts/sortablejs.txt",
+      "npm": [
+        "sortablejs"
+      ]
+    },
+    {
+      "name": "Instrument Sans (Schrift)",
+      "license": "OFL-1.1",
+      "url": "https://github.com/Instrument/instrument-sans",
+      "parts": [
+        "server",
+        "android"
+      ],
+      "text": "android/FONT-LICENSE.txt",
+      "npm": [
+        "@fontsource-variable/instrument-sans"
+      ]
+    },
+    {
+      "name": "cJSON",
+      "license": "MIT",
+      "url": "https://github.com/DaveGamble/cJSON",
+      "parts": [
+        "pocketbook"
+      ],
+      "text": "app/vendor/cjson/LICENSE"
+    },
+    {
+      "name": "AndroidX und Jetpack Compose (The Android Open Source Project), Kotlin und kotlinx.coroutines (JetBrains s.r.o. und Mitwirkende), Guava ListenableFuture (The Guava Authors)",
+      "license": "Apache-2.0",
+      "url": "https://source.android.com, https://kotlinlang.org",
+      "parts": [
+        "android"
+      ],
+      "text": "licenses/texts/apache-2.0.txt",
+      "apk": [
+        "androidx.",
+        "kotlinx_coroutines_"
+      ]
+    }
+  ]
+}

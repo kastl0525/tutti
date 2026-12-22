@@ -12,6 +12,7 @@ datas = [
     (str(PKG / "schema.sql"), "."),
     (str(ROOT / "shared" / "instruments.json"), "."),
     (str(ROOT / "VERSION"), "."),
+    (str(ROOT / "THIRD_PARTY_LICENSES.txt"), "."),
     (str(PKG / "assets"), "tutti_server/assets"),
     (str(WEB_DIST), "web_dist"),
     (str(ROOT / "docs" / "brand" / "pocketbook" / "tutti.bmp"), "pocketbook"),

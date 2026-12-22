@@ -173,7 +173,7 @@
         {/if}
       </section>
 
-      <p class="muted">Tutti-Server {version}</p>
+      <p class="muted">Tutti-Server {version} · <a href="/api/licenses" target="_blank" rel="noopener">Lizenzen</a></p>
     </div>
   {/if}
 </div>

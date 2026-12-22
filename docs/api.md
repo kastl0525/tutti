@@ -1,6 +1,6 @@
 # Tutti API v2
 
-Admin-Routen brauchen eine Web-Session (`POST /api/auth/login`), Geräte-Routen `Authorization: Bearer <token>`. Öffentlich sind nur `/api/version`, `/api/catalog`, `/api/auth/login` und `/api/device/register`.
+Admin-Routen brauchen eine Web-Session (`POST /api/auth/login`), Geräte-Routen `Authorization: Bearer <token>`. Öffentlich sind nur `/api/version`, `/api/licenses`, `/api/catalog`, `/api/auth/login` und `/api/device/register`.
 
 Fehler immer als `{"error": {"code": str, "message": str}}`:
 
@@ -18,6 +18,7 @@ Fehler immer als `{"error": {"code": str, "message": str}}`:
 
 ```
 GET    /api/version                         → {version, api: 2}
+GET    /api/licenses                        → text/plain, Lizenzen aller mitgelieferten Bestandteile
 GET    /api/catalog                         → {instruments: [...], groups: [...]}
 POST   /api/auth/login {username,password}  → 204 | 401 | 429 | 503
 POST   /api/auth/logout                     → 204
