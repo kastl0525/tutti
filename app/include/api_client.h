@@ -16,7 +16,7 @@ ApiResult api_register(AppConfig *cfg);
 ApiResult api_me(const AppConfig *cfg, DeviceInfo *info);
 /* GET /api/device/manifest/{instr}; *json malloc'ed on API_OK. */
 ApiResult api_manifest(const AppConfig *cfg, const char *instr, char **json);
-/* GET /api/device/pages/{id} into dest.part, renamed to dest when complete. */
+/* GET /api/device/pages/{id} into dest; sync.c passes a .part and renames it after the hash check. */
 ApiResult api_page(const AppConfig *cfg, int id, const char *dest);
 
 /* sync_run_with() over libcurl into TUTTI_DIR for cfg->instrument. */
