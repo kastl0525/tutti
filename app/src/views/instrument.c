@@ -32,7 +32,7 @@ static int n_rows(void) { return g_app.pick_reg < 0 ? g_n_regs : g_n_st; }
 static void open_list(int reg) { g_app.pick_reg = reg; g_top = 0; }
 
 static const char *reg_name(int reg) {
-    return reg == REG_CUSTOM ? "Eigene Stimmen" : catalog_registers(NULL)[reg].name;
+    return reg == REG_CUSTOM ? "Eigene Stimmen" : catalog_registers(NULL)[reg].label;
 }
 
 /* Instrument id of row i in the current stimme list. */

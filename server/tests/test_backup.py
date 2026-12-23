@@ -6,6 +6,7 @@ import zipfile
 
 import pytest
 
+import tutti_server.backup as backup_module
 from tutti_server.backup import BackupScheduler, prune, run_backup
 from tutti_server.config import ensure_dirs
 from tutti_server.db import Repos, connect, init_db
@@ -466,3 +467,72 @@ def test_restore_works_when_the_current_database_is_damaged(tmp_path):
     conn = connect(s.db_path)
     assert [b.name for b in Repos(conn).books.list()] == ["Marschbuch"]
     conn.close()
+
+
+# ---- Wiederherstellen auf einem neuen PC und mit kaputten Dateien ----
+
+
+def test_restore_works_before_tutti_ever_started(settings, tmp_path):
+    from tutti_server.config import load_settings
+
+    setup_data(settings).close()
+    path = run_backup(settings)
+    new_pc = load_settings(tmp_path / "neu")
+    new_pc.home.mkdir()
+    assert restore(new_pc, path, port_free=lambda: True) is None  # nichts aufzuheben
+    assert (new_pc.pages_dir / "1.png").read_bytes() == b"png1"
+    assert [p.name for p in new_pc.home.iterdir()] == ["data"]
+
+
+@pytest.mark.parametrize("kind", ["kein Zip", "halb", "Seite beschädigt", "Datenbank Müll", "Datenbank halb"])
+def test_restore_explains_damaged_archive(settings, tmp_path, kind):
+    setup_data(settings).close()
+    good = run_backup(settings)
+    bad = tmp_path / "kaputt.zip"
+    data = good.read_bytes()
+    if kind == "kein Zip":
+        bad.write_bytes(b"kein zip")
+    elif kind == "halb":
+        bad.write_bytes(data[: len(data) // 2])
+    elif kind == "Seite beschädigt":
+        bad.write_bytes(data.replace(b"png1", b"pngX", 1))
+    else:
+        with zipfile.ZipFile(good) as src, zipfile.ZipFile(bad, "w") as z:
+            db = src.read("tutti.db")
+            z.writestr("tutti.db", b"muell" * 500 if kind == "Datenbank Müll" else db[:5000] + b"\xff" * 3000)
+    with pytest.raises(ValueError, match="beschädigt"):
+        restore(settings, bad, port_free=lambda: True)
+    assert (settings.pages_dir / "1.png").read_bytes() == b"png1"
+    assert not list(settings.home.glob("data.wiederherstellung-*"))
+
+
+# ---- Fehlgeschlagenes Backup ----
+
+
+def test_failed_backup_shows_in_status_until_one_works(settings, monkeypatch):
+    setup_data(settings).close()
+    real = backup_module._create
+
+    def full(_settings):
+        raise OSError(28, "Datenträger voll")
+
+    monkeypatch.setattr(backup_module, "_create", full)
+    with pytest.raises(OSError):
+        run_backup(settings)
+    failed = BackupConfig(settings).status()["failed"]
+    assert failed["error"] == "Datenträger voll" and failed["at"]
+    monkeypatch.setattr(backup_module, "_create", real)
+    run_backup(settings)
+    assert BackupConfig(settings).status()["failed"] is None
+
+
+def test_backup_now_explains_failure(admin, settings, monkeypatch):
+    def full(_settings):
+        raise OSError(28, "Datenträger voll")
+
+    monkeypatch.setattr(backup_module, "_create", full)
+    r = admin.post("/api/backup/run")
+    assert r.status_code == 500
+    assert r.get_json()["error"] == {
+        "code": "backup_failed", "message": "Backup fehlgeschlagen: Datenträger voll"
+    }

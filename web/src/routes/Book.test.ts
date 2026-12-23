@@ -211,4 +211,20 @@ describe('Book', () => {
     render(Book, { props: { bookId: 99 } });
     expect(await screen.findByRole('heading', { name: 'Nicht gefunden' })).toBeInTheDocument();
   });
+
+  it('creates a march only once when Enter is pressed twice', async () => {
+    let answer: (r: Response) => void = () => {};
+    const api = mockApi({
+      'GET /api/books': books,
+      'GET /api/books/3/marches': marches,
+      'POST /api/books/3/marches': () => new Promise<Response>((r) => (answer = r)),
+    });
+    render(Book, { props: { bookId: 3 } });
+    const field = await screen.findByLabelText('Name des neuen Marsches');
+    await userEvent.type(field, 'Neu{Enter}{Enter}');
+    expect(api.calls.filter((c) => c.method === 'POST')).toHaveLength(1);
+    answer(json({ ...marches[1], id: 13, name: 'Neu' }, 201));
+    expect(await screen.findByRole('link', { name: 'Neu' })).toBeInTheDocument();
+    expect(field).toHaveValue('');
+  });
 });

@@ -58,3 +58,22 @@ def test_absurd_id_is_not_found(admin):
     huge = 2**63
     assert admin.get(f"/api/books/{huge}").status_code == 404
     assert admin.delete(f"/api/pages/{huge}").status_code == 404
+
+
+def test_http_errors_are_german(admin, app, monkeypatch):
+    def broken():
+        raise RuntimeError("x")
+
+    monkeypatch.setitem(app.view_functions, "meta.version", broken)
+    app.config["PROPAGATE_EXCEPTIONS"] = False
+    app.config["TESTING"] = False
+    r = admin.get("/api/version")
+    assert r.status_code == 500
+    assert r.get_json()["error"] == {
+        "code": "internal_server_error", "message": "Fehler im Server. Details stehen im Protokoll."
+    }
+    assert admin.post("/api/version").get_json()["error"]["message"] == "Anfrage nicht möglich"
+    assert admin.get("/api/gibtsnicht").get_json()["error"]["message"] == "Nicht gefunden"
+    app.config["MAX_CONTENT_LENGTH"] = 10
+    r = admin.post("/api/books", json={"name": "zu lang für zehn Bytes"})
+    assert r.status_code == 413 and "zu groß" in r.get_json()["error"]["message"]

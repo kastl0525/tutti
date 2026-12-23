@@ -13,6 +13,8 @@ import sys
 import webbrowser
 from pathlib import Path
 
+from .auth import has_password
+from .runner import is_tutti
 from .version import get_version
 from .window_model import password_problem, web_urls
 
@@ -117,7 +119,7 @@ class ServerWindow:
             self.root.protocol("WM_DELETE_WINDOW", self.root.destroy)
             self.show_password()
             return
-        if self.settings.auth_file.exists():
+        if has_password(self.settings):
             self.show_status()
             start_hidden = start_hidden and self.runner.error is None
         else:
@@ -421,8 +423,9 @@ def run_window(settings, start_hidden: bool = False) -> int:
 
     from .__main__ import port_free
 
-    if not port_free(settings.http_port):
-        # läuft vermutlich schon (z. B. versteckt neben der Uhr): Weboberfläche öffnen statt zweitem Server
+    if not port_free(settings.http_port) and is_tutti(settings.http_port):
+        # läuft schon (z. B. versteckt neben der Uhr): Weboberfläche öffnen statt zweitem Server.
+        # Belegt ein anderes Programm den Port, sagt es das Fenster.
         webbrowser.open(f"http://localhost:{settings.http_port}/")
         return 0
     autostart = default_autostart()

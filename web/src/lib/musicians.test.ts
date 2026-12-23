@@ -47,7 +47,12 @@ describe('filterMusicians', () => {
   });
 
   it('helpers', () => {
-    expect(registers(ms)).toEqual(['Horn', 'Klarinette']);
+    expect(registers(ms)).toEqual([
+      { id: 'Horn', label: 'Horn' },
+      { id: 'Klarinette', label: 'Klarinette' },
+    ]);
+    // Anzeige mit Umlaut, gefiltert wird über die ID
+    expect(registers([{ ...ms[0], instruments: ['Floete_1'] }])).toEqual([{ id: 'Floete', label: 'Flöte' }]);
     expect(lastSync(ms[2])).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import { createEditorSession, type Book } from '../lib/api';
+  import { onDestroy, onMount } from 'svelte';
+  import { closeEditorSession, createEditorSession, type Book } from '../lib/api';
   import { setTitle } from '../lib/title';
   import { errorText } from '../lib/errors';
   import { navigate } from '../lib/router';
@@ -21,6 +21,10 @@
 
   onMount(() => setTitle('Noten hochladen'));
 
+  // Seite während des Hochladens verlassen: nicht nachträglich in den Editor springen
+  let left = false;
+  onDestroy(() => (left = true));
+
   async function upload(file: File) {
     error = '';
     if (!/\.(png|jpe?g|pdf)$/i.test(file.name)) {
@@ -31,6 +35,10 @@
     busy = true;
     try {
       const s = await createEditorSession(file);
+      if (left) {
+        closeEditorSession(s.session_id).catch(() => {});
+        return;
+      }
       rememberEditorSession({
         sessionId: s.session_id,
         pageCount: s.pages.length,

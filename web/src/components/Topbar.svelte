@@ -3,16 +3,20 @@
   import { theme, toggleTheme } from '../lib/stores/theme';
   import Logo from './Logo.svelte';
   import { session } from '../lib/stores/session';
-  import { logout } from '../lib/api';
+  import { section } from '../lib/stores/section';
+  import { logout, type BookKind } from '../lib/api';
   import { toastError } from '../lib/stores/toasts';
 
-  const LINKS: { href: string; label: string; match: RouteName[] }[] = [
+  const LINKS: { href: string; label: string; match: RouteName[]; section?: BookKind }[] = [
     { href: '#/uebersicht', label: 'Übersicht', match: ['home'] },
-    { href: '#/buecher', label: 'Marschbücher', match: ['books', 'book', 'march'] },
-    { href: '#/konzertmappen', label: 'Konzertmappen', match: ['concerts'] },
+    { href: '#/buecher', label: 'Marschbücher', match: ['books'], section: 'marsch' },
+    { href: '#/konzertmappen', label: 'Konzertmappen', match: ['concerts'], section: 'konzert' },
     { href: '#/besetzungen', label: 'Besetzungen', match: ['lineups'] },
     { href: '#/musiker', label: 'Musiker', match: ['musicians'] },
   ];
+
+  // Buch und Stück haben keine eigene Liste in der Adresse: markiert wird die, zu der sie gehören
+  let inBook = $derived($route.name === 'book' || $route.name === 'march');
 
   let busy = $state(false);
 
@@ -39,7 +43,7 @@
       <ul>
         {#each LINKS as l (l.href)}
           <li>
-            <a href={l.href} aria-current={l.match.includes($route.name) ? 'page' : undefined}>{l.label}</a>
+            <a href={l.href} aria-current={l.match.includes($route.name) || (inBook && l.section === $section) ? 'page' : undefined}>{l.label}</a>
           </li>
         {/each}
       </ul>

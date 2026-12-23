@@ -1,4 +1,5 @@
 import json
+import struct
 from pathlib import Path
 
 import pytest
@@ -381,3 +382,14 @@ def test_unsafe_theme_name_falls_back_to_line(tmp_path):
     pb.install(dev, BUNDLE, logo=png())
     assert (sleep_dir(dev) / "taskmgr_lock_background.bmp").is_file()
     assert not (tmp_path / "x").exists()
+
+
+def test_damaged_logo_is_reported_as_unreadable(monkeypatch):
+    """Je nach Schaden wirft Pillow auch SyntaxError, struct.error und andere."""
+    for error in (SyntaxError("broken PNG file"), struct.error("x"), TypeError("x")):
+        def broken(*_a, error=error, **_k):
+            raise error
+
+        monkeypatch.setattr(pb.Image, "open", broken)
+        with pytest.raises(ValueError, match="Kein lesbares Bild"):
+            pb.normalize_logo(b"x")

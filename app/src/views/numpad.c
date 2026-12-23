@@ -1,5 +1,6 @@
 /* Direct selection over the march list: digits plus a/b/c for labels like
- * "31a"; other letters used in the book ("31d") get extra keys below. OK opens the march (label match first, else position). */
+ * "31a"; other letters used in the book ("31d") get extra keys below. OK opens the
+ * march with this number. */
 #include <stdio.h>
 #include <string.h>
 

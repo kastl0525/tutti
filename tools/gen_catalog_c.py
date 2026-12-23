@@ -12,6 +12,8 @@ SRC = ROOT / "shared" / "instruments.json"
 OUT = ROOT / "app" / "src" / "catalog_data.inc"
 MAX_STIMMEN = 8  # CATALOG_MAX_STIMMEN in app/include/catalog.h
 ID_MAX = 64      # CATALOG_ID_MAX
+# Anzeige der Register, deren ID ohne Umlaut geschrieben ist (im Web: web/src/lib/catalog.ts)
+LABELS = {"Floete": "Flöte", "Fluegelhorn": "Flügelhorn"}
 
 
 def c_str(s: str) -> str:
@@ -57,7 +59,7 @@ def generate() -> str:
     ]
     for name, stimmen in registers:
         st = ", ".join(c_str(s) for s in stimmen)
-        lines.append(f"    {{ {c_str(name)}, {{ {st} }}, {len(stimmen)} }},")
+        lines.append(f"    {{ {c_str(name)}, {c_str(LABELS.get(name, name))}, {{ {st} }}, {len(stimmen)} }},")
     lines += ["};", "", "static const Instrument k_instruments[CATALOG_N_INSTRUMENTS] = {"]
     for iid, reg, stimme, short in rows:
         lines.append(f"    {{ {c_str(iid)}, {reg}, {stimme}, {c_str(short)} }},")

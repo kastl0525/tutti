@@ -104,4 +104,18 @@ describe('Overview: Sicherung und App-Versionen', () => {
     const items = await within(await screen.findByRole('region', { name: 'Zu erledigen' })).findAllByRole('listitem');
     expect(items[0]).toHaveTextContent('Backup-Kopie fehlgeschlagen');
   });
+
+  it('puts a failed backup first', async () => {
+    mockApi({
+      'GET /api/books': [],
+      'GET /api/devices': devices.slice(0, 1),
+      'GET /api/musicians': [],
+      'GET /api/backup': { copy_dir: 'E:\\Tutti', copy: null, failed: { at: '2026-12-22T00:05:00', error: 'Datenträger voll' } },
+    });
+    render(Overview);
+    const todo = await screen.findByRole('region', { name: 'Zu erledigen' });
+    const items = await within(todo).findAllByRole('listitem');
+    expect(items[0]).toHaveTextContent('Backup fehlgeschlagen');
+    expect(items[0]).toHaveTextContent('Datenträger voll');
+  });
 });

@@ -220,3 +220,11 @@ def test_preview_of_a_session_closed_meanwhile_is_404(admin, session_1page, monk
 
     monkeypatch.setattr(EditorSessions, "render", render)
     assert admin.post(base(session_1page) + "/preview", json={"ops": {}}).status_code == 404
+
+
+def test_from_page_without_image_file(admin, march, session_1page, settings):
+    save = {"ops": {}, "march_id": march["id"], "instrument": "Horn_1"}
+    page = admin.post(base(session_1page) + "/save", json=save).get_json()["page_id"]
+    (settings.pages_dir / f"{page}.png").unlink()
+    r = admin.post(f"/api/editor/sessions/from-page/{page}")
+    assert r.status_code == 404 and "Seitenbild" in r.get_json()["error"]["message"]

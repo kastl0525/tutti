@@ -6,6 +6,7 @@ import io.github.kastl0525.tutti.core.ServerAddress
 import io.github.kastl0525.tutti.core.SyncPlan
 import io.github.kastl0525.tutti.core.sha256Hex
 import java.io.File
+import java.io.IOException
 
 sealed interface SyncResult {
     /** [newPieces]: Stücke/Märsche mit neuen Noten; [marksToCheck]: ersetzte Seiten mit Markierungen. */
@@ -110,6 +111,8 @@ class Sync(private val store: Store, private val search: (ServerAddress?) -> Lis
                 "Im Web unter „Musiker“ dieses Tablet einem Musiker zuordnen und ihm eine Stimme zuweisen, dann erneut synchronisieren. Seriennummer: ${store.serial}",
             )
         }
+        // Die aufgeschlagenen Noten gehören zu einer entzogenen Stimme: erst nach dem Schließen übernehmen
+        if (store.instrument !in me.instruments && hold()) return SyncResult.Held
         store.assigned = me.labels
         store.removeOtherInstruments(me.instruments)
         val current = store.instrument
@@ -159,10 +162,14 @@ class Sync(private val store: Store, private val search: (ServerAddress?) -> Lis
             }
             val target = store.pageFile(instrument, page.id)
             val part = File(target.parentFile, "${page.id}.png.part")
-            part.writeBytes(bytes)
-            if (!part.renameTo(target)) {
-                target.delete()
-                part.renameTo(target)
+            try {
+                part.writeBytes(bytes)
+                if (!part.renameTo(target)) {
+                    target.delete()
+                    if (!part.renameTo(target)) throw IOException("$target")
+                }
+            } catch (e: IOException) {
+                return SyncResult.Failed(STORAGE_FULL, "Die bisherigen Noten bleiben erhalten.")
             }
             progress(i + 1, plan.download.size)
         }

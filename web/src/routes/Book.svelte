@@ -21,6 +21,7 @@
   import { TERMS, pieceCount } from '../lib/terms';
   import { confirm } from '../lib/stores/dialog';
   import { toast } from '../lib/stores/toasts';
+  import { section } from '../lib/stores/section';
   import { errorText, isConflict, isNotFound } from '../lib/errors';
   import { autoNumber, filterMarches, moveId, sortingEnabled } from '../lib/marches';
   import { plural } from '../lib/format';
@@ -39,6 +40,7 @@
   let query = $state('');
   let newName = $state('');
   let createError = $state('');
+  let creating = false;
   let saving = $state(false);
 
   let shown = $derived(filterMarches(marches, query));
@@ -116,6 +118,7 @@
       }
       bookName = b.name;
       kind = b.kind ?? 'marsch';
+      section.set(kind);
       setTitle(b.name);
       phase = 'ok';
     } catch (e) {
@@ -206,7 +209,8 @@
   async function create(e: SubmitEvent) {
     e.preventDefault();
     const name = newName.trim();
-    if (!name) return;
+    if (!name || creating) return;
+    creating = true;
     createError = '';
     try {
       const m = await createMarch(bookId, name);
@@ -214,6 +218,8 @@
       newName = '';
     } catch (err) {
       createError = errorText(err);
+    } finally {
+      creating = false;
     }
   }
 

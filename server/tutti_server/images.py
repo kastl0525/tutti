@@ -182,7 +182,7 @@ def _render(pdf, index: int) -> Image.Image:
 
 
 # Was Pillow bei beschädigten Dateien wirft, je nach Format (UnidentifiedImageError ist ein OSError)
-_DAMAGED = (
+DAMAGED = (
     OSError, EOFError, SyntaxError, TypeError, ValueError, LookupError, ArithmeticError, struct.error,
     Image.DecompressionBombError,
 )
@@ -198,7 +198,7 @@ def iter_upload(filename: str, data: bytes) -> Iterator[Image.Image]:
         img = Image.open(io.BytesIO(data))
         img.load()
         frames = getattr(img, "n_frames", 1)
-    except _DAMAGED as e:
+    except DAMAGED as e:
         raise ValueError(unreadable) from e
     if frames > MAX_PAGES:
         raise ValueError(f"Datei hat mehr als {MAX_PAGES} Seiten")
@@ -206,7 +206,7 @@ def iter_upload(filename: str, data: bytes) -> Iterator[Image.Image]:
         try:
             img.seek(i)
             page = to_grey(ImageOps.exif_transpose(img))
-        except _DAMAGED as e:
+        except DAMAGED as e:
             raise ValueError(unreadable) from e
         yield page
 

@@ -14,6 +14,13 @@ from .editor import EditorSessions
 from .errors import ApiError, error_response
 from .store import NotInLineupError, PageStore
 
+# Fehler, die Flask selbst meldet (dort englisch)
+HTTP_MESSAGES = {
+    404: "Nicht gefunden",
+    413: "Datei ist zu groß (höchstens 200 MB)",
+    500: "Fehler im Server. Details stehen im Protokoll.",
+}
+
 
 def create_app(settings: Settings) -> Flask:
     ensure_dirs(settings)
@@ -100,7 +107,7 @@ def create_app(settings: Settings) -> Flask:
     def _http_error(e: HTTPException):
         if request.path.startswith("/api/"):
             code = (e.name or "error").lower().replace(" ", "_")
-            return error_response(e.code or 500, code, e.description or e.name)
+            return error_response(e.code or 500, code, HTTP_MESSAGES.get(e.code, "Anfrage nicht möglich"))
         return e
 
     return app

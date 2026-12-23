@@ -113,3 +113,29 @@ def test_first_start_without_console_does_not_block(settings, monkeypatch):
 
     monkeypatch.setattr(cli.sys.stdin, "isatty", lambda: False, raising=False)
     assert cli.ensure_password(settings) is False
+
+
+@pytest.mark.parametrize(
+    "content",
+    ["", "{", "\0" * 200, "[]", '{"username": "a"}', '{"username": 1, "password_hash": 2, "secret": 3}'],
+)
+def test_damaged_auth_file_means_password_must_be_set_again(settings, app, content):
+    from tutti_server.auth import has_password
+
+    settings.auth_file.parent.mkdir(parents=True, exist_ok=True)
+    settings.auth_file.write_text(content, encoding="utf-8")
+    client = app.test_client()
+    assert client.get("/api/version").status_code == 200
+    assert client.get("/api/device/me").status_code == 401  # Geräte bleiben unberührt
+    assert client.get("/api/books").status_code == 503
+    assert login(client).status_code == 503
+    assert not has_password(settings)
+    set_password(settings, "kapellmeister", "geheim123")
+    assert has_password(settings)
+    assert login(client).status_code == 204
+
+
+@pytest.mark.parametrize("body", ['["a"]', '"abc"', "5", "null", "kein json"])
+def test_login_with_other_json_is_refused(admin, client, body):
+    r = client.post("/api/auth/login", data=body, content_type="application/json")
+    assert r.status_code == 401

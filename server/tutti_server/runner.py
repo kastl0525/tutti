@@ -2,12 +2,27 @@
 
 from __future__ import annotations
 
+import http.client
+import json
 import logging
 import sqlite3
 import threading
 from contextlib import closing
 
 log = logging.getLogger("tutti")
+
+
+def is_tutti(port: int, timeout: float = 3) -> bool:
+    """True, wenn auf diesem PC unter [port] ein Tutti-Server antwortet (und nicht ein anderes Programm)."""
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout)
+    try:
+        conn.request("GET", "/api/version")
+        body = json.loads(conn.getresponse().read(1000))
+        return isinstance(body, dict) and "version" in body and "api" in body
+    except (OSError, ValueError, http.client.HTTPException):
+        return False
+    finally:
+        conn.close()
 
 
 def start_problem(e: Exception, settings) -> str:

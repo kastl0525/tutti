@@ -102,6 +102,19 @@ static void test_invalid_values_fall_back(void) {
     TEST_ASSERT_EQUAL_STRING("", c.token);
 }
 
+static void test_port_limits(void) {
+    AppConfig c;
+    write_raw("port=1\n");
+    config_load(g_path, &c);
+    TEST_ASSERT_EQUAL_INT(1, c.port);
+    write_raw("port=65535\n");
+    config_load(g_path, &c);
+    TEST_ASSERT_EQUAL_INT(65535, c.port);
+    write_raw("port=65536\n");
+    config_load(g_path, &c);
+    TEST_ASSERT_EQUAL_INT(5000, c.port);
+}
+
 static void test_save_is_atomic_no_tmp_left(void) {
     AppConfig c;
     char tmp[160];
@@ -147,6 +160,7 @@ int main(void) {
     RUN_TEST(test_custom_instrument_and_its_name_persist);
     RUN_TEST(test_crlf_and_unknown_keys);
     RUN_TEST(test_invalid_values_fall_back);
+    RUN_TEST(test_port_limits);
     RUN_TEST(test_save_is_atomic_no_tmp_left);
     RUN_TEST(test_parse_address);
     RUN_TEST(test_parse_address_rejects);

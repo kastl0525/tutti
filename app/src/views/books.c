@@ -34,7 +34,7 @@ static int count_on_page(void) {
 static void render(void) {
     const Layout *L = &g_app.L;
     int i, count, first;
-    char buf[48];
+    char buf[96];
 
     if (g_app.grid_page >= n_pages()) g_app.grid_page = n_pages() - 1;
     ui_clear();

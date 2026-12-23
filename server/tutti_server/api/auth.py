@@ -42,7 +42,9 @@ def login():
         resp = error_response(429, "too_many_attempts", f"Zu viele Fehlversuche. Bitte {wait} s warten.")
         resp[0].headers["Retry-After"] = str(wait)
         return resp
-    body = request.get_json(silent=True) or {}
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        body = {}
     username, password = body.get("username"), body.get("password")
     if not isinstance(username, str) or not isinstance(password, str) or not creds.check(username, password):
         ext.throttle.fail(ip)

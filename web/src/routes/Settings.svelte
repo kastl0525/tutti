@@ -77,19 +77,21 @@
       toast(backup.copy && !backup.copy.ok ? 'Gesichert, Kopie fehlgeschlagen' : 'Gesichert');
     } catch (err) {
       toastError(err, 'Sichern fehlgeschlagen');
+      backup = await getBackup().catch(() => backup);
     } finally {
       busy = false;
     }
   }
 
   async function toggleAutostart(e: Event) {
-    const enabled = (e.currentTarget as HTMLInputElement).checked;
+    const box = e.currentTarget as HTMLInputElement;
+    const enabled = box.checked;
     try {
       autostart = await setAutostart(enabled);
       toast(enabled ? 'Autostart an' : 'Autostart aus');
     } catch (err) {
       toastError(err, 'Autostart nicht geändert');
-      autostart = autostart ? { ...autostart } : autostart;
+      box.checked = !enabled;
     }
   }
 </script>
@@ -114,6 +116,9 @@
         </p>
         <p class="muted">Letztes: {when(backup.last)}{backup.last ? `, ${mb(backup.last_size)}` : ''}</p>
 
+        {#if backup.failed}
+          <p class="notice" role="alert">Letztes Backup fehlgeschlagen: {backup.failed.error}</p>
+        {/if}
         {#if !backup.copy_dir}
           <p class="notice notice-warn">
             Nur auf diesem PC. Zweiten Ort einstellen, z. B. USB-Stick oder Netzlaufwerk.

@@ -44,6 +44,16 @@
     serverVersion: string,
   ): Todo[] {
     const out: Todo[] = [];
+    if (backup?.failed) {
+      out.push({
+        key: 'backup',
+        title: 'Backup fehlgeschlagen',
+        detail: backup.failed.error,
+        action: 'Sicherung ansehen',
+        href: '#/einstellungen',
+        primary: true,
+      });
+    }
     if (backup?.copy_dir && backup.copy && !backup.copy.ok) {
       out.push({
         key: 'backup-copy',

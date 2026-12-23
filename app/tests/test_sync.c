@@ -146,6 +146,21 @@ static void test_pages_no_longer_listed_are_removed(void) {
     TEST_ASSERT_EQUAL_INT(1, r.removed);
 }
 
+/* Genau so viele, wie der Plan auf einmal Platz hat: keine zu viel, keine zu wenig. */
+static void test_many_pages_are_removed(void) {
+    int ids[] = { 1 }, i;
+    SyncReport r;
+    TEST_ASSERT_EQUAL_INT(0, mkdirs(g_pages));
+    put_page(1);
+    for (i = 100; i < 164; i++) put_page(i);
+    set_manifest(ids, 1);
+    TEST_ASSERT_EQUAL_INT(API_OK, run(&r));
+    TEST_ASSERT_EQUAL_INT(64, r.removed);
+    TEST_ASSERT_TRUE(page_exists(1, ""));
+    TEST_ASSERT_FALSE(page_exists(100, ""));
+    TEST_ASSERT_FALSE(page_exists(163, ""));
+}
+
 /* Review focus: WLAN drops mid-sync. The half page does not count, the old
  * manifest stays valid until success, the next sync fetches the page again. */
 static void test_abort_keeps_old_manifest_and_resume_completes(void) {
@@ -244,6 +259,7 @@ int main(void) {
     RUN_TEST(test_fresh_sync_downloads_and_saves_manifest);
     RUN_TEST(test_second_sync_downloads_nothing);
     RUN_TEST(test_pages_no_longer_listed_are_removed);
+    RUN_TEST(test_many_pages_are_removed);
     RUN_TEST(test_abort_keeps_old_manifest_and_resume_completes);
     RUN_TEST(test_hash_mismatch_fails_without_keeping_file);
     RUN_TEST(test_forbidden_manifest_touches_nothing);

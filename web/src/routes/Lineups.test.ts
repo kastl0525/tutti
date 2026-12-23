@@ -139,4 +139,15 @@ describe('Lineups', () => {
     await userEvent.type(input, 'Horn 1{Enter}');
     expect(await screen.findByRole('alert')).toHaveTextContent('Name ist bereits vergeben');
   });
+
+  it('creates an own part only once when Enter is pressed twice', async () => {
+    const api = mockApi({
+      'GET /api/lineups': [],
+      'GET /api/instruments': [],
+      'POST /api/instruments': () => new Promise<Response>(() => {}),
+    });
+    render(Lineups);
+    await userEvent.type(await screen.findByLabelText('Name der Stimme'), 'Akkordeon{Enter}{Enter}');
+    expect(api.calls.filter((c) => c.method === 'POST')).toHaveLength(1);
+  });
 });

@@ -24,6 +24,15 @@ data class Me(
     val updateUrl: String? = null,
 )
 
+const val STORAGE_FULL = "Speicher auf dem Tablet voll oder nicht beschreibbar"
+
+/** Fehler beim Schreiben auf dem Tablet nicht mit einem Netzfehler verwechseln. */
+private inline fun <T> storing(write: () -> T): T = try {
+    write()
+} catch (e: IOException) {
+    throw ApiException(0, "storage", STORAGE_FULL)
+}
+
 /** Einziger Pfad, von dem die App ein Update lädt. */
 const val UPDATE_PATH = "/api/device/app/android"
 
@@ -115,13 +124,13 @@ class Api(private val server: ServerAddress, private val token: String?) {
             val part = java.io.File(target.parentFile, target.name + ".part")
             target.parentFile?.mkdirs()
             conn.inputStream.use { input ->
-                part.outputStream().use { out ->
+                storing { part.outputStream() }.use { out ->
                     val buf = ByteArray(64 * 1024)
                     var done = 0L
                     while (true) {
                         val n = input.read(buf)
                         if (n < 0) break
-                        out.write(buf, 0, n)
+                        storing { out.write(buf, 0, n) }
                         done += n
                         progress(done, total)
                     }
@@ -129,7 +138,7 @@ class Api(private val server: ServerAddress, private val token: String?) {
             }
             if (!part.renameTo(target)) {
                 target.delete()
-                part.renameTo(target)
+                storing { if (!part.renameTo(target)) throw IOException("$target") }
             }
         }
     }

@@ -46,12 +46,11 @@ static int eq_nocase(const char *a, const char *b) {
 }
 
 int nav_by_label(const Book *b, const char *input) {
-    int i, pos;
+    int i;
     if (!input || !input[0]) return -1;
     for (i = 0; i < b->n_marches; i++)
         if (b->marches[i].label[0] && eq_nocase(b->marches[i].label, input)) return i;
-    pos = parse_pos_int(input, strlen(input), 100000);
-    return (pos >= 1 && pos <= b->n_marches) ? pos - 1 : -1;
+    return -1;
 }
 
 int nav_extra_keys(const Book *b, char *out, int n) {
