@@ -184,4 +184,46 @@ class SyncTest {
         assertTrue("$done", done is SyncResult.Done)
         assertTrue(!store.pageFile("Horn_1", 1).exists())
     }
+
+    /** Stimme entzogen, während ihre Noten aufgeschlagen sind: gelöscht wird erst nach dem Schließen. */
+    @Test
+    fun openNotesOfRemovedInstrumentStay() {
+        answers = mapOf(
+            "GET /api/device/me" to me("""["Posaune_2"]"""),
+            "GET /api/device/manifest/Posaune_2" to (200 to """{"books": []}"""),
+        )
+        val held = sync().run({ _, _ -> }, { _, _ -> }, background = true, hold = { true })
+        assertTrue("$held", held is SyncResult.Held)
+        assertTrue(store.pageFile("Horn_1", 1).exists())
+        assertEquals("Horn_1", store.instrument)
+        assertEquals("Horn 1", store.label("Horn_1"))
+        sync().run({ _, _ -> }, { _, _ -> }, background = true, hold = { false })
+        assertTrue(!store.pageFile("Horn_1", 1).exists())
+        assertEquals("Posaune_2", store.instrument)
+    }
+
+    /** Update lässt sich nicht schreiben: Der Grund ist der Speicher, nicht der Server. */
+    @Test
+    fun updateNamesFullStorage() {
+        answers = mapOf("GET $UPDATE_PATH" to (200 to "apk"))
+        val blocked = java.io.File(context.cacheDir, "belegt").apply { writeText("x") } // Datei statt Ordner
+        val e = runCatching { Api(store.server!!, "alt").downloadUpdate(java.io.File(blocked, "tutti.apk")) { _, _ -> } }.exceptionOrNull()
+        assertEquals("storage", (e as ApiException).code)
+    }
+
+    /** Eine Seite lässt sich nicht speichern: klare Meldung, der alte Stand bleibt. */
+    @Test
+    fun syncNamesFullStorage() {
+        val hash = "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881" // SHA-256 von "x"
+        answers = mapOf(
+            "GET /api/device/me" to me("""["Horn_1"]"""),
+            "GET /api/device/manifest/Horn_1" to
+                (200 to """{"books": [{"id": 1, "name": "B", "marches": [{"id": 1, "name": "M", "pages": [{"id": 7, "hash": "$hash"}]}]}]}"""),
+            "GET /api/device/pages/7" to (200 to "x"),
+        )
+        java.io.File(store.pagesDir("Horn_1"), "7.png.part/belegt").mkdirs() // Ordner an der Stelle der Datei
+        val r = sync().run({ _, _ -> }, { _, _ -> })
+        assertTrue("$r", r is SyncResult.Failed && r.message.startsWith("Speicher"))
+        assertTrue(store.pageFile("Horn_1", 1).exists())
+    }
 }
