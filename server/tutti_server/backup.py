@@ -290,6 +290,8 @@ def restore(settings, archive: Path, port_free) -> Path | None:
     archive = Path(archive)
     try:
         staging = _unpack(settings, archive)
+    except sqlite3.OperationalError as e:  # Platte voll oder gesperrt: liegt nicht am Backup
+        raise OSError(str(e)) from e
     except (zipfile.BadZipFile, zlib.error, EOFError, sqlite3.DatabaseError) as e:
         raise ValueError(f"{archive.name} ist beschädigt ({e})") from e
     kept = settings.home / f"data.vor-wiederherstellung-{datetime.now():%Y%m%d-%H%M%S}"
@@ -357,7 +359,7 @@ def prune(directory: Path, keep: int) -> None:
     kept = {*newest_first[:keep], *list(per_day.values())[:keep]}
     for p in newest_first:
         if p not in kept:
-            p.unlink(missing_ok=True)
+            _discard(p)  # gerade geöffnet (Windows): bleibt bis zum nächsten Mal
 
 
 def _day(backup: Path) -> date:

@@ -3,8 +3,10 @@ import { render, screen, cleanup, within, waitFor } from '@testing-library/svelt
 import userEvent from '@testing-library/user-event';
 import March from './March.svelte';
 import ConfirmDialog from '../components/ConfirmDialog.svelte';
-import { mockApi, json, noContent } from '../test/fetch';
+import { mockApi, json, noContent, apiError } from '../test/fetch';
 import { expectNoA11yViolations } from '../test/axe';
+import { get } from 'svelte/store';
+import { toasts } from '../lib/stores/toasts';
 import { useRealCatalog } from '../test/catalog';
 import { getEditorSession } from '../lib/editorSessions';
 
@@ -177,5 +179,16 @@ describe('March', () => {
     mockApi(routes());
     render(March, { props: { marchId: 77, bookHint: null } });
     expect(await screen.findByRole('heading', { name: 'Nicht gefunden' })).toBeInTheDocument();
+  });
+
+  it('says why a page could not be deleted', async () => {
+    toasts.set([]);
+    mockApi(routes({ 'DELETE /api/pages/101': apiError(500, 'x', 'Seite ist gesperrt') }));
+    render(ConfirmDialog);
+    render(March, { props: { marchId: 10, bookHint: 3 } });
+    await openHorn();
+    await userEvent.click(screen.getByRole('button', { name: 'Seite löschen' }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Löschen' }));
+    await waitFor(() => expect(get(toasts).map((t) => [t.kind, t.message])).toEqual([['error', 'Seite ist gesperrt']]));
   });
 });

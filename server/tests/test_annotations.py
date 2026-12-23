@@ -15,7 +15,7 @@ def _tablet(client, serial="tutti-aaaa"):
     return r.get_json()
 
 
-def test_schema_version_is_6():
+def test_schema_version_is_current():
     assert SCHEMA_VERSION == 7
 
 

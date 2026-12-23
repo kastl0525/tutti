@@ -536,3 +536,40 @@ def test_backup_now_explains_failure(admin, settings, monkeypatch):
     assert r.get_json()["error"] == {
         "code": "backup_failed", "message": "Backup fehlgeschlagen: Datenträger voll"
     }
+
+
+def _locked(monkeypatch, path):
+    """Windows: Ein altes Backup ist gerade geöffnet und lässt sich nicht löschen."""
+    real = type(path).unlink
+
+    def unlink(self, *a, **kw):
+        if self == path:
+            raise PermissionError(13, "Zugriff verweigert")
+        return real(self, *a, **kw)
+
+    monkeypatch.setattr(type(path), "unlink", unlink)
+
+
+def test_old_backup_in_use_does_not_spoil_the_new_one(settings, tmp_path, monkeypatch):
+    setup_data(settings).close()
+    stick = tmp_path / "stick"
+    stick.mkdir()
+    BackupConfig(settings).set_copy_dir(str(stick))
+    for folder in (settings.backup_dir, stick):
+        _locked(monkeypatch, _zip(folder, "alt", time.time() - 30 * DAY))
+    path = run_backup(settings, keep=1)
+    status = BackupConfig(settings).status()
+    assert (stick / path.name).exists() and status["copy"]["ok"] and status["failed"] is None
+
+
+def test_restore_on_full_disk_does_not_blame_the_backup(settings, monkeypatch):
+    setup_data(settings).close()
+    path = run_backup(settings)
+
+    def full(*_a):
+        raise sqlite3.OperationalError("database or disk is full")
+
+    monkeypatch.setattr(backup_module, "_skip_used_ids", full)
+    with pytest.raises(OSError, match="disk is full"):
+        restore(settings, path, port_free=lambda: True)
+    assert (settings.pages_dir / "1.png").exists()

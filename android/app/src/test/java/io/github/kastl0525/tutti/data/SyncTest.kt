@@ -179,9 +179,11 @@ class SyncTest {
         val held = sync().run({ _, _ -> }, { _, _ -> }, background = true, hold = { true })
         assertTrue("$held", held is SyncResult.Held)
         assertEquals(1, store.loadManifest("Horn_1")!!.books.size)
+        assertEquals(0L, store.lastSync) // „Stand“ gilt erst, wenn übernommen ist
         assertTrue(store.pageFile("Horn_1", 1).exists())
         val done = sync().run({ _, _ -> }, { _, _ -> }, background = true, hold = { false })
         assertTrue("$done", done is SyncResult.Done)
+        assertTrue(store.lastSync > 0)
         assertTrue(!store.pageFile("Horn_1", 1).exists())
     }
 
