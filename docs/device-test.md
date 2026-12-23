@@ -5,7 +5,7 @@ Manueller Abnahmetest der App auf einer echten Era (Firmware U700.6.8.x). Alles,
 ## Vorbereitung
 
 - [ ] Server läuft (`tutti-server.exe`), Passwort gesetzt, ein Buch mit mindestens drei Märschen, davon einer mit Anzeigenummer `31a`, einer mit zwei Seiten, Namen mit Umlauten/Apostroph/Schrägstrich (z. B. „Gruß aus Seeham“, „Kaiser's / Marsch“), Stimme Horn 1 und Posaune 2 befüllt.
-- [ ] `tutti.app` (CI-Artefakt `app-cross` oder `make -C app`) nach `applications/` auf die Era kopieren. Alte Gerätedaten: `/mnt/ext1/tutti/` löschen.
+- [ ] `tutti.app` (CI-Artefakt `tutti.app` oder `make -C app`) nach `applications/` auf die Era kopieren. Alte Gerätedaten: `/mnt/ext1/tutti/` löschen.
 
 ## Ablauf
 
@@ -18,7 +18,7 @@ Manueller Abnahmetest der App auf einer echten Era (Firmware U700.6.8.x). Alles,
 | 3 | Web → Musiker | Gerät erscheint unter „Neue Geräte“, Seriennummer stimmt mit Schritt 2 überein; Musiker anlegen und das Gerät zuordnen | [x] |
 | 4 | Im Web Horn 1 und Posaune 2 zuweisen, am Gerät erneut synchronisieren | Auswahl zeigt nur „Horn“ und „Posaune“, darunter nur die zugewiesene Stimme | [x] |
 | 5 | Horn 1 wählen | Sync startet sofort, Fortschrittsbalken, Ergebnis „Synchronisiert“ mit Anzahl neu/unverändert/entfernt | [x] |
-| 6 | Schließen | Bücher als Kacheln, Namen mit Umlauten korrekt, Märsche als Liste mit Anzeigenummer links (sonst Position) | [x] |
+| 6 | Schließen | Bücher als Kacheln, Namen mit Umlauten korrekt, Märsche als Liste mit Nummer links (ohne Nummer „–“) | [x] |
 | 7 | Discovery im Heim-WLAN | Server wird ohne eingetippte IP gefunden; Einstellungen zeigen Name und Adresse | [x] |
 | 8 | Discovery über Handy-Hotspot (PC und Era im Hotspot) | Server wird gefunden; falls Hotspot Broadcasts blockiert, greift die gespeicherte Adresse | [ ] |
 | 8a | Einstellungen › Server „Eingeben“: zuerst `1.2.3.4:abc`, dann die IP des PCs (z. B. `192.168.1.20`) | Ungültige Eingabe wird mit Beispiel abgelehnt; gültige Adresse steht danach in der Zeile „Server“ mit `:5000`; Synchronisieren klappt auch, wenn die Suche blockiert ist | [x] |
@@ -31,7 +31,7 @@ Manueller Abnahmetest der App auf einer echten Era (Firmware U700.6.8.x). Alles,
 | 12a | Zwei Stimmen zuweisen, beide einmal synchronisieren; dann WLAN aus, Einstellungen › Stimme „Ändern“ | Auswahl erscheint mit Hinweis „Offline: Stand vom letzten Synchronisieren …“, nur Stimmen mit Noten auf dem Gerät; Wahl wechselt sofort zu deren Noten, ohne Sync | [ ] |
 | 13 | Blättern per Taste (vor/zurück) über Marschgrenzen | Letzte Seite → erste Seite des nächsten Marsches; erste Seite → letzte des vorigen; an den Enden bleibt die Seite stehen | [x] |
 | 14 | Blättern per Touch (rechte/linke Hälfte) | wie 13; Tipp auf die Fußzeile → Marschliste | [x] |
-| 15 | Ziffernblock (`123`) mit `31a`, dann mit `2` | `31a` öffnet den Marsch mit dieser Anzeigenummer; `2` ohne passendes Label öffnet den zweiten Marsch | [x] |
+| 15 | Ziffernblock (`123`) mit `31a`, dann mit `2` | `31a` öffnet den Marsch mit dieser Anzeigenummer; `2` ohne Marsch mit dieser Nummer meldet „nicht gefunden“ (seit 2.8.8) | [ ] |
 | 16 | Ziffernblock mit unbekannter Nummer | „„…“ nicht gefunden“, Block bleibt offen; Tipp daneben schließt ihn | [x] |
 | 17 | Helligkeit − / + | Frontlicht ändert sich sofort in 10er-Schritten; Wert bleibt nach Neustart der App | [x] |
 | 18 | Standby (Einschalttaste) während einer Notenseite, wieder aufwecken | Seite wird neu gezeichnet, kein weißer Bildschirm | [x] |

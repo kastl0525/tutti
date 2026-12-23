@@ -200,7 +200,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     runCatching { sync.run(status = { _, _ -> }, progress = { _, _ -> }, background = true, hold = { screen is Screen.Score }) }
                         .getOrElse { SyncResult.Failed("Synchronisieren fehlgeschlagen") }
                 }
-                if (result is SyncResult.Done || result is SyncResult.PickInstrument) {
+                // Noten wurden genau jetzt geöffnet: wie „Held“, nach dem Schließen geht es weiter
+                val late = result is SyncResult.PickInstrument && screen is Screen.Score
+                if (result is SyncResult.Done || (result is SyncResult.PickInstrument && !late)) {
                     images.evictAll()
                     reload()
                 }
@@ -210,7 +212,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     is SyncResult.Held -> lastSyncLabel()?.let { QuietSync.Ok(it) } ?: QuietSync.Idle
                     else -> QuietSync.Idle
                 }
-                syncHeld = result is SyncResult.Held
+                syncHeld = result is SyncResult.Held || late
                 if (result is SyncResult.PickInstrument && (screen == Screen.Library || screen is Screen.BookView)) {
                     home() // die Noten der bisherigen Stimme sind weg
                     open(Screen.PickInstrument)

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.8.8 (2026-12-23)
+
+- **Wiederherstellen auf einem neuen PC** klappt sofort, auch wenn Tutti dort noch nie lief. Ist die Backup-Datei beschädigt, sagt der Befehl das.
+- **Beschädigte Anmeldung** (z. B. nach einem Stromausfall): Der Server läuft weiter, die Geräte synchronisieren, und das Tutti-Fenster fragt beim Start nach einem neuen Passwort.
+- **Scheitert das tägliche Backup**, steht es in der Übersicht unter *Zu erledigen* und in den Einstellungen.
+- **PocketBook: Märsche ohne Nummer zeigen „–“** statt ihrer Position, die je Stimme verschieden war. Die Direktwahl findet nur echte Nummern.
+- Tablet: Wird eine Stimme entzogen, während ihre Noten offen sind, bleiben sie bis zum Schließen. Ist der Speicher voll, steht das in der Meldung.
+- Web: Wer während des Hochladens die Seite wechselt, bleibt dort. Doppelt Enter legt Marsch oder Stimme nur einmal an. Der Autostart-Haken geht nach einem Fehler zurück. In Konzertmappen ist der richtige Menüpunkt markiert.
+- „Flöte“ und „Flügelhorn“ mit Umlaut im Register-Filter und in der Auswahl am PocketBook. Die Fußzeile bei mehreren Bücherseiten wird nicht mehr abgeschnitten.
+- Belegt ein anderes Programm Port 5000, erklärt es das Tutti-Fenster.
+- Server-Fehler erscheinen auf Deutsch.
+
 ## 2.8.7 (2026-12-23)
 
 Tutti-Fenster am Windows-PC:

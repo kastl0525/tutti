@@ -28,7 +28,7 @@ Gilt für die Weboberfläche, die PocketBook-App, die Tablet-App und Fehlermeldu
 | Besetzung | Lineup | Auswahl von Stimmen für ein Marschbuch |
 | Gerät | E-Reader | PocketBook oder Tablet eines Musikers; „PocketBook“/„Tablet“, wo die Art zählt |
 | synchronisieren | Sync, abgleichen | Verb; Button am Gerät heißt „Jetzt synchronisieren“ |
-| zuweisen | vergeben | Stimmen einem Gerät zuweisen |
+| zuweisen | vergeben | Stimmen einem Musiker zuweisen (ein Gerät wird einem Musiker *zugeordnet*) |
 | Server | Tutti-Server, tutti-server | Der PC-Teil; im Fehlerfall „Läuft Tutti am PC?“ |
 | anmelden | registrieren | Gerät meldet sich am Server an |
 

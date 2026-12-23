@@ -139,6 +139,7 @@ class Sync(private val store: Store, private val search: (ServerAddress?) -> Lis
             api.manifest(instrument)
         } catch (e: ApiException) {
             if (e.code == "instrument_not_assigned") {
+                if (hold()) return SyncResult.Held
                 store.instrument = null
                 return SyncResult.PickInstrument
             }

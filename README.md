@@ -2,7 +2,7 @@
 
 > 🇩🇪 [Deutsche Version](README.de.md)
 
-A self-hosted system for distributing sheet music to brass band musicians. The conductor manages scores in the browser; musicians sync their own part to a PocketBook e-reader (tested on the PocketBook Era).
+A self-hosted system for distributing sheet music to brass band musicians. The conductor manages scores in the browser; musicians sync their own part to a PocketBook e-reader (tested on the PocketBook Era) and/or an Android tablet.
 
 ![Tutti logo](docs/brand/tutti-logo.svg)
 
@@ -27,7 +27,8 @@ Download from the [latest release](https://github.com/kastl0525/tutti/releases):
 1. **Server (Windows)**: put `tutti-server-<version>-windows.exe` into a folder of its own (e.g. `C:\tutti`). Data is stored next to it.
 2. Start the exe by double-click. On first start the Tutti window asks for a web password.
 3. Allow it for **private networks** in the Windows firewall (TCP 5000, UDP 5001 and 47801). The window shows the web address; when closed, Tutti keeps running as an icon next to the clock.
-4. **PocketBook**: connect it by USB to the server PC and click *Install Tutti* under *Musiker* in the web UI (installs the app with its own icon and puts it in the home screen's bottom bar). Eject, restart the e-reader, open Tutti and tap *Jetzt synchronisieren*. (Manual alternative: copy `tutti.app` from `tutti-<version>-pocketbook.zip` into `applications/`.) The device then appears under *Musiker* in the web UI — assign its instruments and sync again.
+4. **PocketBook**: connect it by USB to the server PC and click *Install Tutti* under *Musiker* in the web UI (installs the app with its own icon and puts it in the home screen's bottom bar). Eject, restart the e-reader, open Tutti and tap *Jetzt synchronisieren*. (Manual alternative: copy `tutti.app` from `tutti-<version>-pocketbook.zip` into `applications/`.) The device then appears under *Musiker › Neue Geräte* in the web UI: assign it to a musician, give the musician their parts and sync again.
+5. **Tablet (Android)**: download `tutti-<version>-android.apk` to the tablet, install it and open Tutti; the tablet appears under *Musiker › Neue Geräte* as well.
 
 Details: [docs/release.md](docs/release.md).
 
@@ -42,7 +43,8 @@ Details: [docs/release.md](docs/release.md).
 | `server/` | Python package `tutti_server` (Flask, SQLite), shipped as Windows exe |
 | `web/` | Svelte + Vite web interface |
 | `app/` | PocketBook app in C99 (PocketBook SDK 4.8.1) |
-| `shared/` | Instrument catalogue used by all three parts |
+| `android/` | Tablet app in Kotlin and Jetpack Compose |
+| `shared/` | Instrument catalogue used by all parts |
 | `docs/` | Architecture, API, discovery protocol, device test, release |
 
 Development commands are in [CLAUDE.md](CLAUDE.md). Every push runs the tests in GitHub Actions; every version tag builds a release.

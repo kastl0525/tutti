@@ -8,11 +8,13 @@ Fehler immer als `{"error": {"code": str, "message": str}}`:
 |---|---|---|
 | 400 | `invalid`, `bad_request`, `unknown_instrument` | Eingabe ungültig |
 | 401 | `unauthorized` (Web), `invalid_credentials` (Login), `device_unknown` (Gerät) | nicht angemeldet / Token ungültig oder Gerät gelöscht → neu registrieren |
-| 403 | `instrument_not_assigned` | Instrument dem Gerät nicht (mehr) zugewiesen |
+| 403 | `instrument_not_assigned`, `not_in_lineup`, `wrong_platform` | Stimme dem Gerät nicht (mehr) zugewiesen; Seite außerhalb der Besetzung; Konzertmappe an ein PocketBook |
 | 404 | `not_found`, `unknown_instrument` | gibt es nicht |
-| 409 | `conflict` | Name doppelt (ohne Groß/Klein) oder Reihenfolge passt nicht zum aktuellen Stand |
+| 409 | `conflict`, `not_in_lineup`, `unsupported` | Name doppelt (ohne Groß/Klein), Reihenfolge passt nicht zum aktuellen Stand oder noch in Verwendung; Stimme nicht in der Besetzung; Autostart nur in der Windows-exe |
+| 413 | `request_entity_too_large` | Datei größer als 200 MB |
 | 429 | `too_many_attempts` | 5 Fehlversuche in 5 min je IP; Header `Retry-After` |
-| 503 | `not_configured` | kein Passwort gesetzt → im Tutti-Fenster am Server-PC festlegen (oder `tutti-server set-password`) |
+| 500 | `internal_server_error`, `backup_failed` | Fehler im Server; Backup nicht möglich (Grund in `message`) |
+| 503 | `not_configured` | kein Passwort gesetzt oder `auth.json` beschädigt → im Tutti-Fenster am Server-PC festlegen (oder `tutti-server set-password`) |
 
 ## Allgemein und Login
 
@@ -93,7 +95,7 @@ PATCH  /api/musicians/{id} {name}           → Musician
 PUT    /api/musicians/{id}/instruments {instruments}  → Musician   (unbekannte IDs → 400)
 DELETE /api/musicians/{id}                  → 204   (seine Geräte werden wieder „neu“)
 GET    /api/devices                         → [Device]   Device = {id, serial, model, name|null, instruments:[…], last_seen|null, created_at,
-                                                                   musician_id|null, musician_name|null, platform: "pocketbook"|"android"}
+                                                                   musician_id|null, musician_name|null, platform: "pocketbook"|"android", app_version|null}
 PATCH  /api/devices/{id} {name?, musician_id?}  → Device   (name "" oder null löscht den Namen; musician_id null löst die Zuordnung)
 DELETE /api/devices/{id}                    → 204   (Gerät muss sich danach neu anmelden)
 ```
@@ -124,7 +126,7 @@ GET    /api/device/app/android               → Tablet-APK, die der Server mitb
 ## Einstellungen (Web-Session)
 
 ```
-GET    /api/backup                → {last, last_size, count, keep, dir, copy_dir, copy: {at, ok, error}|null}
+GET    /api/backup                → {last, last_size, count, keep, dir, copy_dir, copy: {at, ok, error}|null, failed: {at, error}|null}
 PUT    /api/backup {copy_dir|null} → Status; 400 invalid (nicht absolut, gibt es nicht, nicht beschreibbar, = Backup-Ordner)
 POST   /api/backup/run            → Status nach sofortigem Backup (mit Kopie an den zweiten Ort)
 GET    /api/autostart             → {supported, enabled}
