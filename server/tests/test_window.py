@@ -57,7 +57,7 @@ _RealTk = tkinter.Tk
 
 
 def _open_tk():
-    """Windows in der CI: Tk-Dateien sind manchmal kurz nicht lesbar, wenn Fenster dicht aufeinander folgen."""
+    """Windows in der CI: Tk-Dateien sind manchmal kurz nicht lesbar, wenn viele Fenster folgen."""
     for _ in range(20 if sys.platform == "win32" else 1):
         try:
             return _RealTk()
