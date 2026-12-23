@@ -31,4 +31,6 @@ Für Sitzkonzerte und Proben: zeigt Marschbücher und Konzertmappen der Stimmen 
 
 Bildschirmfotos und Ansichts-Tests: `gradle -p android testDebugUnitTest --tests "*ScreenshotTest*" -PtuttiScreens=<ordner>`.
 
+Ganze App gegen den echten Server: `python tools/e2e_tablet.py gradle -p android testDebugUnitTest --tests "*RealServerTest*"` (Port 5000 muss frei sein).
+
 Bauen: `gradle -p android testDebugUnitTest assembleRelease` (JDK 17, Android SDK 34, Gradle 8.9). CI-Job `android`, Release-Datei `tutti-<version>-android.apk`.

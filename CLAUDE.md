@@ -61,8 +61,12 @@ app/scripts/fetch_sdk.sh && make -C app  # Cross-Build → app/build/tutti.app (
 # Tablet-App (JDK 17, Android SDK 34, Gradle 8.9)
 gradle -p android testDebugUnitTest assembleRelease   # → android/app/build/outputs/apk/release/
 
+python tools/e2e_tablet.py gradle -p android testDebugUnitTest --tests "*RealServerTest*"   # ganze App gegen den echten Server
+
 # Windows-exe (lokal)
 cd web && npm run build && cd ../server && pyinstaller tutti-server.spec
+python tools/e2e_exe.py server/dist/tutti-server.exe  # Notfall: Backup, leerer Ordner, restore, weiterarbeiten
+python tools/gen_testdata.py <ordner>    # Testdaten für docs/device-test.md
 ```
 
 Datenablage des Servers: `TUTTI_HOME` bzw. Ordner der exe bzw. aktuelles Verzeichnis → `data/tutti.db`, `data/pages/`, `data/auth.json`, `temp/`, `backups/`, optional `tutti.toml` (`server_name`).
