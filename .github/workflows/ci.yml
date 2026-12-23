@@ -56,6 +56,8 @@ jobs:
         run: |
           export TUTTI_HOME="$RUNNER_TEMP/tutti-home"
           server/dist/tutti-server.exe selftest
+      - name: Notfall mit der exe (Backup, leerer Ordner, Wiederherstellen, Weiterarbeiten)
+        run: python tools/e2e_exe.py server/dist/tutti-server.exe
       - name: Tests, die nur Windows zeigt (Autostart, gesperrte Dateien)
         if: ${{ !cancelled() }}
         run: |
@@ -130,6 +132,13 @@ jobs:
       - name: Unit-Tests und APK
         working-directory: android
         run: gradle --no-daemon testDebugUnitTest assembleRelease
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Tablet-App gegen den echten Server
+        run: |
+          pip install -c server/constraints.txt ./server
+          python tools/e2e_tablet.py gradle -p android --no-daemon testDebugUnitTest --tests "*RealServerTest*"
       - name: Jeder Bestandteil der APK steht in der Lizenzübersicht
         run: python3 tools/gen_licenses.py --apk android/app/build/outputs/apk/release/app-release.apk
       - uses: actions/upload-artifact@v7

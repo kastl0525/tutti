@@ -19,11 +19,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "server"))
 
-from tutti_server import resources  # noqa: E402
-from tutti_server.api import device  # noqa: E402
-from tutti_server.auth import set_password  # noqa: E402
-from tutti_server.config import ensure_dirs, load_settings  # noqa: E402
-from tutti_server.runner import ServerRunner  # noqa: E402
+from tutti_server import resources
+from tutti_server.api import device
+from tutti_server.auth import set_password
+from tutti_server.config import ensure_dirs, load_settings
+from tutti_server.runner import ServerRunner
 
 
 def main(command: list[str]) -> int:
