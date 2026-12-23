@@ -336,7 +336,7 @@ def _day(backup: Path) -> date:
     return datetime.fromtimestamp(backup.stat().st_mtime).date()
 
 
-def _newest(directory: Path) -> Path | None:
+def newest_backup(directory: Path) -> Path | None:
     return max(directory.glob("tutti-*.zip"), key=lambda p: (p.stat().st_mtime, p.name), default=None)
 
 
@@ -368,12 +368,12 @@ class BackupScheduler:
         target_dir = BackupConfig(self.settings).copy_dir
         if target_dir is None or not target_dir.is_dir():
             return False
-        newest = _newest(self.settings.backup_dir)
+        newest = newest_backup(self.settings.backup_dir)
         return newest is not None and not (target_dir / newest.name).exists()
 
     def _copy(self) -> bool:
         with _running:
-            newest = _newest(self.settings.backup_dir)
+            newest = newest_backup(self.settings.backup_dir)
             return newest is None or _copy_to_second_place(self.settings, newest, self.settings.backup_keep)
 
     def _run(self) -> None:

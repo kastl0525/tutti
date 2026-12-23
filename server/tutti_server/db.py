@@ -104,6 +104,15 @@ def _keep_copy(conn: sqlite3.Connection) -> None:
         dst.close()
 
 
+def is_newer(path: Path) -> bool:
+    """Datenbank stammt von einer neueren Tutti-Version (z. B. nach dem Zurückwechseln auf eine alte exe)."""
+    conn = sqlite3.connect(path)
+    try:
+        return conn.execute("PRAGMA user_version").fetchone()[0] > SCHEMA_VERSION
+    finally:
+        conn.close()
+
+
 def init_db(conn: sqlite3.Connection) -> None:
     version = conn.execute("PRAGMA user_version").fetchone()[0]
     if version >= SCHEMA_VERSION:

@@ -32,6 +32,9 @@ ACCENT_HOVER = "#2A4122"
 ACCENT_INK = "#243A1C"
 OK = "#2E7D32"
 DANGER = "#B42318"
+WARN = "#7A4F00"
+
+REFRESH_MS = 3000  # so oft gleicht das offene Fenster Stand und Adresse ab
 
 
 def _assets_dir() -> Path:
@@ -87,6 +90,7 @@ class ServerWindow:
         self.tray = None
         self.told_about_tray = False
         self.password_only = password_only
+        self.shown: tuple | None = None  # angezeigter Stand; None: Passwortfeld
 
         _dpi_aware()
         self.root = tk.Tk()
@@ -115,17 +119,20 @@ class ServerWindow:
             return
         if self.settings.auth_file.exists():
             self.show_status()
+            start_hidden = start_hidden and self.runner.error is None
         else:
             self.show_password()
             start_hidden = False
         self._start_tray()
         self.root.after(150, self._poll)
+        self.root.after(REFRESH_MS, self._refresh_later)
         if start_hidden:
             self.root.withdraw()
 
     # ---- Bausteine ----
 
     def _clear(self):
+        self.root.unbind("<Return>")
         for w in self.body.winfo_children():
             w.destroy()
         if self.logo_img is not None:
@@ -161,33 +168,47 @@ class ServerWindow:
 
     # ---- Ansichten ----
 
+    def _state(self) -> tuple:
+        return self.runner.error, self.runner.notice, tuple(self.urls()[:2])
+
+    def refresh(self):
+        """Statusansicht neu aufbauen, falls Stand oder Adresse anders sind (z. B. WLAN kam später)."""
+        if self.shown is not None and self.shown != self._state():
+            self.show_status()
+
+    def _refresh_later(self):
+        if self.root.state() != "withdrawn":
+            self.refresh()
+        self.root.after(REFRESH_MS, self._refresh_later)
+
+    def _message(self, message, color):
+        self.tk.Label(
+            self.body, text=message, font=self.f_ui, fg=color, bg=BG, wraplength=380, justify="left"
+        ).pack(anchor="w", pady=(6, 0))
+
     def show_status(self):
         tk = self.tk
         self._clear()
+        self.shown = self._state()
+        error, notice, urls = self.shown
         state = tk.Frame(self.body, bg=BG)
         state.pack(anchor="w", fill="x")
         dot = tk.Canvas(state, width=12, height=12, bg=BG, highlightthickness=0)
-        ok = self.runner.error is None
+        ok = error is None
         dot.create_oval(2, 2, 11, 11, fill=OK if ok else DANGER, outline="")
         dot.pack(side="left", padx=(0, 8))
         tk.Label(state, text="Läuft" if ok else "Gestoppt", font=self.f_title, fg=TEXT, bg=BG).pack(
             side="left"
         )
         if not ok:
-            tk.Label(
-                self.body,
-                text=self.runner.error,
-                font=self.f_ui,
-                fg=DANGER,
-                bg=BG,
-                wraplength=380,
-                justify="left",
-            ).pack(anchor="w", pady=(6, 0))
+            self._message(error, DANGER)
         else:
-            for url in self.urls()[:2]:
+            for url in urls:
                 self._link(self.body, url, lambda u=url: webbrowser.open(u), font=self.f_body).pack(
                     anchor="w", pady=(6, 0)
                 )
+            if notice:
+                self._message(notice, WARN)
 
         row = tk.Frame(self.body, bg=BG)
         row.pack(anchor="w", pady=(18, 0))
@@ -212,7 +233,10 @@ class ServerWindow:
                 selectcolor=SURFACE,
                 cursor="hand2",
             ).pack(anchor="w")
-        foot = tk.Frame(self.body, bg=BG)
+            self.auto_err = tk.Label(
+                self.body, font=self.f_small, fg=DANGER, bg=BG, wraplength=380, justify="left"
+            )
+        self.foot = foot = tk.Frame(self.body, bg=BG)
         foot.pack(fill="x", pady=(8, 0))
         self._link(foot, "Protokoll", lambda: _open_path(self.log_file)).pack(side="left")
         tk.Label(foot, text="·", font=self.f_small, fg=MUTED, bg=BG).pack(side="left", padx=4)
@@ -222,6 +246,7 @@ class ServerWindow:
     def show_password(self):
         tk = self.tk
         self._clear()
+        self.shown = None
         tk.Label(self.body, text="Passwort für die Weboberfläche", font=self.f_title, fg=TEXT, bg=BG).pack(
             anchor="w"
         )
@@ -299,11 +324,15 @@ class ServerWindow:
     def toggle_autostart(self):
         try:
             self.autostart.enable() if self.auto_var.get() else self.autostart.disable()
+            self.auto_err.pack_forget()
         except (OSError, RuntimeError) as e:
             log.error("Autostart: %s", e)
             self.auto_var.set(self.autostart.enabled)
+            self.auto_err.configure(text=f"Autostart nicht geändert: {e}")
+            self.auto_err.pack(anchor="w", before=self.foot)
 
     def show(self):
+        self.refresh()
         self.root.deiconify()
         self.root.lift()
         self.root.focus_force()
@@ -378,11 +407,14 @@ def run_window(settings, start_hidden: bool = False) -> int:
     from .config import ensure_dirs
     from .runner import ServerRunner
 
-    ensure_dirs(settings)
-    log_dir = settings.home / "logs"
-    log_dir.mkdir(parents=True, exist_ok=True)
-    log_file = log_dir / "tutti.log"
-    handler = RotatingFileHandler(log_file, maxBytes=1_000_000, backupCount=3, encoding="utf-8")
+    log_file = settings.home / "logs" / "tutti.log"
+    try:
+        ensure_dirs(settings)
+        log_file.parent.mkdir(parents=True, exist_ok=True)
+        handler = RotatingFileHandler(log_file, maxBytes=1_000_000, backupCount=3, encoding="utf-8")
+    except OSError as e:
+        _message_box(f"Tutti kann im Ordner {settings.home} nicht schreiben.\n\n{e}")
+        return 1
     handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
     logging.getLogger().addHandler(handler)
     logging.getLogger().setLevel(logging.INFO)

@@ -3,10 +3,28 @@
 from __future__ import annotations
 
 import logging
+import sqlite3
 import threading
 from contextlib import closing
 
 log = logging.getLogger("tutti")
+
+
+def start_problem(e: Exception, settings) -> str:
+    """Warum Tutti nicht startet und was hilft, für Fenster und Konsole."""
+    if isinstance(e, sqlite3.DatabaseError) and not isinstance(e, sqlite3.OperationalError):
+        from .backup import newest_backup
+
+        backup = newest_backup(settings.backup_dir)
+        if backup is None:
+            return "Die Datenbank ist beschädigt und es gibt keine Sicherung in „backups“."
+        return (
+            "Die Datenbank ist beschädigt. Tutti beenden und in der Eingabeaufforderung die letzte Sicherung "
+            f"zurückspielen:\ntutti-server.exe restore backups\\{backup.name}"
+        )
+    if isinstance(e, (OSError, sqlite3.OperationalError)):
+        return f"Kein Zugriff auf den Datenordner {settings.data_dir} ({e})."
+    return f"Tutti startet nicht: {e}"
 
 
 class ServerRunner:
@@ -16,7 +34,9 @@ class ServerRunner:
         self.settings = settings
         self.discovery = discovery
         self.backups = backups
-        self.error: str | None = None
+        self.error: str | None = None  # Server läuft nicht
+        self.notice: str | None = None  # Server läuft, aber etwas ist zu beachten
+        self._stopping = False
         self._server = None
         self._thread: threading.Thread | None = None
         self._workers: list = []
@@ -30,9 +50,20 @@ class ServerRunner:
         from cheroot import wsgi
 
         from .app import create_app
+        from .db import is_newer
 
         self.error = None
-        app = create_app(self.settings)
+        self.notice = self.settings.config_problem
+        self._stopping = False
+        try:
+            app = create_app(self.settings)
+            if is_newer(self.settings.db_path):
+                self.notice = "Noten stammen von einer neueren Tutti-Version. Neueste Version installieren."
+                log.warning(self.notice)
+        except Exception as e:  # noqa: BLE001 - im Fenster erklären statt abstürzen
+            self.error = start_problem(e, self.settings)
+            log.exception("Tutti startet nicht")
+            return
         self._cleanup(app.extensions["tutti_store"])
         if self.backups:
             from .backup import BackupScheduler
@@ -70,6 +101,9 @@ class ServerRunner:
     def _serve(self) -> None:
         try:
             self._server.start()
+            if not self._stopping:
+                self.error = "Server wurde unerwartet beendet."
+                log.error(self.error)
         except OSError as e:
             self.error = f"Port {self.settings.http_port} ist belegt oder gesperrt ({e.strerror or e})."
             log.error("HTTP-Server startet nicht: %s", e)
@@ -78,6 +112,7 @@ class ServerRunner:
             log.exception("HTTP-Server abgebrochen")
 
     def stop(self) -> None:
+        self._stopping = True
         if self._server is not None:
             try:
                 self._server.stop()
@@ -89,6 +124,7 @@ class ServerRunner:
         if self._thread is not None:
             self._thread.join(timeout=5)
             self._thread = None
+        self._server = None
 
     def wait(self) -> None:
         """Für die Konsole: blockiert, bis Strg+C oder der Server endet."""

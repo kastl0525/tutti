@@ -19,6 +19,8 @@ Nach jedem Backup kopiert der Server das Zip dorthin; dort bleiben ebenso viele.
 3. `tutti-server.exe restore backups\tutti-20261221-030000.zip` (bzw. den Pfad zur Kopie am zweiten Ort).
 4. Tutti wieder starten.
 
+Ist die Datenbank beschädigt, nennt das Tutti-Fenster diesen Befehl mit der letzten Sicherung.
+
 Der Befehl prüft das Zip (nur `tutti.db`, Seitenbilder und Kapellen-Logo, Datenbank unbeschädigt) und verschiebt die bisherigen Daten nach `data.vor-wiederherstellung-<zeit>`; nichts wird gelöscht. Anmeldung und Einstellung des zweiten Orts bleiben wie sie waren. Läuft der Server noch, bricht der Befehl ab, ohne etwas zu ändern.
 
 Nach dem Wiederherstellen synchronisieren die Geräte ganz normal; Seiten, die es im älteren Stand nicht gibt, verschwinden dort. Geräte, die erst nach dem Backup dazukamen, melden sich neu an und müssen im Web wieder zugeordnet werden; ihre Noten bleiben bis dahin lesbar. Seiten-IDs springen nach dem Wiederherstellen um 100 000 weiter, damit keine alte ID wiederkommt (daran hängen die Markierungen auf den Tablets).
