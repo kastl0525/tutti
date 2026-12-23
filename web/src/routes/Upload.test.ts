@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, beforeEach } from 'vitest';
-import { render, screen, cleanup, waitFor } from '@testing-library/svelte';
+import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import Upload from './Upload.svelte';
 import { mockApi, json, apiError, noContent } from '../test/fetch';
@@ -89,5 +89,19 @@ describe('Upload', () => {
     answer(json({ session_id: SID, pages: [{ index: 0 }] }, 201));
     await waitFor(() => expect(api.calls.some((c) => c.method === 'DELETE')).toBe(true));
     expect(window.location.hash).toBe('#/musiker');
+  });
+
+  it('takes a dropped file, but only one at a time', async () => {
+    const api = mockApi({ ...routes, 'POST /api/editor/sessions': () => new Promise<Response>(() => {}) });
+    const { container } = render(Upload, { props: { bookHint: 3, marchHint: 11 } });
+    const input = await screen.findByLabelText(/Datei auswählen/);
+    await waitFor(() => expect(input).toBeEnabled());
+    const drop = () => fireEvent.drop(container.querySelector('.zone')!, { dataTransfer: { files: [pdf()] } });
+    await drop();
+    await waitFor(() => expect(input).toBeDisabled());
+    await drop();
+    const posts = api.calls.filter((c) => c.method === 'POST');
+    expect(posts).toHaveLength(1);
+    expect(((posts[0].body as FormData).get('file') as File).name).toBe('Kaiser.pdf');
   });
 });

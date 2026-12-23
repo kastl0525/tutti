@@ -35,6 +35,7 @@ const florian = { id: 5, name: 'Florian', instruments: ['Horn_1', 'Horn_2'], dev
 const anna = { id: 6, name: 'Anna', instruments: [], devices: [] };
 
 beforeEach(() => {
+  localStorage.clear();
   useRealCatalog();
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-12-16T12:00:00Z'));
@@ -158,5 +159,35 @@ describe('Musicians', () => {
     render(Musicians);
     const h = await screen.findByRole('heading', { name: 'Noch keine Musiker' });
     expect(h.parentElement).toHaveTextContent(/Synchronisieren/);
+  });
+
+  it('closes the part list on a pick, on Escape and on a click elsewhere', async () => {
+    mockApi(base({ 'PUT /api/musicians/6/instruments': { ...anna, instruments: ['Horn_3'] } }));
+    render(Musicians);
+    const card = await screen.findByRole('article', { name: 'Anna' });
+    const add = within(card).getByRole('button', { name: /Stimme hinzufügen/ });
+    const list = () => screen.queryByRole('dialog', { name: 'Stimme für Anna hinzufügen' });
+    await userEvent.click(add);
+    expect(list()).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('heading', { name: 'Musiker' }));
+    expect(list()).not.toBeInTheDocument();
+    await userEvent.click(add);
+    await userEvent.keyboard('{Escape}');
+    expect(list()).not.toBeInTheDocument();
+    expect(add).toHaveFocus();
+    await userEvent.click(add);
+    await userEvent.click(within(list()!).getByRole('button', { name: 'Horn 3' }));
+    expect(list()).not.toBeInTheDocument();
+  });
+
+  it('closes the name field after renaming', async () => {
+    mockApi(base({ 'PATCH /api/musicians/6': { ...anna, name: 'Anna Huber' } }));
+    render(Musicians);
+    await userEvent.click(await screen.findByRole('button', { name: 'Anna umbenennen' }));
+    const field = screen.getByLabelText('Neuer Name für Anna');
+    await userEvent.clear(field);
+    await userEvent.type(field, 'Anna Huber{Enter}');
+    expect(await screen.findByRole('article', { name: 'Anna Huber' })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Neuer Name/)).not.toBeInTheDocument();
   });
 });

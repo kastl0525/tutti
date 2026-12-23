@@ -194,3 +194,24 @@ def test_damaged_password_file_asks_again(make, tmp_path):
     w = make(password=False, start_hidden=True)
     assert w.root.state() == "normal"
     assert "Passwort für die Weboberfläche" in text(w)
+
+
+def test_retry_starts_the_server_again(make, monkeypatch):
+    w = make()
+    w.runner.error = "Port 5000 ist belegt."
+    w.refresh()
+    started = {"error": None, "starts": 1}
+    monkeypatch.setattr(FakeRunner, "start", lambda self: vars(self).update(started))
+    click(w, "Erneut versuchen")
+    assert w.runner.starts == 1 and "Läuft" in text(w)
+
+
+def test_closing_hides_the_window_only_with_a_tray_icon(make, monkeypatch):
+    w = make()
+    w.hide()
+    assert w.root.state() == "withdrawn"
+    w.show()
+    w.tray, asked = None, []
+    monkeypatch.setattr(w, "quit", lambda: asked.append(True))
+    w.hide()  # ohne Symbol käme man nicht mehr an Tutti heran
+    assert asked == [True] and w.root.state() == "normal"

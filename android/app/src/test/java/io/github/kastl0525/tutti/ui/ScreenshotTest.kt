@@ -6,9 +6,15 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import androidx.test.core.app.ApplicationProvider
 import io.github.kastl0525.tutti.core.Annotations
 import io.github.kastl0525.tutti.core.Note
@@ -17,6 +23,7 @@ import io.github.kastl0525.tutti.core.Stroke
 import io.github.kastl0525.tutti.core.Symbol
 import io.github.kastl0525.tutti.data.Store
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -177,6 +184,68 @@ class ScreenshotTest {
         rule.onNodeWithText("Zeichen").performClick()
         shot("07-zeichen")
     }
+
+    /** Große Tablets: Die Werkzeugleiste bleibt schmal und mittig, trotzdem sind alle Zeichen ohne Schieben zu sehen. */
+    @Test
+    @Config(qualifiers = "w1600dp-h1000dp-land-mdpi")
+    fun toolbarStaysNarrow() {
+        val vm = start()
+        rule.runOnUiThread { vm.open(Screen.Score(2, 100)) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Markieren").performClick()
+        rule.onNodeWithText("Zeichen").performClick()
+        shot("15-leiste-gross")
+        val left = rule.onNodeWithText("Stift").getUnclippedBoundsInRoot().left
+        val right = rule.onNodeWithText("Fertig").getUnclippedBoundsInRoot().right
+        assertTrue("$left bis $right", right - left <= 1040.dp)
+        assertEquals(800f, (left + right).value / 2, 12f)
+        val last = rule.onNodeWithContentDescription("Decrescendo")
+        assertEquals(52f, last.getBoundsInRoot().width.value, 0.5f)
+    }
+
+    private fun marking(book: Int, piece: Int) {
+        val vm = start()
+        rule.runOnUiThread { vm.open(Screen.Score(book, piece)) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Markieren").performClick()
+        rule.waitForIdle()
+    }
+
+    /** Beim Markieren liegt die ganze Seite über der Leiste, auch die letzte Notenzeile. */
+    @Test
+    fun toolbarNeverCoversNotes() {
+        marking(2, 102)
+        val page = rule.onNodeWithContentDescription("Böhmischer Traum, Seite 1").getUnclippedBoundsInRoot()
+        val tools = rule.onNodeWithText("Stift").getUnclippedBoundsInRoot()
+        assertTrue("Seite bis ${page.bottom}, Leiste ab ${tools.top}", page.bottom <= tools.top)
+    }
+
+    private fun finishIsReachable(name: String) {
+        marking(2, 102)
+        shot(name)
+        val done = rule.onNodeWithText("Fertig")
+        assertTrue(done.getUnclippedBoundsInRoot().width > 40.dp)
+        done.assertIsDisplayed().performClick()
+        rule.onNodeWithText("Markieren").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w600dp-h960dp-port-mdpi")
+    fun finishIsReachableOnSmallTablets() = finishIsReachable("16-klein-hochkant")
+
+    /** 8-Zoll-Tablet hochkant: Alle Werkzeuge sind zu sehen, ohne zu schieben. */
+    @Test
+    @Config(qualifiers = "w600dp-h960dp-port-mdpi")
+    fun allToolsFitOnSmallTablets() {
+        marking(2, 102)
+        val undo = rule.onNodeWithContentDescription("Rückgängig").getUnclippedBoundsInRoot()
+        val text = rule.onNodeWithText("Text").getUnclippedBoundsInRoot()
+        assertTrue("Text bis ${text.right}, Rückgängig ab ${undo.left}", text.right <= undo.left)
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h1280dp-port-mdpi", fontScale = 1.5f)
+    fun finishIsReachableWithLargeFont() = finishIsReachable("17-grosse-schrift")
 
     /** Das Stück beginnt quer auf der rechten Seite: die Kopfzeile nennt es, nicht das vorige. */
     @Test

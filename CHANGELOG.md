@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.8.9 (2026-12-23)
+
+Tablet, Werkzeugleiste beim Markieren:
+
+- **Sie verdeckt keine Noten mehr.** Bisher lag im Querformat die letzte Notenzeile darunter und ließ sich nicht markieren. Jetzt liegt die Leiste unter der Seite.
+- **„Fertig“ ist immer erreichbar**, auch auf 8-Zoll-Tablets im Hochformat und mit großer Systemschrift.
+- Auf großen Tablets bleibt sie schmal und in der Mitte.
+
+Sicherung:
+
+- Ist ein altes Backup gerade geöffnet und lässt sich nicht löschen, gilt das neue trotzdem als gelungen, und die Kopie an den zweiten Ort entsteht.
+- Wiederherstellen nennt eine volle Festplatte beim Namen, statt das Backup für beschädigt zu halten.
+
 ## 2.8.8 (2026-12-23)
 
 - **Wiederherstellen auf einem neuen PC** klappt sofort, auch wenn Tutti dort noch nie lief. Ist die Backup-Datei beschädigt, sagt der Befehl das.

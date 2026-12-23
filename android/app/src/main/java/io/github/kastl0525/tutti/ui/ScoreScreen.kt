@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -58,7 +57,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import io.github.kastl0525.tutti.core.MarkSize
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.PathEffect
@@ -279,7 +277,7 @@ fun ScoreScreen(vm: AppViewModel, bookId: Int, pieceId: Int) {
                 QuietButton("Erledigt", { toCheck.forEach { vm.marksChecked(it.pageId) } }, color = Color(0xFF2B2100))
             }
         }
-        Box(Modifier.fillMaxSize().clipToBounds()) {
+        Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
             HorizontalPager(
                 state = pager,
                 modifier = Modifier.fillMaxSize(),
@@ -305,7 +303,8 @@ fun ScoreScreen(vm: AppViewModel, bookId: Int, pieceId: Int) {
                             },
                         ),
                 ) {
-                    val z = if (active) zoom else Zoom()
+                    // Die Leiste macht die Seite niedriger: Verschiebung an die neue Größe anpassen
+                    val z = if (active) zoom.clamped(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()) else Zoom()
                     Row(
                         Modifier.fillMaxSize().graphicsLayer {
                             transformOrigin = TransformOrigin(0f, 0f)
@@ -355,35 +354,36 @@ fun ScoreScreen(vm: AppViewModel, bookId: Int, pieceId: Int) {
                     }
                 }
             }
-            if (editing) {
-                ToolPalette(
-                    tool = tool,
-                    onTool = { tool = it; selected = null },
-                    color = color,
-                    onColor = { color = it },
-                    width = width,
-                    onWidth = { width = it },
-                    symbol = symbol,
-                    onSymbol = { symbol = it; selected = null },
-                    markSize = markSize,
-                    onMarkSize = { z ->
-                        markSize = z
-                        selected?.let { (pid, i) ->
-                            val list = marksOf(pid)
-                            list.getOrNull(i)?.let { m -> setMarks(pid, list.toMutableList().also { it[i] = Annotations.resized(m, z) }) }
-                        }
-                    },
-                    hasSelection = selected != null,
-                    canUndo = undo.isNotEmpty(),
-                    onUndo = {
-                        val (id, before) = undo.removeLastOrNull() ?: return@ToolPalette
-                        selected = null
-                        setMarks(id, before, record = false)
-                    },
-                    onDone = { editing = false; selected = null },
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Space.s5, start = Space.s4, end = Space.s4),
-                )
-            }
+        }
+        // Unter der Seite, nicht darüber: sonst wäre die letzte Notenzeile verdeckt
+        if (editing) {
+            ToolPalette(
+                tool = tool,
+                onTool = { tool = it; selected = null },
+                color = color,
+                onColor = { color = it },
+                width = width,
+                onWidth = { width = it },
+                symbol = symbol,
+                onSymbol = { symbol = it; selected = null },
+                markSize = markSize,
+                onMarkSize = { z ->
+                    markSize = z
+                    selected?.let { (pid, i) ->
+                        val list = marksOf(pid)
+                        list.getOrNull(i)?.let { m -> setMarks(pid, list.toMutableList().also { it[i] = Annotations.resized(m, z) }) }
+                    }
+                },
+                hasSelection = selected != null,
+                canUndo = undo.isNotEmpty(),
+                onUndo = {
+                    val (id, before) = undo.removeLastOrNull() ?: return@ToolPalette
+                    selected = null
+                    setMarks(id, before, record = false)
+                },
+                onDone = { editing = false; selected = null },
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = Space.s3, start = Space.s4, end = Space.s4),
+            )
         }
     }
 
@@ -464,12 +464,12 @@ private fun ToolPalette(
     modifier: Modifier,
 ) {
     val measurer = rememberTextMeasurer()
+    val compact = LocalConfiguration.current.screenWidthDp < 640 // 8-Zoll-Tablet hochkant
     // Feste Breite und feste Zeilenhöhen: die Leiste springt nicht, wenn das Werkzeug wechselt.
     Column(
         modifier
+            .widthIn(max = 1040.dp) // vor fillMaxWidth, sonst wirkungslos; alle Musikzeichen passen hinein
             .fillMaxWidth()
-            .widthIn(max = 1000.dp)
-            .shadow(16.dp, Radius.lg, ambientColor = Color.Black, spotColor = Color.Black)
             .background(Paper, Radius.lg)
             .border(1.dp, Line, Radius.lg)
             .padding(Space.s2),
@@ -480,9 +480,14 @@ private fun ToolPalette(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.s1),
         ) {
-            Tool.entries.forEach { t -> ToolButton(t.label, t == tool) { onTool(t) } }
-            Spacer(Modifier.weight(1f))
-            ToolButton("Rückgängig", selected = false, enabled = canUndo, onClick = onUndo)
+            // Auf schmalen Tablets scrollen die Werkzeuge; Rückgängig und Fertig bleiben immer sichtbar
+            Row(
+                Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(Space.s1),
+            ) {
+                Tool.entries.forEach { t -> ToolButton(t.label, t == tool, compact = compact) { onTool(t) } }
+            }
+            ToolButton(if (compact) "↺" else "Rückgängig", selected = false, enabled = canUndo, description = "Rückgängig", onClick = onUndo)
             Box(
                 Modifier.heightIn(min = ControlH)
                     .background(Color(0xFF34502A), Radius.md)
@@ -593,12 +598,20 @@ private fun Divider() {
 }
 
 @Composable
-private fun ToolButton(label: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+private fun ToolButton(
+    label: String,
+    selected: Boolean,
+    enabled: Boolean = true,
+    compact: Boolean = false,
+    description: String = label,
+    onClick: () -> Unit,
+) {
     Box(
-        Modifier.heightIn(min = ControlH)
+        Modifier.heightIn(min = ControlH).widthIn(min = ControlH)
             .background(if (selected) Color(0xFF34502A) else Color.Transparent, Radius.md)
             .selectable(selected = selected, enabled = enabled, role = Role.Tab, onClick = onClick)
-            .padding(horizontal = Space.s3),
+            .semantics { if (description != label) contentDescription = description }
+            .padding(horizontal = if (compact) Space.s2 else Space.s3),
         contentAlignment = Alignment.Center,
     ) {
         Text(
