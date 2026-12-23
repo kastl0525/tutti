@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/svelte';
+import { render, screen, cleanup, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import Settings from './Settings.svelte';
 import { mockApi, json, apiError } from '../test/fetch';
@@ -84,5 +84,35 @@ describe('Einstellungen', () => {
     render(Settings);
     expect(await screen.findByText(/nur für tutti-server.exe unter Windows/)).toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
+  it('nimmt den Autostart-Haken nach einem Fehler zurück', async () => {
+    mockApi({
+      'GET /api/backup': base,
+      'GET /api/autostart': { supported: true, enabled: false },
+      'GET /api/version': { version: '2.7.0', api: 2 },
+      'PUT /api/autostart': apiError(500, 'x', 'Zugriff verweigert'),
+    });
+    render(Settings);
+    const box = await screen.findByRole('checkbox', { name: /Nach der Windows-Anmeldung starten/ });
+    await userEvent.click(box);
+    await waitFor(() => expect(box).not.toBeChecked());
+  });
+
+  it('zeigt ein fehlgeschlagenes Backup, auch nach dem Klick auf Jetzt sichern', async () => {
+    const failed = { ...base, failed: { at: '2026-12-22T00:05:00', error: 'Datenträger voll' } };
+    let status: object = base;
+    mockApi({
+      'GET /api/backup': () => json(status),
+      'GET /api/autostart': { supported: true, enabled: false },
+      'GET /api/version': { version: '2.7.0', api: 2 },
+      'POST /api/backup/run': () => {
+        status = failed;
+        return apiError(500, 'backup_failed', 'Backup fehlgeschlagen: Datenträger voll');
+      },
+    });
+    render(Settings);
+    await userEvent.click(await screen.findByRole('button', { name: 'Jetzt sichern' }));
+    expect(await screen.findByText(/Letztes Backup fehlgeschlagen: Datenträger voll/)).toBeInTheDocument();
   });
 });

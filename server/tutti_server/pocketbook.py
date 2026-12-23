@@ -19,6 +19,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageOps, UnidentifiedImageError
 
+from .images import DAMAGED
 from .resources import resource
 
 APP_ID = "U_Tutti"
@@ -241,7 +242,7 @@ def normalize_logo(data: bytes) -> bytes:
     try:
         img = Image.open(io.BytesIO(data))
         img.load()
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as e:
+    except DAMAGED as e:
         raise ValueError("Kein lesbares Bild. Gebraucht wird ein PNG mit transparentem Hintergrund.") from e
     img = ImageOps.exif_transpose(img)
     rgba = img.convert("RGBA")

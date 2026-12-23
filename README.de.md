@@ -2,7 +2,7 @@
 
 > 🇬🇧 [English version](README.md)
 
-Ein selbst gehostetes System zum Verteilen von Noten an die Musikerinnen und Musiker einer Blaskapelle. Der Kapellmeister verwaltet die Noten im Browser; jedes Mitglied synchronisiert seine Stimme auf einen PocketBook-E-Reader (getestet mit dem PocketBook Era).
+Ein selbst gehostetes System zum Verteilen von Noten an die Musikerinnen und Musiker einer Blaskapelle. Der Kapellmeister verwaltet die Noten im Browser; jedes Mitglied synchronisiert seine Stimme auf einen PocketBook-E-Reader (getestet mit dem PocketBook Era) und/oder ein Android-Tablet.
 
 ![Tutti-Logo](docs/brand/tutti-logo.svg)
 
@@ -27,8 +27,7 @@ Aus dem [neuesten Release](https://github.com/kastl0525/tutti/releases) laden:
 1. **Server (Windows)**: `tutti-server-<version>-windows.exe` in einen eigenen Ordner legen (z. B. `C:\tutti`). Die Daten landen daneben.
 2. Die exe per Doppelklick starten. Beim ersten Start fragt das Tutti-Fenster nach einem Passwort für die Weboberfläche.
 3. In der Windows-Firewall für **private Netzwerke** erlauben (TCP 5000, UDP 5001 und 47801). Das Fenster zeigt die Web-Adresse; geschlossen läuft Tutti als Symbol neben der Uhr weiter.
-4. **PocketBook**: per USB an den Server-PC hängen und im Web unter *Musiker › Tutti auf ein PocketBook installieren* auf *Tutti installieren* klicken. Das installiert die App mit eigenem Symbol und legt sie in die Bodenleiste der Startseite. Danach PocketBook auswerfen, neu starten, Tutti öffnen und *Jetzt synchronisieren* wählen. (Von Hand geht es auch: `tutti.app` aus `tutti-<version>-pocketbook.zip` nach `applications/` kopieren.) Das Gerät erscheint dann im Web unter *Geräte* — Stimmen zuweisen und erneut synchronisieren.
-
+4. **PocketBook**: per USB an den Server-PC hängen und im Web unter *Musiker › Tutti auf ein PocketBook installieren* auf *Tutti installieren* klicken. Das installiert die App mit eigenem Symbol und legt sie in die Bodenleiste der Startseite. Danach PocketBook auswerfen, neu starten, Tutti öffnen und *Jetzt synchronisieren* wählen. (Von Hand geht es auch: `tutti.app` aus `tutti-<version>-pocketbook.zip` nach `applications/` kopieren.) Das Gerät erscheint dann im Web unter *Musiker › Neue Geräte*: einem Musiker zuordnen, ihm Stimmen zuweisen und erneut synchronisieren.
 5. **Tablet (Android)**: `tutti-<version>-android.apk` aufs Tablet laden und installieren, Tutti öffnen; das Tablet erscheint im Web unter *Musiker › Neue Geräte*.
 
 Details: [docs/release.md](docs/release.md).
@@ -44,7 +43,8 @@ Details: [docs/release.md](docs/release.md).
 | `server/` | Python-Paket `tutti_server` (Flask, SQLite), ausgeliefert als Windows-exe |
 | `web/` | Web-Oberfläche mit Svelte + Vite |
 | `app/` | PocketBook-App in C99 (PocketBook SDK 4.8.1) |
-| `shared/` | Instrument-Katalog für alle drei Teile |
+| `android/` | Tablet-App in Kotlin und Jetpack Compose |
+| `shared/` | Instrument-Katalog für alle Teile |
 | `docs/` | Architektur, API, Erkennungsprotokoll, Gerätetest, Release |
 
 Befehle für die Entwicklung stehen in [CLAUDE.md](CLAUDE.md). Jeder Push startet die Tests in GitHub Actions; jeder Versions-Tag baut ein Release.

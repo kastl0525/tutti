@@ -1,6 +1,6 @@
 // Suche und Filter der Musiker-Liste (reine Funktionen, getestet in musicians.test.ts).
 import type { Musician } from './api';
-import { get, label, shortLabel } from './catalog';
+import { get, label, registerLabel, shortLabel } from './catalog';
 import { deviceLabel } from './devices';
 import { parseServerTime } from './format';
 
@@ -27,11 +27,15 @@ export function lastSync(m: Musician): Date | null {
   return best;
 }
 
-/** Register der Stimmen eines Musikers (z. B. „Horn“), für den Register-Filter. */
-export function registers(ms: Musician[]): string[] {
-  const out = new Set<string>();
-  for (const m of ms) for (const id of m.instruments) out.add(get(id)?.register ?? id);
-  return [...out].sort((a, b) => a.localeCompare(b, 'de'));
+/** Register der Stimmen aller Musiker (z. B. „Flöte“, ID „Floete“), für den Register-Filter. */
+export function registers(ms: Musician[]): { id: string; label: string }[] {
+  const out = new Map<string, string>();
+  for (const m of ms)
+    for (const id of m.instruments) {
+      const i = get(id);
+      out.set(i?.register ?? id, i ? registerLabel(i) : label(id));
+    }
+  return [...out].map(([id, name]) => ({ id, label: name })).sort((a, b) => a.label.localeCompare(b.label, 'de'));
 }
 
 function haystack(m: Musician): string {

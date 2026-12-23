@@ -48,7 +48,7 @@ Browser ──Session──▶ /api/pocketbook ──USB-Laufwerk──▶ appli
 
 | Bereich | Schutz |
 |---|---|
-| `/api/version`, `/api/catalog`, `/api/auth/login`, `/api/device/register` | öffentlich |
+| `/api/version`, `/api/licenses`, `/api/catalog`, `/api/auth/login`, `/api/device/register` | öffentlich |
 | alle anderen `/api/*` außer `/api/device/*` | Web-Session (Login, gedrosselt) |
 | `/api/device/*` | `Authorization: Bearer <token>` (nur der Hash ist gespeichert); Manifest und Seiten nur für Stimmen des zugeordneten Musikers |
 | `/api/pocketbook*` | Web-Session; schreibt nur auf Laufwerke, die der Server selbst als PocketBook erkannt hat |

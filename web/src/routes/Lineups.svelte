@@ -48,6 +48,7 @@
   let newPart = $state('');
   let newGroup = $state('sonstige');
   let partError = $state('');
+  let adding = false;
   let renamingId = $state<string | null>(null);
 
   let editGroups = $derived.by(() => {
@@ -166,7 +167,8 @@
   async function addPart(e: SubmitEvent) {
     e.preventDefault();
     const name = newPart.trim();
-    if (!name) return;
+    if (!name || adding) return;
+    adding = true;
     partError = '';
     try {
       const c = await createCustomInstrument(name, newGroup);
@@ -176,6 +178,8 @@
       await refreshCatalog();
     } catch (err) {
       partError = errorText(err, 'Stimme konnte nicht angelegt werden');
+    } finally {
+      adding = false;
     }
   }
 

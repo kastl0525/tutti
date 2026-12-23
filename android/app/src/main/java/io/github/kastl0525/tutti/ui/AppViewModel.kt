@@ -22,6 +22,7 @@ import io.github.kastl0525.tutti.core.Mark
 import io.github.kastl0525.tutti.core.MarksQueue
 import io.github.kastl0525.tutti.core.ServerAddress
 import io.github.kastl0525.tutti.data.Api
+import io.github.kastl0525.tutti.data.ApiException
 import io.github.kastl0525.tutti.data.Discovery
 import io.github.kastl0525.tutti.data.Store
 import io.github.kastl0525.tutti.data.Sync
@@ -199,7 +200,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     runCatching { sync.run(status = { _, _ -> }, progress = { _, _ -> }, background = true, hold = { screen is Screen.Score }) }
                         .getOrElse { SyncResult.Failed("Synchronisieren fehlgeschlagen") }
                 }
-                if (result is SyncResult.Done) {
+                // Noten wurden genau jetzt geöffnet: wie „Held“, nach dem Schließen geht es weiter
+                val late = result is SyncResult.PickInstrument && screen is Screen.Score
+                if (result is SyncResult.Done || (result is SyncResult.PickInstrument && !late)) {
                     images.evictAll()
                     reload()
                 }
@@ -209,8 +212,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     is SyncResult.Held -> lastSyncLabel()?.let { QuietSync.Ok(it) } ?: QuietSync.Idle
                     else -> QuietSync.Idle
                 }
-                syncHeld = result is SyncResult.Held
-                if (result is SyncResult.PickInstrument && screen == Screen.Library) open(Screen.PickInstrument)
+                syncHeld = result is SyncResult.Held || late
+                if (result is SyncResult.PickInstrument && (screen == Screen.Library || screen is Screen.BookView)) {
+                    home() // die Noten der bisherigen Stimme sind weg
+                    open(Screen.PickInstrument)
+                }
             } finally {
                 syncLock.unlock()
             }
@@ -356,7 +362,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
             if (ok.isFailure) {
-                updateUi = UpdateUi.Failed("Update nicht geladen: Server nicht erreichbar.")
+                updateUi = UpdateUi.Failed("Update nicht geladen: ${(ok.exceptionOrNull() as? ApiException)?.message ?: "unbekannter Fehler"}.")
                 return@launch
             }
             updateUi = UpdateUi.Idle

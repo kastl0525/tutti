@@ -1,14 +1,16 @@
 """Logik hinter dem Server-Fenster (ohne Tk): Adressen, Passwort, Zustand, Laufender Server."""
 
 import dataclasses
+import http.server
 import json
 import socket
+import threading
 import urllib.request
 
 import pytest
 
 from tutti_server.config import ensure_dirs, load_settings
-from tutti_server.runner import ServerRunner
+from tutti_server.runner import ServerRunner, is_tutti
 from tutti_server.window_model import password_problem, web_urls
 
 
@@ -148,3 +150,55 @@ def test_runner_passes_on_config_problem(tmp_path):
         assert runner.running and "tutti.toml" in runner.notice
     finally:
         runner.stop()
+
+
+def test_tutti_is_told_apart_from_other_programs(tmp_path):
+    port = _free_port()
+    assert not is_tutti(port)  # niemand da
+    s = dataclasses.replace(load_settings(tmp_path), http_port=port)
+    ensure_dirs(s)
+    runner = ServerRunner(s, discovery=False, backups=False)
+    runner.start()
+    try:
+        assert is_tutti(port)
+    finally:
+        runner.stop()
+
+    class Other(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"<html>Router</html>")
+
+        def log_message(self, *_):
+            pass
+
+    with http.server.HTTPServer(("127.0.0.1", 0), Other) as other:
+        threading.Thread(target=other.serve_forever, daemon=True).start()
+        assert not is_tutti(other.server_port)
+        other.shutdown()
+
+
+def test_second_start_opens_the_browser_only_for_tutti(tmp_path, monkeypatch):
+    import tutti_server.window as window
+
+    opened, windows = [], []
+
+    class FakeWindow:
+        def __init__(self, settings, runner, *_a, **_k):
+            windows.append(runner.error)
+
+        def run(self):
+            pass
+
+    monkeypatch.setattr(window, "ServerWindow", FakeWindow)
+    monkeypatch.setattr(window.webbrowser, "open", opened.append)
+    with socket.socket() as blocker:
+        blocker.bind(("0.0.0.0", 0))
+        blocker.listen()
+        s = dataclasses.replace(load_settings(tmp_path), http_port=blocker.getsockname()[1])
+        monkeypatch.setattr(window, "is_tutti", lambda port: True)
+        assert window.run_window(s) == 0 and len(opened) == 1 and windows == []
+        monkeypatch.setattr(window, "is_tutti", lambda port: False)
+        window.run_window(s)
+    assert len(opened) == 1 and "belegt" in windows[0]

@@ -5,6 +5,7 @@
   import { setTitle } from '../lib/title';
   import { confirm } from '../lib/stores/dialog';
   import { toast } from '../lib/stores/toasts';
+  import { section } from '../lib/stores/section';
   import { errorText } from '../lib/errors';
   import BookTile from '../components/BookTile.svelte';
   import EmptyState from '../components/EmptyState.svelte';
@@ -35,6 +36,7 @@
 
   onMount(() => {
     setTitle(t.books);
+    section.set(kind);
     load();
     listLineups()
       .then((l) => (lineups = l))

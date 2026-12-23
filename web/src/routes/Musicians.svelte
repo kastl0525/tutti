@@ -165,7 +165,8 @@
   async function createFor(e: SubmitEvent, d: Device) {
     e.preventDefault();
     const name = newForName.trim();
-    if (!name) return;
+    if (!name || creating) return;
+    creating = true;
     try {
       const m = await createMusician(name);
       newFor = null;
@@ -174,6 +175,8 @@
       await assign(d, m.id);
     } catch (err) {
       toast(errorText(err), 'error');
+    } finally {
+      creating = false;
     }
   }
 
@@ -283,7 +286,7 @@
         </select>
         <select aria-label="Register" bind:value={register}>
           <option value="">Alle Register</option>
-          {#each registerOptions as r (r)}<option value={r}>{r}</option>{/each}
+          {#each registerOptions as r (r.id)}<option value={r.id}>{r.label}</option>{/each}
         </select>
         <div class="view" role="group" aria-label="Ansicht">
           <button type="button" class="btn" aria-pressed={view === 'kacheln'} onclick={() => setView('kacheln')}>Kacheln</button>

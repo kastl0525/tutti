@@ -387,6 +387,8 @@ export interface BackupStatus {
   dir: string;
   copy_dir: string | null;
   copy: { at: string; ok: boolean; error: string } | null;
+  /** Letztes Backup gescheitert (null: alles gut, fehlt bei älteren Servern). */
+  failed?: { at: string; error: string } | null;
 }
 
 export interface AutostartState {

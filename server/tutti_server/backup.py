@@ -18,10 +18,12 @@ import tempfile
 import threading
 import time
 import zipfile
+import zlib
 from contextlib import closing
 from datetime import date, datetime
 from pathlib import Path
 
+from .config import write_text_safely
 from .db import Repos, connect, init_db, transaction
 from .store import sha256_bytes
 
@@ -43,10 +45,7 @@ class BackupConfig:
             return {}
 
     def _save(self, data: dict) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
-        tmp.replace(self.path)
+        write_text_safely(self.path, json.dumps(data, ensure_ascii=False, indent=1))
 
     @property
     def copy_dir(self) -> Path | None:
@@ -95,17 +94,33 @@ class BackupConfig:
             "dir": str(self.settings.backup_dir),
             "copy_dir": data.get("copy_dir") or None,
             "copy": data.get("copy") if data.get("copy_dir") else None,
+            "failed": _failed.get(self.settings.backup_dir),
         }
 
 
 # Nur ein Backup zugleich (täglich und „Jetzt sichern“): Reste gehören dann sicher zu einem abgebrochenen.
 _running = threading.Lock()
 
+# Letztes Backup gescheitert, je Backup-Ordner. Nur im Speicher: Auf eine volle Platte ließe es sich nicht
+# schreiben, und nach einem Neustart versucht es der Server ohnehin sofort wieder.
+_failed: dict[Path, dict] = {}
+
+
+def reason(e: Exception) -> str:
+    return str(getattr(e, "strerror", None) or e)
+
 
 def run_backup(settings, keep: int | None = None) -> Path:
     keep = keep or settings.backup_keep
     with _running:
-        target = _create(settings)
+        try:
+            target = _create(settings)
+        except Exception as e:
+            _failed[settings.backup_dir] = {
+                "at": datetime.now().isoformat(timespec="seconds"), "error": reason(e)
+            }
+            raise
+        _failed.pop(settings.backup_dir, None)
         prune(settings.backup_dir, keep)
         _copy_to_second_place(settings, target, keep)
     return target
@@ -262,10 +277,10 @@ def _move(src: Path, dst: Path) -> None:
 _PAGE_NAME = re.compile(r"pages/[1-9][0-9]{0,9}\.png")
 
 
-def restore(settings, archive: Path, port_free) -> Path:
+def restore(settings, archive: Path, port_free) -> Path | None:
     """
     Backup zurückspielen: prüft das Zip, verschiebt das jetzige data/ nach data.vor-wiederherstellung-<zeit>
-    und entpackt Datenbank und Seiten. Gibt den Ordner mit den alten Daten zurück.
+    und entpackt Datenbank und Seiten. Gibt den Ordner mit den alten Daten zurück (None: es gab noch keine).
     [port_free]: False, solange der Server läuft (dann wird nichts angefasst).
     """
     if not port_free():
@@ -273,6 +288,34 @@ def restore(settings, archive: Path, port_free) -> Path:
             f"Der Tutti-Server läuft noch (Port {settings.http_port}). Erst beenden, dann wiederherstellen."
         )
     archive = Path(archive)
+    try:
+        staging = _unpack(settings, archive)
+    except (zipfile.BadZipFile, zlib.error, EOFError, sqlite3.DatabaseError) as e:
+        raise ValueError(f"{archive.name} ist beschädigt ({e})") from e
+    kept = settings.home / f"data.vor-wiederherstellung-{datetime.now():%Y%m%d-%H%M%S}"
+    try:
+        if settings.data_dir.exists():
+            _move(settings.data_dir, kept)
+        else:
+            kept = None  # neuer PC: Tutti lief hier noch nie
+        try:
+            _move(staging, settings.data_dir)
+        except OSError:
+            if kept is not None:
+                _move(kept, settings.data_dir)  # nie ohne data/ zurücklassen
+            raise
+    except OSError:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
+    # Anmeldung und Backup-Einstellungen gehören zum Rechner, nicht zum Backup-Stand
+    for keep_file in ("auth.json", "backup.json"):
+        if kept is not None and (kept / keep_file).exists():
+            shutil.copy2(kept / keep_file, settings.data_dir / keep_file)
+    return kept
+
+
+def _unpack(settings, archive: Path) -> Path:
+    """Prüft das Zip und entpackt es in einen eigenen Ordner neben data/."""
     with zipfile.ZipFile(archive) as z:
         names = z.namelist()
         if "tutti.db" not in names:
@@ -300,22 +343,7 @@ def restore(settings, archive: Path, port_free) -> Path:
             shutil.rmtree(staging, ignore_errors=True)
             raise
     (staging / "pages").mkdir(exist_ok=True)
-    kept = settings.home / f"data.vor-wiederherstellung-{datetime.now():%Y%m%d-%H%M%S}"
-    try:
-        _move(settings.data_dir, kept)
-        try:
-            _move(staging, settings.data_dir)
-        except OSError:
-            _move(kept, settings.data_dir)  # nie ohne data/ zurücklassen
-            raise
-    except OSError:
-        shutil.rmtree(staging, ignore_errors=True)
-        raise
-    # Anmeldung und Backup-Einstellungen gehören zum Rechner, nicht zum Backup-Stand
-    for keep_file in ("auth.json", "backup.json"):
-        if (kept / keep_file).exists():
-            shutil.copy2(kept / keep_file, settings.data_dir / keep_file)
-    return kept
+    return staging
 
 
 def prune(directory: Path, keep: int) -> None:

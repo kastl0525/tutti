@@ -1,4 +1,5 @@
-/* March list of the current book: display number (label, else position) and name. */
+/* March list of the current book: number and name. Without a number there is a dash as in the web UI: the
+ * position would differ per part, because only marches with notes for this part are on the device. */
 #include <stdio.h>
 
 #include "app.h"
@@ -20,8 +21,7 @@ void marches_draw(void) {
         for (i = 0; i < L->visible_rows && g_app.list_offset + i < b->n_marches; i++) {
             int idx = g_app.list_offset + i;
             const March *m = &b->marches[idx];
-            if (m->label[0]) snprintf(num, sizeof num, "%s", m->label);
-            else snprintf(num, sizeof num, "%d", idx + 1);
+            snprintf(num, sizeof num, "%s", m->label[0] ? m->label : "\xe2\x80\x93");
             ui_row(i, num, m->name, 0); /* Tasten blättern nur, deshalb keine Auswahl-Markierung */
         }
     }

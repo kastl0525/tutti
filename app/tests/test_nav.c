@@ -81,22 +81,22 @@ static void test_open_empty_march_moves_to_next_with_pages(void) {
     TEST_ASSERT_FALSE(nav_open(&g_b, 0, &p));
 }
 
-static void test_by_label_exact_then_position(void) {
+static void test_by_label_ignores_position(void) {
     int pages[] = { 1, 1, 1 };
     const char *labels[] = { "31a", "7", "" };
     make_book(pages, labels, 3);
     TEST_ASSERT_EQUAL_INT(0, nav_by_label(&g_b, "31a"));
     TEST_ASSERT_EQUAL_INT(0, nav_by_label(&g_b, "31A"));
     TEST_ASSERT_EQUAL_INT(1, nav_by_label(&g_b, "7"));
-    TEST_ASSERT_EQUAL_INT(1, nav_by_label(&g_b, "2"));   /* no label "2" -> 2nd position */
-    TEST_ASSERT_EQUAL_INT(2, nav_by_label(&g_b, "3"));
+    TEST_ASSERT_EQUAL_INT(-1, nav_by_label(&g_b, "2"));  /* Position zählt nicht: je Stimme anders */
+    TEST_ASSERT_EQUAL_INT(-1, nav_by_label(&g_b, "3"));
     TEST_ASSERT_EQUAL_INT(-1, nav_by_label(&g_b, "4"));
     TEST_ASSERT_EQUAL_INT(-1, nav_by_label(&g_b, "0"));
     TEST_ASSERT_EQUAL_INT(-1, nav_by_label(&g_b, "9b"));
     TEST_ASSERT_EQUAL_INT(-1, nav_by_label(&g_b, ""));
 }
 
-static void test_label_beats_position(void) {
+static void test_label_of_later_march(void) {
     int pages[] = { 1, 1, 1 };
     const char *labels[] = { "", "", "2" };
     make_book(pages, labels, 3);
@@ -190,8 +190,8 @@ int main(void) {
     RUN_TEST(test_ends_stay);
     RUN_TEST(test_empty_marches_are_skipped);
     RUN_TEST(test_open_empty_march_moves_to_next_with_pages);
-    RUN_TEST(test_by_label_exact_then_position);
-    RUN_TEST(test_label_beats_position);
+    RUN_TEST(test_by_label_ignores_position);
+    RUN_TEST(test_label_of_later_march);
     RUN_TEST(test_label_ignores_spaces);
     RUN_TEST(test_extra_keys_for_other_letters);
     RUN_TEST(test_cache_keeps_three_neighbours);

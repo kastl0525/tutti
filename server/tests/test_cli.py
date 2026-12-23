@@ -139,3 +139,20 @@ def test_autostart_refresh_repairs_old_entry_with_percent(tmp_path):
     assert a.enabled
     a.refresh()
     assert "100%% Blasmusik" in entry.read_text(encoding="utf-8")
+
+
+def test_restore_command_on_new_pc(home, monkeypatch, tmp_path_factory, capsys):
+    path = run_backup(home)
+    monkeypatch.setenv("TUTTI_HOME", str(tmp_path_factory.mktemp("neu")))
+    monkeypatch.setattr(cli, "port_free", lambda port: True)
+    assert cli.main(["restore", str(path)]) == 0
+    out = capsys.readouterr().out
+    assert "wiederhergestellt" in out and "bisherigen Daten" not in out
+
+
+def test_restore_command_explains_broken_zip(home, monkeypatch, tmp_path, capsys):
+    bad = tmp_path / "x.zip"
+    bad.write_bytes(b"PK kaputt")
+    monkeypatch.setattr(cli, "port_free", lambda port: True)
+    assert cli.main(["restore", str(bad)]) == 1
+    assert "Nicht wiederhergestellt: x.zip ist beschädigt" in capsys.readouterr().err

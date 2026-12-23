@@ -1,10 +1,15 @@
 """Sicherung: Stand, zweiter Ort, jetzt sichern (nur Web, angemeldet)."""
 
+import logging
+import sqlite3
+
 from flask import Blueprint, current_app
 
-from ..backup import BackupConfig, run_backup
+from ..backup import BackupConfig, reason, run_backup
 from ..errors import ApiError
 from .deps import json_body
+
+log = logging.getLogger("tutti.backup")
 
 bp = Blueprint("backup", __name__, url_prefix="/api/backup")
 
@@ -33,5 +38,9 @@ def update():
 
 @bp.post("/run")
 def run_now():
-    run_backup(current_app.config["TUTTI"])
+    try:
+        run_backup(current_app.config["TUTTI"])
+    except (OSError, sqlite3.Error) as e:
+        log.exception("Backup fehlgeschlagen")
+        raise ApiError(500, "backup_failed", f"Backup fehlgeschlagen: {reason(e)}") from e
     return _cfg().status()

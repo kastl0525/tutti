@@ -3,16 +3,16 @@
 #define CATALOG_N_INSTRUMENTS 30
 
 static const Register k_registers[CATALOG_N_REGISTERS] = {
-    { "Klarinette", { "Es", "1", "2", "3" }, 4 },
-    { "Floete", { "1", "2", "Pikolo" }, 3 },
-    { "Fagott", { "1" }, 1 },
-    { "Fluegelhorn", { "1", "2", "3" }, 3 },
-    { "Trompete", { "1", "2", "3" }, 3 },
-    { "Horn", { "1", "2", "3", "4" }, 4 },
-    { "Posaune", { "1", "2", "3" }, 3 },
-    { "Bass", { "1", "2" }, 2 },
-    { "Tenorhorn", { "1", "2", "3", "Bariton" }, 4 },
-    { "Schlagwerk", { "Grosse_Trommel", "Kleine_Trommel", "Becken" }, 3 },
+    { "Klarinette", "Klarinette", { "Es", "1", "2", "3" }, 4 },
+    { "Floete", "Flöte", { "1", "2", "Pikolo" }, 3 },
+    { "Fagott", "Fagott", { "1" }, 1 },
+    { "Fluegelhorn", "Flügelhorn", { "1", "2", "3" }, 3 },
+    { "Trompete", "Trompete", { "1", "2", "3" }, 3 },
+    { "Horn", "Horn", { "1", "2", "3", "4" }, 4 },
+    { "Posaune", "Posaune", { "1", "2", "3" }, 3 },
+    { "Bass", "Bass", { "1", "2" }, 2 },
+    { "Tenorhorn", "Tenorhorn", { "1", "2", "3", "Bariton" }, 4 },
+    { "Schlagwerk", "Schlagwerk", { "Grosse_Trommel", "Kleine_Trommel", "Becken" }, 3 },
 };
 
 static const Instrument k_instruments[CATALOG_N_INSTRUMENTS] = {

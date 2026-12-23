@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hmac
 import json
-import os
+import logging
 import secrets
 import threading
 import time
@@ -15,7 +15,9 @@ from pathlib import Path
 from flask.sessions import SecureCookieSessionInterface
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from .config import Settings
+from .config import Settings, write_text_safely
+
+log = logging.getLogger("tutti.auth")
 
 MIN_PASSWORD_LEN = 8
 
@@ -43,11 +45,24 @@ def set_password(settings: Settings, username: str, password: str) -> None:
         "password_hash": generate_password_hash(password),
         "secret": secrets.token_hex(32),  # neues Secret → alle bestehenden Sessions ungültig
     }
-    path = settings.auth_file
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    os.replace(tmp, path)
+    write_text_safely(settings.auth_file, json.dumps(data, indent=2))
+
+
+def _read_credentials(path: Path) -> Credentials | None:
+    """None, wenn der Inhalt unbrauchbar ist (z. B. nach einem Stromausfall)."""
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        values = raw["username"], raw["password_hash"], raw["secret"]
+    except (ValueError, KeyError, TypeError):
+        values = ()
+    if not values or not all(isinstance(v, str) and v for v in values):
+        log.error("%s ist beschädigt: Passwort am Server-PC neu setzen", path)
+        return None
+    return Credentials(*values)
+
+
+def has_password(settings: Settings) -> bool:
+    return CredentialStore(settings.auth_file).get() is not None
 
 
 class CredentialStore:
@@ -67,8 +82,7 @@ class CredentialStore:
         stamp = (st.st_mtime_ns, st.st_size)
         with self._lock:
             if stamp != self._stamp:
-                raw = json.loads(self.path.read_text(encoding="utf-8"))
-                self._creds = Credentials(raw["username"], raw["password_hash"], raw["secret"])
+                self._creds = _read_credentials(self.path)
                 self._stamp = stamp
             return self._creds
 

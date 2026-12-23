@@ -15,6 +15,10 @@ static void test_catalog_has_ten_registers_and_thirty_instruments(void) {
     for (i = 0; i < nr; i++) total += r[i].n_stimmen;
     TEST_ASSERT_EQUAL_INT(30, total);
     TEST_ASSERT_EQUAL_STRING("Klarinette", r[0].name);
+    /* angezeigt wird mit Umlaut, die ID bleibt */
+    TEST_ASSERT_EQUAL_STRING("Floete", r[1].name);
+    TEST_ASSERT_EQUAL_STRING("Fl\xc3\xb6te", r[1].label);
+    TEST_ASSERT_EQUAL_STRING("Fl\xc3\xbcgelhorn", r[3].label);
     TEST_ASSERT_EQUAL_STRING("Es", r[0].stimmen[0]);
     TEST_ASSERT_EQUAL_STRING("Klarinette_Es", ins[0].id);
     TEST_ASSERT_EQUAL_STRING("Schlagwerk_Becken", ins[29].id);

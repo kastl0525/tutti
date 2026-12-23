@@ -59,7 +59,9 @@ def cmd_set_password(settings) -> int:
 
 def ensure_password(settings) -> bool:
     """Beim ersten Start (Doppelklick) das Passwort direkt im Konsolenfenster abfragen."""
-    if settings.auth_file.exists():
+    from .auth import has_password
+
+    if has_password(settings):
         return True
     if not sys.stdin or not sys.stdin.isatty():
         return False
@@ -71,6 +73,7 @@ def ensure_password(settings) -> bool:
 
 
 def print_banner(settings) -> None:
+    from .auth import has_password
     from .discovery import ipv4_interfaces
 
     print(f"Tutti-Server {get_version()}")
@@ -81,7 +84,7 @@ def print_banner(settings) -> None:
         addrs = []
     for a in addrs or ["localhost"]:
         print(f"  Web-Oberfläche: http://{a}:{settings.http_port}/")
-    if not settings.auth_file.exists():
+    if not has_password(settings):
         print()
         print("ACHTUNG: Noch kein Passwort gesetzt. Einmalig ausführen:")
         print("  tutti-server.exe set-password   (bzw. python -m tutti_server set-password)")
@@ -155,7 +158,8 @@ def cmd_restore(settings, file: str | None) -> int:
         print(f"Nicht wiederhergestellt: {e}", file=sys.stderr)
         return 1
     print(f"Backup {Path(file).name} wiederhergestellt.")
-    print(f"Die bisherigen Daten liegen in {kept} (kann gelöscht werden, wenn alles passt).")
+    if kept is not None:
+        print(f"Die bisherigen Daten liegen in {kept} (kann gelöscht werden, wenn alles passt).")
     return 0
 
 

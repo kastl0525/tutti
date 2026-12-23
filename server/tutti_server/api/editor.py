@@ -51,7 +51,10 @@ def create():
 @bp.post("/from-page/<int:page_id>")
 def from_page(page_id: int):
     page = repos().pages.get(page_id)
-    sid = sessions().from_page(page, store())
+    try:
+        sid = sessions().from_page(page, store())
+    except FileNotFoundError as e:
+        raise ApiError(404, "not_found", "Seitenbild fehlt auf dem Server. Seite neu hochladen.") from e
     return {"session_id": sid, "pages": [{"index": 0}], "source": sessions().source(sid)}, 201
 
 

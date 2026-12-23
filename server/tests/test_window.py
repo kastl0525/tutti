@@ -186,3 +186,11 @@ def test_notice_is_shown_while_running(make):
     w.runner.notice = "tutti.toml ist nicht lesbar."
     w.refresh()
     assert "Läuft" in text(w) and "tutti.toml ist nicht lesbar." in text(w)
+
+
+def test_damaged_password_file_asks_again(make, tmp_path):
+    settings = load_settings(tmp_path)
+    settings.auth_file.write_text("", encoding="utf-8")
+    w = make(password=False, start_hidden=True)
+    assert w.root.state() == "normal"
+    assert "Passwort für die Weboberfläche" in text(w)

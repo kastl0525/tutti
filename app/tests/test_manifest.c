@@ -135,6 +135,7 @@ static void test_bad_entries_are_dropped(void) {
         "{\"books\":[{\"id\":1,\"name\":\"B\",\"marches\":[{\"id\":2,\"name\":\"M\",\"label\":\"\",\"pages\":["
         "{\"id\":5,\"hash\":\"C0C6B7673320C838995437C9DACBEE85E7FC6BF9CD67A7EDE694E9762488D364\"},"
         "{\"id\":6,\"hash\":\"nothex\"},"
+        "{\"id\":7,\"hash\":\"c0c6b7673320c838995437c9dacbee85e7fc6bf9cd67a7ede694e9762488d36\"},"
         "{\"id\":0,\"hash\":\"c0c6b7673320c838995437c9dacbee85e7fc6bf9cd67a7ede694e9762488d364\"},"
         "{\"id\":1.5,\"hash\":\"c0c6b7673320c838995437c9dacbee85e7fc6bf9cd67a7ede694e9762488d364\"},"
         "{\"hash\":\"c0c6b7673320c838995437c9dacbee85e7fc6bf9cd67a7ede694e9762488d364\"}"
@@ -146,7 +147,7 @@ static void test_bad_entries_are_dropped(void) {
     /* upper-case hash is normalised */
     TEST_ASSERT_EQUAL_STRING("c0c6b7673320c838995437c9dacbee85e7fc6bf9cd67a7ede694e9762488d364",
                              g_m.books[0].marches[0].hashes[0]);
-    TEST_ASSERT_EQUAL_INT(5, g_m.dropped);
+    TEST_ASSERT_EQUAL_INT(6, g_m.dropped);
 }
 
 static void test_missing_label_is_empty(void) {

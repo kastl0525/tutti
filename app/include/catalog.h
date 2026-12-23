@@ -9,7 +9,8 @@
 #define CATALOG_ID_MAX 64   /* bytes incl. NUL for an instrument id */
 
 typedef struct {
-    const char *name;                          /* e.g. "Horn" */
+    const char *name;                          /* as in the id, e.g. "Floete" */
+    const char *label;                         /* UTF-8, for display, e.g. "Flöte" */
     const char *stimmen[CATALOG_MAX_STIMMEN];  /* e.g. "1", "Grosse_Trommel" */
     int n_stimmen;
 } Register;

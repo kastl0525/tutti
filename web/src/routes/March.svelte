@@ -18,6 +18,7 @@
   import { label, sortByCatalog } from '../lib/catalog';
   import { confirm } from '../lib/stores/dialog';
   import { toast } from '../lib/stores/toasts';
+  import { section } from '../lib/stores/section';
   import { errorText } from '../lib/errors';
   import { plural } from '../lib/format';
   import { navigate } from '../lib/router';
@@ -72,6 +73,7 @@
       bookId = found.b.id;
       bookName = found.b.name;
       t = TERMS[found.b.kind ?? 'marsch'];
+      section.set(t.kind);
       setTitle(found.m.name);
       const [detail] = await Promise.all([getBook(bookId).catch(() => null), loadParts()]);
       total = detail?.instruments?.length ?? null;

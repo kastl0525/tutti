@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach, beforeEach } from 'vitest';
 import { render, screen, cleanup, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import Upload from './Upload.svelte';
-import { mockApi, json, apiError } from '../test/fetch';
+import { mockApi, json, apiError, noContent } from '../test/fetch';
 import { expectNoA11yViolations } from '../test/axe';
 import { getEditorSession } from '../lib/editorSessions';
 
@@ -71,5 +71,23 @@ describe('Upload', () => {
     mockApi({ ...routes, 'GET /api/books': [] });
     render(Upload, { props: { bookHint: null, marchHint: null } });
     expect(await screen.findByRole('link', { name: 'Marschbuch anlegen' })).toHaveAttribute('href', '#/buecher');
+  });
+
+  it('stays where the user went while the upload was running', async () => {
+    let answer: (r: Response) => void = () => {};
+    const api = mockApi({
+      ...routes,
+      'POST /api/editor/sessions': () => new Promise<Response>((r) => (answer = r)),
+      [`DELETE /api/editor/sessions/${SID}`]: noContent(),
+    });
+    const view = render(Upload, { props: { bookHint: 3, marchHint: 11 } });
+    const input = await screen.findByLabelText(/Datei auswählen/);
+    await waitFor(() => expect(input).toBeEnabled());
+    await userEvent.upload(input, pdf());
+    window.location.hash = '#/musiker';
+    view.unmount();
+    answer(json({ session_id: SID, pages: [{ index: 0 }] }, 201));
+    await waitFor(() => expect(api.calls.some((c) => c.method === 'DELETE')).toBe(true));
+    expect(window.location.hash).toBe('#/musiker');
   });
 });

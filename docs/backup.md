@@ -4,6 +4,8 @@
 
 Der Server sichert einmal am Tag (beim ersten Start des Tages, im Dauerbetrieb kurz nach Mitternacht) Datenbank und Notenseiten als Zip in `backups\tutti-<datum>-<zeit>.zip` neben der exe. Es bleiben die letzten sieben Tage mit Backup (je Tag das neueste) und zusätzlich die letzten sieben Backups. Anmeldung (`data\auth.json`) ist nicht im Backup.
 
+Scheitert ein Backup (z. B. Festplatte voll), steht der Grund in der Übersicht und unter *Sicherung*; der Server versucht es stündlich erneut.
+
 Im Web unter **Einstellungen › Sicherung** stehen das letzte Backup und die Anzahl; *Jetzt sichern* macht sofort eines (z. B. vor einem größeren Umbau).
 
 ## Zweiter Ort
@@ -18,6 +20,8 @@ Nach jedem Backup kopiert der Server das Zip dorthin; dort bleiben ebenso viele.
 2. Im Ordner von Tutti eine Eingabeaufforderung öffnen (Adressleiste im Explorer: `cmd` eintippen, Enter).
 3. `tutti-server.exe restore backups\tutti-20261221-030000.zip` (bzw. den Pfad zur Kopie am zweiten Ort).
 4. Tutti wieder starten.
+
+Auf einem neuen PC geht es genauso: `tutti-server.exe` und das Backup in den neuen Ordner legen, Schritt 2 bis 4 ausführen. Beim ersten Start fragt Tutti nach einem neuen Passwort.
 
 Ist die Datenbank beschädigt, nennt das Tutti-Fenster diesen Befehl mit der letzten Sicherung.
 

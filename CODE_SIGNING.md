@@ -28,11 +28,11 @@ All members use multi-factor authentication for GitHub and SignPath.
 
 This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 
-Tutti runs only in the band's own local network: the server stores sheet music, device registrations and settings in its own folder (`data/`), and PocketBooks fetch notes from this server only. There is no telemetry, no update check and no connection to the internet. The server announces itself in the local network (UDP 5002) so that e-readers can find it.
+Tutti runs only in the band's own local network: the server stores sheet music, device registrations and settings in its own folder (`data/`), and PocketBooks and tablets fetch notes from this server only. There is no telemetry, no update check and no connection to the internet. The server announces itself in the local network (UDP 5002) so that the devices can find it.
 
 ## Changes to devices
 
-The server changes nothing on the Windows system beyond its own folder. On a PocketBook connected by USB it writes files **only when the user clicks "Install" in the web interface**, after explaining what will be written: the app, its icons and the e-reader's home-screen configuration (and, if chosen, the band logo as sleep/power-off image). The previous configuration files are backed up as `*.vor-tutti` first ([docs/pocketbook-install.md](docs/pocketbook-install.md)). Deleting the app and restoring the backups undoes the installation.
+The server changes nothing on the Windows system beyond its own folder, with one exception: if the user switches on autostart, it puts `Tutti-Server.cmd` into that user's Startup folder; switching autostart off removes it. On a PocketBook connected by USB it writes files **only when the user clicks "Install" in the web interface**, after explaining what will be written: the app, its icons and the e-reader's home-screen configuration (and, if chosen, the band logo as sleep/power-off image). The previous configuration files are backed up as `*.vor-tutti` first ([docs/pocketbook-install.md](docs/pocketbook-install.md)). Deleting the app and restoring the backups undoes the installation.
 
 ---
 
@@ -43,4 +43,5 @@ Status: Der Windows-Server ist derzeit **nicht signiert**. Windows SmartScreen w
 - **Signiert wird** nur `tutti-server-<version>-windows.exe` aus den GitHub-Releases, ausschließlich von GitHub Actions aus dem öffentlichen Quellcode gebaut.
 - **Rollen:** Autor, Prüfer und Freigeber ist [kastl0525](https://github.com/kastl0525); jede Signatur wird von Hand freigegeben. Alle nutzen Zwei-Faktor-Anmeldung bei GitHub und SignPath.
 - **Datenschutz:** Das Programm überträgt keine Informationen an andere vernetzte Systeme, außer der Nutzer oder Betreiber verlangt es ausdrücklich. Tutti läuft nur im eigenen Heimnetz, ohne Telemetrie, ohne Update-Prüfung, ohne Internetverbindung.
+- **Änderungen am PC:** Außerhalb des eigenen Ordners legt Tutti nur `Tutti-Server.cmd` in den Autostart-Ordner des Benutzers, und nur, wenn er den Autostart einschaltet; Ausschalten entfernt die Datei.
 - **Änderungen an Geräten:** Auf ein per USB angeschlossenes PocketBook schreibt der Server nur nach Klick auf „Installieren“ im Web, mit Sicherung der bisherigen Dateien (`*.vor-tutti`).
