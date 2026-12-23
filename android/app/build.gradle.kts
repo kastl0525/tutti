@@ -65,6 +65,16 @@ android {
                 test.systemProperty("tutti.screens", dir)
                 test.maxHeapSize = "2g"
             }
+            // Gegen den echten Server (RealServerTest): python tools/e2e_tablet.py gradle …
+            val e2e = project.findProperty("tuttiE2e") as String?
+            if (e2e == null) {
+                test.exclude("**/RealServerTest*")
+            } else {
+                test.systemProperty("tutti.e2e", e2e)
+                test.maxHeapSize = "2g"
+                test.jvmArgs("--add-opens=java.base/java.net=ALL-UNNAMED") // PATCH mit HttpURLConnection
+                test.outputs.upToDateWhen { false }
+            }
         }
     }
 }
