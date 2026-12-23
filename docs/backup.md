@@ -18,7 +18,7 @@ Nach jedem Backup kopiert der Server das Zip dorthin; dort bleiben ebenso viele.
 
 1. Tutti beenden: im Tutti-Fenster *Beenden* (oder Symbol neben der Uhr › Beenden).
 2. Im Ordner von Tutti eine Eingabeaufforderung öffnen (Adressleiste im Explorer: `cmd` eintippen, Enter).
-3. `tutti-server.exe restore backups\tutti-20261221-030000.zip` (bzw. den Pfad zur Kopie am zweiten Ort).
+3. `tutti-server.exe restore backups\tutti-20261221-030000.zip` (bzw. den Pfad zur Kopie am zweiten Ort). Warten, bis „Backup … wiederhergestellt.“ erscheint; bei vielen Noten dauert das ein paar Sekunden, die Eingabezeile ist schon vorher wieder da.
 4. Tutti wieder starten.
 
 Auf einem neuen PC geht es genauso: `tutti-server.exe` und das Backup in den neuen Ordner legen, Schritt 2 bis 4 ausführen. Beim ersten Start fragt Tutti nach einem neuen Passwort.
