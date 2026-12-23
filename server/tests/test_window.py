@@ -2,6 +2,7 @@
 
 import os
 import sys
+import time
 import types
 
 import pytest
@@ -52,10 +53,24 @@ class FakeTray:
         pass
 
 
+_RealTk = tkinter.Tk
+
+
+def _open_tk():
+    """Windows in der CI: Tk-Dateien sind manchmal kurz nicht lesbar, wenn Fenster dicht aufeinander folgen."""
+    for _ in range(20 if sys.platform == "win32" else 1):
+        try:
+            return _RealTk()
+        except tkinter.TclError as e:
+            error = e
+            time.sleep(0.25)
+    raise error
+
+
 @pytest.fixture
 def make(tmp_path, monkeypatch):
     try:
-        tkinter.Tk().destroy()
+        _open_tk().destroy()
     except tkinter.TclError as e:
         if os.environ.get("CI"):
             raise  # dort darf nichts still ausfallen
@@ -65,6 +80,7 @@ def make(tmp_path, monkeypatch):
     monkeypatch.setattr(discovery, "ipv4_interfaces", lambda: [("192.168.1.20", "")])
     failed, windows = [], []
     monkeypatch.setattr(tkinter.Tk, "report_callback_exception", lambda self, *a: failed.append(a[1]))
+    monkeypatch.setattr(tkinter, "Tk", _open_tk)
     settings = load_settings(tmp_path)
     ensure_dirs(settings)
 
