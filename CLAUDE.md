@@ -40,7 +40,7 @@ docs/  architecture.md api.md backup.md discovery.md device-test.md release.md p
 ```sh
 # Server (Python 3.12)
 pip install -e "server[dev]"
-ruff check server && pytest server -q
+ruff check server && pytest server -q    # test_window.py braucht Tk und Bildschirm (xvfb-run), sonst übersprungen
 python -m tutti_server set-password      # einmalig, echtes Terminal (getpass)
 python -m tutti_server restore <zip>     # Backup zurückspielen (Server vorher beenden)
 python -m tutti_server autostart on|off  # nur in der Windows-exe wirksam

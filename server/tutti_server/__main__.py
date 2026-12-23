@@ -100,6 +100,8 @@ def cmd_serve(settings) -> int:
         runner.stop()
         return 1
     print_banner(settings)
+    if runner.notice:
+        print(f"Hinweis: {runner.notice}")
     try:
         runner.wait()
     finally:

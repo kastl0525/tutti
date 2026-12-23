@@ -448,3 +448,21 @@ def test_restore_waits_for_short_lock(settings, monkeypatch):
     _locked_moves(monkeypatch, settings, 2)
     restore(settings, path, port_free=lambda: True)
     assert settings.db_path.is_file()
+
+
+def test_restore_works_when_the_current_database_is_damaged(tmp_path):
+    from tutti_server.backup import restore
+    from tutti_server.config import load_settings
+
+    s = load_settings(tmp_path)
+    ensure_dirs(s)
+    conn = connect(s.db_path)
+    init_db(conn)
+    Repos(conn).books.create("Marschbuch")
+    conn.close()
+    archive = run_backup(s)
+    s.db_path.write_bytes(b"kaputt" * 1000)
+    restore(s, archive, port_free=lambda: True)
+    conn = connect(s.db_path)
+    assert [b.name for b in Repos(conn).books.list()] == ["Marschbuch"]
+    conn.close()

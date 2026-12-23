@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.8.7 (2026-12-23)
+
+Tutti-Fenster am Windows-PC:
+
+- **Beschädigte Datenbank:** Das Fenster erklärt es und nennt den Befehl für die letzte Sicherung, statt mit einer technischen Meldung abzubrechen.
+- **Stand und Web-Adresse bleiben aktuell**, auch wenn das WLAN erst nach Tutti bereit ist oder der Server im Betrieb stoppt.
+- Eine unlesbare `tutti.toml` verhindert den Start nicht mehr, das Fenster weist darauf hin. Dateien aus dem Windows-Editor (mit BOM) funktionieren.
+- Hinweis, wenn die Noten von einer neueren Tutti-Version stammen.
+- Lässt sich der Autostart nicht ändern, steht der Grund im Fenster.
+
+Server: Beschädigte TIFF-Dateien und unmögliche Nummern in der Adresse ergeben eine klare Meldung statt eines Server-Fehlers.
+
 ## 2.8.6 (2026-12-22)
 
 - **Web: Die Kopfzeile passt in jede Fensterbreite.** „Einstellungen“ und „Abmelden“ ragen auf kleinen Laptops, Tablets und Handys nicht mehr hinaus.

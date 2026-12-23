@@ -1,11 +1,14 @@
 """Settings: where Tutti keeps its data and which ports it uses."""
 from __future__ import annotations
 
+import logging
 import os
 import sys
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
+
+log = logging.getLogger("tutti")
 
 
 @dataclass(frozen=True)
@@ -22,6 +25,7 @@ class Settings:
     announce_port: int = 5002
     server_name: str = "Tutti"
     web_dist: Path | None = None  # None: gebündelte bzw. Repo-Version von web/dist
+    config_problem: str | None = None  # tutti.toml unlesbar: Hinweis im Fenster, Server läuft trotzdem
 
     @property
     def pages_dir(self) -> Path:
@@ -46,8 +50,15 @@ def load_settings(home: Path | None = None) -> Settings:
     extra: dict = {}
     toml = home / "tutti.toml"
     if toml.exists():
-        with toml.open("rb") as f:
-            raw = tomllib.load(f)
+        raw: dict = {}
+        try:
+            # utf-8-sig: Windows-Editoren setzen gern eine Markierung an den Anfang
+            raw = tomllib.loads(toml.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError) as e:  # auch falsche Kodierung und TOML-Fehler
+            log.warning("tutti.toml nicht lesbar: %s", e)
+            extra["config_problem"] = (
+                'tutti.toml ist nicht lesbar, der Servername gilt nicht. Richtig: server_name = "Name"'
+            )
         if isinstance(raw.get("server_name"), str):
             extra["server_name"] = raw["server_name"]
     data = home / "data"

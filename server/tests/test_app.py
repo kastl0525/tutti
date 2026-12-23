@@ -39,3 +39,22 @@ def test_server_name_from_toml(tmp_path):
 
 def test_version_is_not_empty():
     assert get_version()
+
+
+def test_toml_from_windows_editor_with_bom(tmp_path):
+    (tmp_path / "tutti.toml").write_text('server_name = "Kapelle"\n', encoding="utf-8-sig")
+    s = load_settings(tmp_path)
+    assert s.server_name == "Kapelle" and s.config_problem is None
+
+
+def test_broken_toml_does_not_stop_the_server(tmp_path):
+    for raw in (b"server_name = Kapelle", "server_name = \"K\u00f6stl\"".encode("latin-1")):
+        (tmp_path / "tutti.toml").write_bytes(raw)
+        s = load_settings(tmp_path)
+        assert s.server_name == "Tutti" and "tutti.toml" in s.config_problem
+
+
+def test_absurd_id_is_not_found(admin):
+    huge = 2**63
+    assert admin.get(f"/api/books/{huge}").status_code == 404
+    assert admin.delete(f"/api/pages/{huge}").status_code == 404

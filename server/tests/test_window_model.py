@@ -87,3 +87,64 @@ def test_runner_can_retry_after_busy_port(tmp_path):
         assert runner.running and runner.error is None
     finally:
         runner.stop()
+
+
+def _runner(tmp_path):
+    s = load_settings(tmp_path)
+    ensure_dirs(s)
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        s = dataclasses.replace(s, http_port=probe.getsockname()[1])
+    return s, ServerRunner(s, discovery=False, backups=False)
+
+
+def test_runner_explains_damaged_database(tmp_path):
+    s, runner = _runner(tmp_path)
+    s.db_path.write_bytes(b"kaputt" * 1000)
+    (s.backup_dir / "tutti-2026-12-20.zip").write_bytes(b"")
+    (s.backup_dir / "tutti-2026-12-21.zip").write_bytes(b"")
+    runner.start()
+    assert not runner.running
+    assert "Datenbank ist beschädigt" in runner.error
+    assert "restore" in runner.error and "tutti-2026-12-21.zip" in runner.error
+    runner.stop()
+
+
+def test_runner_notices_when_the_server_dies(tmp_path):
+    _, runner = _runner(tmp_path)
+    runner.start()
+    runner._server.stop()
+    runner._thread.join(5)
+    assert not runner.running and "unerwartet beendet" in runner.error
+    runner.stop()
+    runner.start()
+    assert runner.running and runner.error is None
+    runner.stop()
+    assert runner.error is None
+
+
+def test_runner_warns_about_newer_database(tmp_path):
+    import sqlite3
+
+    s, runner = _runner(tmp_path)
+    runner.start()
+    runner.stop()
+    assert runner.notice is None
+    conn = sqlite3.connect(s.db_path)
+    conn.execute("PRAGMA user_version = 99")
+    conn.close()
+    runner.start()
+    try:
+        assert runner.running and "neueren Tutti-Version" in runner.notice
+    finally:
+        runner.stop()
+
+
+def test_runner_passes_on_config_problem(tmp_path):
+    (tmp_path / "tutti.toml").write_text("server_name = Kapelle", encoding="utf-8")
+    _, runner = _runner(tmp_path)
+    runner.start()
+    try:
+        assert runner.running and "tutti.toml" in runner.notice
+    finally:
+        runner.stop()

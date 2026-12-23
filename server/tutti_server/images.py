@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import io
+import struct
 import threading
 from collections.abc import Iterator
 from dataclasses import dataclass, fields
 
-from PIL import Image, ImageEnhance, ImageFilter, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageEnhance, ImageFilter, ImageOps
 
 CANONICAL_SIZE = (1680, 1264)  # Marschbuch: PocketBook Era quer
 KONZERT_SIZE = (1654, 2339)  # Konzertmappe: A4 hoch, 200 dpi
@@ -180,6 +181,13 @@ def _render(pdf, index: int) -> Image.Image:
         page.close()
 
 
+# Was Pillow bei beschädigten Dateien wirft, je nach Format (UnidentifiedImageError ist ein OSError)
+_DAMAGED = (
+    OSError, EOFError, SyntaxError, TypeError, ValueError, LookupError, ArithmeticError, struct.error,
+    Image.DecompressionBombError,
+)
+
+
 def iter_upload(filename: str, data: bytes) -> Iterator[Image.Image]:
     """Seiten einzeln, damit große PDFs nicht vollständig im Arbeitsspeicher liegen."""
     if filename.lower().endswith(".pdf") or data[:5] == b"%PDF-":
@@ -189,16 +197,16 @@ def iter_upload(filename: str, data: bytes) -> Iterator[Image.Image]:
     try:
         img = Image.open(io.BytesIO(data))
         img.load()
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as e:
+        frames = getattr(img, "n_frames", 1)
+    except _DAMAGED as e:
         raise ValueError(unreadable) from e
-    frames = getattr(img, "n_frames", 1)
     if frames > MAX_PAGES:
         raise ValueError(f"Datei hat mehr als {MAX_PAGES} Seiten")
     for i in range(frames):  # mehrseitige TIFFs
         try:
             img.seek(i)
             page = to_grey(ImageOps.exif_transpose(img))
-        except (OSError, EOFError, SyntaxError, Image.DecompressionBombError) as e:
+        except _DAMAGED as e:
             raise ValueError(unreadable) from e
         yield page
 

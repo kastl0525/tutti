@@ -88,6 +88,10 @@ def create_app(settings: Settings) -> Flask:
     def _invalid(e):
         return error_response(400, "invalid", str(e))
 
+    @app.errorhandler(OverflowError)
+    def _too_large(e):  # Nummer größer als SQLite speichern kann: gibt es sicher nicht
+        return error_response(404, "not_found", "Nicht gefunden")
+
     @app.errorhandler(ApiError)
     def _api_error(e: ApiError):
         return error_response(e.status, e.code, e.message)

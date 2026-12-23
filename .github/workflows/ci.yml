@@ -25,7 +25,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -e "server[dev]"
       - run: ruff check server tools
-      - run: pytest server -q
+      - run: xvfb-run -a pytest server -q  # Bildschirm für test_window.py
 
   server-exe:
     runs-on: windows-latest
@@ -60,7 +60,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           pip install -e "server[dev]"
-          pytest server/tests/test_windows.py -q
+          pytest server/tests/test_windows.py server/tests/test_window.py -q
       - uses: actions/upload-artifact@v7
         with:
           name: tutti-server-exe

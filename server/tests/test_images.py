@@ -226,3 +226,17 @@ def test_parallel_pdf_uploads_do_not_crash(tmp_path):
 def test_huge_pdf_page_is_scaled_down():
     data = _text_pdf(0, pages=1).replace(b"[0 0 595 842]", b"[0 0 14400 14400]")
     assert max(load_upload("plakat.pdf", data)[0].size) <= 6000
+
+
+def test_damaged_tiff_is_reported_as_unreadable(monkeypatch):
+    """Pillow wirft bei beschädigten TIFFs auch TypeError, erst beim Zählen der Seiten."""
+    from PIL.TiffImagePlugin import TiffImageFile
+
+    def broken(self):
+        raise TypeError("Missing dimensions")
+
+    buf = io.BytesIO()
+    Image.new("L", (20, 20)).save(buf, "TIFF")
+    monkeypatch.setattr(TiffImageFile, "n_frames", property(broken))
+    with pytest.raises(ValueError, match="kein lesbares Bild"):
+        load_upload("scan.tif", buf.getvalue())
